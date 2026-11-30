@@ -1,4 +1,4 @@
-FROM ollama/ollama:0.40.16@sha256:910d0d8107b538fb0894e63163eb195de0cc7aefcbc666dc62d3b18f71124592
+FROM ollama/ollama:0.40.17@sha256:ccc42bcd3d5fcf7ab0d532b300382154e1a4da56fc666bdb313b78ebdd912754
 
 # Start the server in the background just long enough to pull the model,
 # then kill it — the weights get baked into the image layer.
