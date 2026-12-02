@@ -563,7 +563,7 @@ templ SearchPaginationControl(search *models.SearchRequest, options ...element.P
 templ AdvancedSearch(request *models.SearchRequest, attributes templ.Attributes) {
 	// Search form.
 	<fieldset id="search-filters" { attributes... } class="min-w-0 p-4">
-		<input type="hidden" name="count" value={ models.DefaultSearchCount }/>
+		<input type="hidden" name="count" value={ models.DefaultSearchSize }/>
 		<input type="hidden" name="sort" value={ string(models.DefaultSearchSort) }/>
 		// Full text search filter.
 		<label class="fieldset">

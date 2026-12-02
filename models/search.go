@@ -20,8 +20,8 @@ const (
 	DefaultSearchSort = SortMostRelevant
 	// defaultSearchTimezone is UTC.
 	defaultSearchTimezone = "UTC"
-	// DefaultSearchCount is the default number of search results to fetch at once.
-	DefaultSearchCount = 15
+	// DefaultSearchSize is the default number of search results to fetch at once.
+	DefaultSearchSize = 15
 )
 
 // ParseSearchParams creates a new SearchRequest from the given URL query values.
@@ -36,8 +36,8 @@ func ParseSearchParams(query url.Values) *SearchRequest {
 	if v, err := strconv.Atoi(query.Get("from")); err == nil && v > 0 {
 		search.From = v
 	}
-	if a := query.Get("search_after"); a != "" {
-		search.SearchAfter = &a
+	if v, err := strconv.Atoi(query.Get("size")); err == nil && v > 0 {
+		search.Size = &v
 	}
 	if v := query.Get("published_within"); v != "" {
 		search.PublishedWithin = SearchRequestPublishedWithin(v)
@@ -74,15 +74,24 @@ func NewSearchRequest() *SearchRequest {
 	}
 }
 
+func (r *SearchRequest) Reset() {
+	if size := r.GetFrom(); size > 0 {
+		r.Size = &size
+	} else {
+		r.Size = new(DefaultSearchSize)
+	}
+	r.From = 0
+}
+
 func (r SearchRequest) GetFrom() int {
 	return r.From
 }
 
 func (r SearchRequest) GetCount() int {
-	if r.Count != nil && *r.Count > 0 {
-		return *r.Count
+	if r.Size != nil && *r.Size > 0 {
+		return *r.Size
 	}
-	return DefaultSearchCount
+	return DefaultSearchSize
 }
 
 // Location generates the appropriate [*time.Location] value based on the request's timezone value. If the request has
@@ -212,12 +221,8 @@ func (r *SearchRequest) Sanitise() error {
 	if !validSort[r.Sort] {
 		r.Sort = DefaultSearchSort
 	}
-	if r.SearchAfter != nil {
-		if pagination, err := url.QueryUnescape(*r.SearchAfter); err != nil {
-			r.SearchAfter = nil
-		} else {
-			r.SearchAfter = &pagination
-		}
+	if r.Size != nil && *r.Size <= 0 {
+		r.Size = new(DefaultSearchSize)
 	}
 	return nil
 }
@@ -243,8 +248,8 @@ func (r *SearchRequest) Encode() string {
 		params.Set("subscription_id", *r.SubscriptionID)
 	}
 	params.Set("from", strconv.Itoa(r.From))
-	if r.SearchAfter != nil {
-		params.Set("search_after", url.QueryEscape(*r.SearchAfter))
+	if r.Size != nil {
+		params.Set("size", strconv.Itoa(*r.Size))
 	}
 	return params.Encode()
 }

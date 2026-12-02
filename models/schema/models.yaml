@@ -1460,8 +1460,6 @@ components:
           properties:
             view:
               $ref: "#/components/schemas/View"
-            # count:
-            #   $ref: "#/components/schemas/Count"
             sort:
               $ref: "#/components/schemas/Sort"
             category:
@@ -1492,18 +1490,20 @@ components:
             form: "from"
             validate: "gte=0"
           x-omitzero: true
-        count:
+        size:
           description: is the number of results to retrieve.
           type: integer
           x-oapi-codegen-extra-tags:
-            validate: "omitnil,gt=0"
+            validate: "omitnil,gt=0,lte=100"
+            form: "size"
           x-omitzero: true
-        searchAfter:
-          description: is the data indicating the point after which objects should be retrieved.
-          type: string
+        upto:
+          description: >
+            tracks the total number of results displayed. This is typically zero and is only set to a positive value
+            greater than zero for a HTMX history restore request.
+          type: integer
           x-oapi-codegen-extra-tags:
-            form: "search_after"
-            json: "search_after,omitempty"
+            validate: "omitnil,gt=0"
           x-omitzero: true
     ListSubscriptionCategoriesRequest:
       description: >

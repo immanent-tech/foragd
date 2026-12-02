@@ -75,19 +75,18 @@ func TestManager_CanonicalizeSearchParams(t *testing.T) {
 				htmx.HeaderHistoryRestoreRequest: "true",
 			},
 			want: &models.SearchRequest{
-				Text:  "test",
-				From:  0,
-				Sort:  models.SortNewestFirst,
-				View:  models.ViewAll,
-				Count: new(18),
+				Text: "test",
+				From: 0,
+				Sort: models.SortNewestFirst,
+				View: models.ViewAll,
+				Size: new(18),
 			},
 			sessionMgr: newMoqSessionMap(map[string]any{
 				"searchParams": models.SearchRequest{
-					Sort:        models.SortNewestFirst,
-					SearchAfter: new("text"),
-					View:        models.ViewAll,
-					Text:        "test",
-					From:        18,
+					Sort: models.SortNewestFirst,
+					View: models.ViewAll,
+					Text: "test",
+					From: 18,
 				},
 			}),
 			nextCalled: true,
@@ -99,7 +98,6 @@ func TestManager_CanonicalizeSearchParams(t *testing.T) {
 			have: &models.SearchRequest{
 				Text:          "test",
 				From:          9,
-				SearchAfter:   new("test"),
 				Subscriptions: []models.SubscriptionID{"sub_test"},
 				Sort:          models.SortNewestFirst,
 				View:          models.ViewUnread,
@@ -107,7 +105,6 @@ func TestManager_CanonicalizeSearchParams(t *testing.T) {
 			want: &models.SearchRequest{
 				Text:            "test",
 				From:            9,
-				SearchAfter:     new("test"),
 				Subscriptions:   []models.SubscriptionID{"sub_test"},
 				Sort:            models.SortNewestFirst,
 				View:            models.ViewUnread,
@@ -175,7 +172,6 @@ func TestManager_CanonicalizeSearchParams(t *testing.T) {
 				}
 				assert.Equal(tt.want.GetFrom(), gotCtx.GetFrom(), "From")
 				assert.Equal(tt.want.GetCount(), gotCtx.GetCount(), "Count")
-				assert.Equal(tt.want.SearchAfter, gotCtx.SearchAfter, "SearchAfter")
 				// Check session values properly set.
 				gotSession := handlers.SearchParamsFromSession(
 					req.Context(),
@@ -186,7 +182,6 @@ func TestManager_CanonicalizeSearchParams(t *testing.T) {
 				}
 				assert.Equal(tt.want.GetFrom(), gotSession.GetFrom(), "From")
 				assert.Equal(tt.want.GetCount(), gotSession.GetCount(), "Count")
-				assert.Equal(tt.want.SearchAfter, gotSession.SearchAfter, "SearchAfter")
 				// Check HTMX PushURL header set.
 				if newURL := rec.Header().
 					Get(urlHeader); newURL != tt.path+"?"+handlers.SearchParamsFromCtx(gotReq.Context()).

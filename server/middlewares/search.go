@@ -70,11 +70,7 @@ func handlerSearchRestore(req *http.Request, session handlers.SessionManager) *m
 		"Restored search from session.",
 		slog.String("filters", search.Encode()),
 	)
-	// Reset parameters.
-	count := search.GetFrom()
-	search.Count = &count
-	search.From = 0
-	search.SearchAfter = nil
+	search.Upto = new(search.GetFrom() + search.GetCount())
 	return search
 }
 
@@ -89,10 +85,7 @@ func handleSearchGet(
 
 	// Reset parameters on non-htmx requests.
 	if !htmx.IsHTMX(req) {
-		count := search.GetFrom()
-		search.Count = &count
-		search.From = 0
-		search.SearchAfter = nil
+		search.Reset()
 	}
 
 	// Check canonicalization - redirect if query changes

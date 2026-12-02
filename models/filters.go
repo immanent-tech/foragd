@@ -22,6 +22,7 @@ const (
 	defaultSort = SortNewestFirst
 	// defaultMark is Mark Read.
 	defaultMark = MarkRead
+	DefaultSize = 9
 )
 
 func (s Sort) String() string {
@@ -73,14 +74,14 @@ func ParseListFilters(query url.Values) *ListFilters {
 	if v, err := strconv.Atoi(query.Get("from")); err == nil && v > 0 {
 		filters.From = v
 	}
+	if v, err := strconv.Atoi(query.Get("size")); err == nil && v > 0 {
+		filters.Size = &v
+	}
 	if c := query.Get("category"); c != "" {
 		filters.Category = &c
 	}
 	if c := query.Get("language"); c != "" {
 		filters.Language = &c
-	}
-	if a := query.Get("search_after"); a != "" {
-		filters.SearchAfter = &a
 	}
 	if s := query.Get("subscriptions"); s != "" {
 		filters.Subscriptions = strings.Split(s, ",")
@@ -106,12 +107,12 @@ func (f ListFilters) GetFrom() int {
 	return f.From
 }
 
-// GetUpTo returns the index in a set of results up to which results should be retrieved.
-func (f ListFilters) GetUpTo() int {
-	if f.Count != nil && *f.Count > 0 {
-		return *f.Count
+// GetSize returns the number of results to fetch.
+func (f ListFilters) GetSize() int {
+	if f.Size != nil {
+		return *f.Size
 	}
-	return f.From + DefaultListResultsCount
+	return DefaultSize
 }
 
 func (f ListFilters) GetSort() Sort {
@@ -136,6 +137,15 @@ func (f ListFilters) GetSubscriptions() []SubscriptionID {
 	return f.Subscriptions
 }
 
+func (f *ListFilters) Reset() {
+	if size := f.GetFrom(); size > 0 {
+		f.Size = &size
+	} else {
+		f.Size = new(DefaultSize)
+	}
+	f.From = 0
+}
+
 // Sanitise performs sanitisation of the filter values to ensure correctness.
 func (f *ListFilters) Sanitise() error {
 	if f == nil {
@@ -150,6 +160,12 @@ func (f *ListFilters) Sanitise() error {
 	if f.From < 0 {
 		f.From = 0
 	}
+	if f.Size != nil && *f.Size <= 0 {
+		f.Size = new(DefaultSize)
+	}
+	if f.Size == nil {
+		f.Size = new(DefaultSize)
+	}
 	if f.Category != nil {
 		f.Category = new(validation.SanitizeInput(*f.Category))
 	}
@@ -159,13 +175,6 @@ func (f *ListFilters) Sanitise() error {
 	if len(f.Subscriptions) > 0 {
 		slices.Sort(f.Subscriptions)
 		f.Subscriptions = slices.Compact(f.Subscriptions)
-	}
-	if f.SearchAfter != nil {
-		if pagination, err := url.QueryUnescape(*f.SearchAfter); err != nil {
-			f.SearchAfter = nil
-		} else {
-			f.SearchAfter = &pagination
-		}
 	}
 	return nil
 }
@@ -187,6 +196,9 @@ func (f ListFilters) Encode() string {
 	query.Set("sort", string(f.Sort))
 	query.Set("view", string(f.View))
 	query.Set("from", strconv.Itoa(f.From))
+	if f.Size != nil {
+		query.Set("size", strconv.Itoa(*f.Size))
+	}
 	if f.Category != nil {
 		query.Set("category", *f.Category)
 	}
@@ -195,9 +207,6 @@ func (f ListFilters) Encode() string {
 	}
 	if len(f.Subscriptions) > 0 {
 		query.Set("subscriptions", strings.Join(f.Subscriptions, ","))
-	}
-	if f.SearchAfter != nil {
-		query.Set("search_after", url.QueryEscape(*f.SearchAfter))
 	}
 	return query.Encode()
 }

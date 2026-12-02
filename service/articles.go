@@ -114,9 +114,9 @@ func (s *ItemService) GetNextArticle(
 			search.WithBoolFilter(filters...),
 			search.WithBoolMustNot(exclusions...),
 		),
+		0,
 		1,
 		&sort,
-		nil,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("search items: %w", err)
@@ -146,28 +146,29 @@ func (s *ItemService) FilterArticles(
 			fmt.Errorf("get user and subscriptions: %w", err),
 		)
 	}
-
 	if len(filters.GetSubscriptions()) > 0 {
 		subscriptions = subscriptions.FilterByIDs(filters.GetSubscriptions()...)
 	}
 
-	var count int
-	if filters.SearchAfter != nil {
-		count = models.DefaultListResultsCount
+	// Set the from/size parameters.
+	var (
+		from, size int
+	)
+	if filters.Upto != nil {
+		from = 0
+		size = *filters.Upto
 	} else {
-		count = filters.GetUpTo()
+		from = filters.GetFrom()
+		size = filters.GetSize()
 	}
 
-	// Set sorting of results.
-	sort := filters.GetSort()
-
 	// Find items matching filters.
-	items, pagination, err := s.QueryItems(
+	items, _, err := s.QueryItems(
 		ctx,
 		generateArticlesQuery(user, subscriptions, filters, extraQueries...),
-		count,
-		&sort,
-		filters.SearchAfter,
+		from,
+		size,
+		new(filters.GetSort()),
 	)
 	if err != nil {
 		return nil, nil, models.Pagination{}, fmt.Errorf("could not retrieve filtered items: %w", err)
@@ -179,7 +180,10 @@ func (s *ItemService) FilterArticles(
 		return nil, nil, models.Pagination{}, fmt.Errorf("could not generate articles from items: %w", err)
 	}
 
-	return articles, subscriptions, models.Pagination{SearchAfter: &pagination}, nil
+	return articles, subscriptions, models.Pagination{
+		From: filters.GetFrom() + models.DefaultSize,
+		Size: new(models.DefaultSize),
+	}, nil
 }
 
 // FilterGeoArticles executes FilterArticles with an additional filter clause to only match articles with geo data.
@@ -326,7 +330,7 @@ func (s *ItemService) FindSimilarArticles(
 	)
 	// Query for similar articles.
 	sort := models.SortMostRelevant
-	items, _, err := s.QueryItems(ctx, similarQuery, count, &sort, nil)
+	items, _, err := s.QueryItems(ctx, similarQuery, 0, count, &sort)
 	if err != nil {
 		return nil, fmt.Errorf("unable to find similar articles: %w", err)
 	}

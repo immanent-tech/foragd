@@ -114,6 +114,10 @@ func ListFiltersFromSession(ctx context.Context, session SessionManager, path st
 		slogctx.Warn(ctx, "Could not restore filters from session.")
 		return models.NewListFilters()
 	}
+	slogctx.Debug(ctx,
+		"Restored filters from session",
+		slog.String("filters", filters.Encode()),
+	)
 	return &filters
 }
 

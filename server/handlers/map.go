@@ -51,8 +51,8 @@ func (m *Manager) HandleMap(itemSvc ItemService) http.HandlerFunc {
 			Filters:      *filters,
 		}
 		// Update response filters.
-		response.Filters.SearchAfter = next.SearchAfter
-		response.Filters.From = filters.GetUpTo()
+		response.Filters.From = next.From
+		response.Filters.Size = next.Size
 		page.template = templates.MapArticles(response)
 
 		// If the list of articles is from a single subscription, update the page title to include the subscription

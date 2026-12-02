@@ -115,20 +115,16 @@ func searchSuggestionsClause(request *models.SearchRequest) search.QueryOption {
 func (s *ItemService) QueryItems(
 	ctx context.Context,
 	query search.QueryOption,
+	from int,
 	count int,
 	sort *models.Sort,
-	pagination *string,
 ) (models.Items, string, error) {
-	searchAfter, err := search.DecodePagination(pagination)
-	if err != nil {
-		return nil, "", models.ErrInvalidParams
-	}
 	// Perform search.
 	resp, err := search.Search(ctx, s.osc, s.osc.IndexReadAlias(schema.ItemsIndex),
 		search.WithQuery(query),
+		search.WithFrom(from),
 		search.WithSize(count),
 		search.WithSort(ItemSortCombinations(sort)),
-		search.WithSearchAfter(searchAfter),
 	)
 	if err != nil {
 		return nil, "", models.NewAPIError(http.StatusInternalServerError, fmt.Errorf("search items: %w", err))
@@ -169,7 +165,7 @@ func (s *ItemService) SuggestItems(
 
 	clause := buildSearchResultsQuery(ctx, user, request, searchSuggestionsClause(request))
 
-	items, _, err := s.QueryItems(ctx, clause, 9, &request.Sort, nil)
+	items, _, err := s.QueryItems(ctx, clause, 0, 9, &request.Sort)
 	if err != nil {
 		return nil, fmt.Errorf("query items: %w", err)
 	}

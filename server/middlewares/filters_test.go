@@ -67,10 +67,9 @@ func TestManager_CanonicalizeListFilters(t *testing.T) {
 				htmx.HeaderHistoryRestoreRequest: "true",
 			},
 			want: &models.ListFilters{
-				From:  0,
-				Sort:  models.SortNewestFirst,
-				View:  models.ViewAll,
-				Count: new(18),
+				From: 18,
+				Sort: models.SortNewestFirst,
+				View: models.ViewAll,
 			},
 			sessionMgr: newMoqSessionMap(map[string]any{
 				"listFilters/subscriptions": models.ListFilters{
@@ -89,17 +88,15 @@ func TestManager_CanonicalizeListFilters(t *testing.T) {
 				htmx.HeaderHistoryRestoreRequest: "true",
 			},
 			want: &models.ListFilters{
-				From:  0,
-				Sort:  models.SortNewestFirst,
-				View:  models.ViewAll,
-				Count: new(18),
+				From: 18,
+				Sort: models.SortNewestFirst,
+				View: models.ViewAll,
 			},
 			sessionMgr: newMoqSessionMap(map[string]any{
 				"listFilters/articles": models.ListFilters{
-					SearchAfter: new("foo"),
-					Sort:        models.SortNewestFirst,
-					View:        models.ViewAll,
-					From:        18,
+					Sort: models.SortNewestFirst,
+					View: models.ViewAll,
+					From: 18,
 				},
 			}),
 			nextCalled: true,
@@ -117,6 +114,7 @@ func TestManager_CanonicalizeListFilters(t *testing.T) {
 				From: 9,
 				Sort: models.SortNewestFirst,
 				View: models.ViewUnread,
+				Size: new(9),
 			},
 			sessionMgr: newMoqSessionMap(nil),
 			nextCalled: true,
@@ -127,17 +125,16 @@ func TestManager_CanonicalizeListFilters(t *testing.T) {
 			path:   "/articles",
 			have: &models.ListFilters{
 				From:          9,
-				SearchAfter:   new("test"),
 				Subscriptions: []models.SubscriptionID{"sub_test"},
 				Sort:          models.SortNewestFirst,
 				View:          models.ViewUnread,
 			},
 			want: &models.ListFilters{
 				From:          9,
-				SearchAfter:   new("test"),
 				Subscriptions: []models.SubscriptionID{"sub_test"},
 				Sort:          models.SortNewestFirst,
 				View:          models.ViewUnread,
+				Size:          new(9),
 			},
 			sessionMgr: newMoqSessionMap(nil),
 			nextCalled: true,
@@ -207,8 +204,11 @@ func TestManager_CanonicalizeListFilters(t *testing.T) {
 					t.Errorf("Filters context = %q, want %q", gotCtx.Encode(), tt.want.Encode())
 				}
 				assert.Equal(tt.want.GetFrom(), gotCtx.GetFrom(), "From")
-				assert.Equal(tt.want.GetUpTo(), gotCtx.GetUpTo(), "UpTo")
-				assert.Equal(tt.want.SearchAfter, gotCtx.SearchAfter, "SearchAfter")
+
+				// Check upto set on htmx history restore request.
+				if rec.Header().Get(htmx.HeaderHistoryRestoreRequest) != "" {
+					assert.NotNil(gotCtx.Upto)
+				}
 
 				if middlewares.IsListPage(tt.path) {
 					// For list pages, check session values properly set.

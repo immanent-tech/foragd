@@ -110,11 +110,8 @@ func handlerFiltersRestore(req *http.Request, path string, session handlers.Sess
 		slog.String("filters", filters.Encode()),
 		slog.String("path", path),
 	)
-	// Reset parameters.
-	count := filters.GetFrom()
-	filters.Count = &count
-	filters.From = 0
-	filters.SearchAfter = nil
+	// Set upto to fetch entire result set again.
+	filters.Upto = new(filters.GetFrom() + filters.GetSize())
 	return filters
 }
 
@@ -129,12 +126,9 @@ func handleFiltersGet(
 		log.Warn("Filter sanitization failed.", slog.Any("error", err))
 	}
 
-	// Reset parameters on non-htmx requests.
+	// Reset pagination parameters on non-htmx requests.
 	if !htmx.IsHTMX(req) {
-		count := filters.GetFrom()
-		filters.Count = &count
-		filters.From = 0
-		filters.SearchAfter = nil
+		filters.Reset()
 	}
 
 	// Check canonicalization - redirect if query changes

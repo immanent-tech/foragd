@@ -35,8 +35,7 @@ func NewListControls(path string, filters models.ListFilters, options ...ListCon
 	}
 	// Reset any pagination for controls.
 	controls.Filters.From = 0
-	controls.Filters.Count = nil
-	controls.Filters.SearchAfter = nil
+	controls.Filters.Size = new(models.DefaultSize)
 	return controls
 }
 

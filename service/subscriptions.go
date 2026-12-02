@@ -852,7 +852,7 @@ func (s *SubscriptionService) UpdateSubscriptionDynamicInfo(
 			searchJobs.Go(func() error {
 				request := subscription.SearchData.Search
 				request.Sort = models.SortNewestFirst
-				request.Count = new(1)
+				request.Size = new(1)
 				items, _, err := s.itemsSvc.RetrieveItems(ctx, &request)
 				if err != nil {
 					return fmt.Errorf("retrieve items: %w", err)
@@ -1162,7 +1162,7 @@ func (s *SubscriptionService) getGroupSubscriptionLatestItems(
 // subscriptions.
 func (s *SubscriptionService) getSearchSubscriptionLatestItems(
 	ctx context.Context,
-	count int,
+	size int,
 	subscriptions models.Subscriptions,
 ) (map[models.SubscriptionID]models.Items, error) {
 	user := models.UserFromCtx(ctx)
@@ -1179,7 +1179,7 @@ func (s *SubscriptionService) getSearchSubscriptionLatestItems(
 	for subscription := range slices.Values(subscriptions) {
 		wg.Go(func() {
 			request := subscription.SearchData.Search
-			request.Count = &count
+			request.Size = &size
 			request.Sort = models.SortNewestFirst
 			items, _, err := s.itemsSvc.RetrieveItems(ctx, &request)
 			if err != nil && !errors.Is(err, models.ErrNotFound) {

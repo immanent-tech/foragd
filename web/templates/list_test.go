@@ -368,10 +368,9 @@ func TestNewListControls_ResetsPagination(t *testing.T) {
 	t.Run("resets filters", func(t *testing.T) {
 		t.Parallel()
 		paginationFilters := models.ListFilters{
-			View:        models.ViewUnread,
-			Sort:        models.SortNewestFirst,
-			From:        0,
-			SearchAfter: new("abc123"),
+			View: models.ViewUnread,
+			Sort: models.SortNewestFirst,
+			From: 0,
 		}
 
 		controls := templates.NewListControls("/test", paginationFilters)
@@ -379,8 +378,6 @@ func TestNewListControls_ResetsPagination(t *testing.T) {
 		// Verify pagination was reset
 		require.Zero(controls.Filters.GetFrom())
 		require.Equal(9, controls.Filters.GetUpTo())
-		require.Nil(controls.Filters.SearchAfter)
-		require.Nil(controls.Filters.SearchAfter)
 
 		// But other fields should remain unchanged
 		require.Equal(models.SortNewestFirst, controls.Filters.GetSort())
