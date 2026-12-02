@@ -536,9 +536,6 @@ func (i *ImportService) GetAllImports(ctx context.Context, userID models.UserID)
 	if err != nil {
 		return nil, fmt.Errorf("get all pending imports: %w", err)
 	}
-	if err != nil {
-		return nil, fmt.Errorf("find active imports: %w", err)
-	}
 	return userImports, nil
 }
 
