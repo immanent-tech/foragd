@@ -6,8 +6,6 @@ replace github.com/immanent-tech/go-syndication v0.0.0 => ./pkg/go-syndication
 
 replace github.com/immanent-tech/go-base v0.0.0 => ./base
 
-replace github.com/dprotaso/go-yit => github.com/dprotaso/go-yit v0.0.0-20220510233725-9ba8df137936
-
 require (
 	cloud.google.com/go/auth v0.24.4
 	cloud.google.com/go/billing v1.28.1
