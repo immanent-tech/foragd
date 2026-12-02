@@ -7,6 +7,7 @@ services:
       dockerfile: ../base/.devcontainer/alpine.Dockerfile
       args:
         EXTRA_PKGS: ""
+    userns_mode: keep-id
     volumes:
       - ..:/workspace
       - foragd-datahome:/datahome
@@ -42,6 +43,7 @@ services:
     image: ghcr.io/imgproxy/imgproxy:$IMAGEPROXY_VERSION
     env_file:
       - .env
+    userns_mode: keep-id
     environment:
       IMGPROXY_KEY: $IMGPROXY_KEY
       IMGPROXY_SALT: $IMGPROXY_SALT
@@ -60,6 +62,7 @@ services:
     build:
       context: .
       dockerfile: ../ollama.Dockerfile
+    userns_mode: keep-id
     hostname: ollama
     ports:
       - 11434:11434
@@ -72,6 +75,7 @@ services:
   opensearch-node1:
     env_file:
       - .env
+    userns_mode: keep-id
     image: opensearchproject/opensearch:${OPENSEARCH_VERSION}
     container_name: foragd-opensearch-node1
     environment:
@@ -99,6 +103,7 @@ services:
   opensearch-node2:
     env_file:
       - .env
+    userns_mode: keep-id
     image: opensearchproject/opensearch:${OPENSEARCH_VERSION}
     container_name: foragd-opensearch-node2
     environment:
@@ -123,6 +128,7 @@ services:
   opensearch-node3:
     env_file:
       - .env
+    userns_mode: keep-id
     image: opensearchproject/opensearch:${OPENSEARCH_VERSION}
     container_name: foragd-opensearch-node3
     environment:
@@ -147,6 +153,7 @@ services:
 
   opensearch-dashboards:
     image: opensearchproject/opensearch-dashboards:${OPENSEARCH_VERSION}
+    userns_mode: keep-id
     container_name: foragd-opensearch-dashboards
     volumes:
       - ./data/opensearch_dashboards.yml:/usr/share/opensearch-dashboards/config/opensearch_dashboards.yml
