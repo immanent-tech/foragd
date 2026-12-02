@@ -172,8 +172,6 @@ func LoadSubscriptionsService(
 					3000,
 					search.DefaultSearchAllScrollTimeout,
 					[]search.QueryOption{search.TermQuery("user_id", userID)},
-					search.WithTrackTotalHits(false),
-					search.WithSort(search.NewSortOptions(search.WithSortField("_doc"))),
 				)
 				if err != nil {
 					return nil, fmt.Errorf("search all user subscriptions: %w", err)
