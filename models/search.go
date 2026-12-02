@@ -71,6 +71,7 @@ func NewSearchRequest() *SearchRequest {
 		View:            ViewAll,
 		Sort:            DefaultSearchSort,
 		Timezone:        defaultSearchTimezone,
+		Size:            new(DefaultSearchSize),
 	}
 }
 

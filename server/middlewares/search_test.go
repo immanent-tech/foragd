@@ -76,17 +76,18 @@ func TestManager_CanonicalizeSearchParams(t *testing.T) {
 			},
 			want: &models.SearchRequest{
 				Text: "test",
-				From: 0,
+				From: 15,
 				Sort: models.SortNewestFirst,
 				View: models.ViewAll,
-				Size: new(18),
+				Size: new(15),
 			},
 			sessionMgr: newMoqSessionMap(map[string]any{
 				"searchParams": models.SearchRequest{
 					Sort: models.SortNewestFirst,
 					View: models.ViewAll,
 					Text: "test",
-					From: 18,
+					From: 15,
+					Size: new(15),
 				},
 			}),
 			nextCalled: true,

@@ -95,6 +95,7 @@ func NewListFilters() *ListFilters {
 		Sort: defaultSort,
 		From: 0,
 		View: defaultView,
+		Size: new(DefaultSize),
 	}
 }
 
