@@ -29,7 +29,7 @@ func (m *Manager) ArticleCtx(itemSvc ItemService) func(next http.Handler) http.H
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(res http.ResponseWriter, req *http.Request) {
 			id := chi.URLParam(req, "articleID")
-			articles, err := itemSvc.GetArticles(req.Context(), id)
+			articles, err := itemSvc.GetArticles(req.Context(), false, id)
 			if err != nil {
 				m.HandleInternalError(
 					http.StatusUnprocessableEntity,
@@ -204,15 +204,27 @@ type ArticleContent struct {
 // HandleViewArticle handles showing an article's content.
 func (m *Manager) HandleViewArticle(itemSvc ItemService) http.HandlerFunc {
 	return func(res http.ResponseWriter, req *http.Request) {
-		if err := extractValidation(req); err != nil {
+		// Extract and validate the article ID URL param.
+		itemID := chi.URLParam(req, "articleID")
+		if err := validation.Validate.Var(itemID, "required,startswith=item_"); err != nil {
 			m.HandleInternalError(
 				http.StatusUnprocessableEntity,
 				fmt.Errorf("decode request: %w", err),
 			).ServeHTTP(res, req)
 			return
 		}
+		// Parse the "show_full_content" request value.
+		var showFullContent bool
+		request, err := parseForm[*models.ViewArticleRequest](req)
+		if err != nil {
+			slogctx.Warn(req.Context(), "Could not parse view article request.", slog.Any("error", err))
+		}
+		if request != nil && request.ShowFullContent != nil {
+			showFullContent = *request.ShowFullContent
+		}
 
-		articles, err := fetchArticle(req.Context(), itemSvc, chi.URLParam(req, "articleID"))
+		// Retrieve the article.
+		articles, err := itemSvc.GetArticles(req.Context(), showFullContent, itemID)
 		if err != nil {
 			m.HandleInternalError(
 				http.StatusUnprocessableEntity,
@@ -220,20 +232,14 @@ func (m *Manager) HandleViewArticle(itemSvc ItemService) http.HandlerFunc {
 			).ServeHTTP(res, req)
 			return
 		}
-		article := articles[0]
-
-		// Get the "show_full_content" value and override the article value.
-		request, err := parseForm[*models.ViewArticleRequest](req)
-		if err != nil {
+		if len(articles) == 0 {
 			m.HandleInternalError(
 				http.StatusUnprocessableEntity,
-				fmt.Errorf("parse request params: %w", err),
+				fmt.Errorf("get article content: %w", models.ErrNotFound),
 			).ServeHTTP(res, req)
 			return
 		}
-		if request != nil && request.ShowFullContent != nil {
-			article.ShowFullContent = *request.ShowFullContent
-		}
+		article := articles[0]
 
 		m.processRemoteContent(req.Context(), req, itemSvc, article, res)
 
@@ -253,27 +259,6 @@ func (m *Manager) HandleViewArticle(itemSvc ItemService) http.HandlerFunc {
 
 		page.Handle().ServeHTTP(res, req)
 	}
-}
-
-// extractValidation extracts and validates the article itemID from the request.
-func extractValidation(req *http.Request) error {
-	itemID := chi.URLParam(req, "articleID")
-	if err := validation.Validate.Var(itemID, "required,startswith=item_"); err != nil {
-		return err
-	}
-	return nil
-}
-
-// fetchArticle retrieves articles from the service and handles the not-found case.
-func fetchArticle(ctx context.Context, svc ItemService, id string) (models.Articles, error) {
-	articles, err := svc.GetArticles(ctx, id)
-	if err != nil {
-		return nil, fmt.Errorf("get article content: %w", err)
-	}
-	if len(articles) == 0 {
-		return nil, models.ErrNotFound
-	}
-	return articles, nil
 }
 
 // processRemoteContent handles fetching remote content if ShowFullContent is requested,
@@ -551,7 +536,7 @@ func updateFavoriteArticle(
 			return models.ErrUserAlreadyFavorited
 		}
 		// Get the article details.
-		articles, err := itemSvc.GetArticles(ctx, id)
+		articles, err := itemSvc.GetArticles(ctx, false, id)
 		if err != nil {
 			return models.NewAPIError(http.StatusInternalServerError, fmt.Errorf("get favorite articles: %w", err))
 		}

@@ -205,7 +205,7 @@ func TestManager_HandleViewArticle(t *testing.T) {
 		{
 			name: "validation fails - missing item prefix",
 			itemSvc: &MoqItemService{
-				GetArticlesFunc: func(ctx context.Context, itemIDs ...models.ItemID) (models.Articles, error) {
+				GetArticlesFunc: func(ctx context.Context, showFullContent bool, itemIDs ...models.ItemID) (models.Articles, error) {
 					t.Log("GetArticles should not be called for validation failure")
 					panic("should not be called")
 				},
@@ -218,7 +218,7 @@ func TestManager_HandleViewArticle(t *testing.T) {
 		{
 			name: "validation fails - empty itemID",
 			itemSvc: &MoqItemService{
-				GetArticlesFunc: func(ctx context.Context, itemIDs ...models.ItemID) (models.Articles, error) {
+				GetArticlesFunc: func(ctx context.Context, showFullContent bool, itemIDs ...models.ItemID) (models.Articles, error) {
 					t.Log("GetArticles should not be called for validation failure")
 					panic("should not be called")
 				},
@@ -231,7 +231,7 @@ func TestManager_HandleViewArticle(t *testing.T) {
 		{
 			name: "get article error",
 			itemSvc: &MoqItemService{
-				GetArticlesFunc: func(ctx context.Context, itemIDs ...models.ItemID) (models.Articles, error) {
+				GetArticlesFunc: func(ctx context.Context, showFullContent bool, itemIDs ...models.ItemID) (models.Articles, error) {
 					return nil, models.NewAPIError(http.StatusInternalServerError, errors.New("db error"))
 				},
 			},
@@ -243,7 +243,7 @@ func TestManager_HandleViewArticle(t *testing.T) {
 		{
 			name: "article not found (empty slice)",
 			itemSvc: &MoqItemService{
-				GetArticlesFunc: func(ctx context.Context, itemIDs ...models.ItemID) (models.Articles, error) {
+				GetArticlesFunc: func(ctx context.Context, showFullContent bool, itemIDs ...models.ItemID) (models.Articles, error) {
 					return nil, nil
 				},
 			},
@@ -255,7 +255,7 @@ func TestManager_HandleViewArticle(t *testing.T) {
 		{
 			name: "article not found (nil slice)",
 			itemSvc: &MoqItemService{
-				GetArticlesFunc: func(ctx context.Context, itemIDs ...models.ItemID) (models.Articles, error) {
+				GetArticlesFunc: func(ctx context.Context, showFullContent bool, itemIDs ...models.ItemID) (models.Articles, error) {
 					var nilSlice models.Articles
 					return nilSlice, nil
 				},
@@ -268,7 +268,7 @@ func TestManager_HandleViewArticle(t *testing.T) {
 		{
 			name: "show full content - no remote content needed",
 			itemSvc: &MoqItemService{
-				GetArticlesFunc: func(ctx context.Context, itemIDs ...models.ItemID) (models.Articles, error) {
+				GetArticlesFunc: func(ctx context.Context, showFullContent bool, itemIDs ...models.ItemID) (models.Articles, error) {
 					return models.Articles{
 						&models.Article{
 							Item: models.Item{
@@ -288,7 +288,7 @@ func TestManager_HandleViewArticle(t *testing.T) {
 		{
 			name: "show full content - fetch remote content fails",
 			itemSvc: &MoqItemService{
-				GetArticlesFunc: func(ctx context.Context, itemIDs ...models.ItemID) (models.Articles, error) {
+				GetArticlesFunc: func(ctx context.Context, showFullContent bool, itemIDs ...models.ItemID) (models.Articles, error) {
 					return models.Articles{
 						&models.Article{
 							Item: models.Item{
@@ -315,7 +315,7 @@ func TestManager_HandleViewArticle(t *testing.T) {
 		{
 			name: "show full content - fetch remote content fails with APIError",
 			itemSvc: &MoqItemService{
-				GetArticlesFunc: func(ctx context.Context, itemIDs ...models.ItemID) (models.Articles, error) {
+				GetArticlesFunc: func(ctx context.Context, showFullContent bool, itemIDs ...models.ItemID) (models.Articles, error) {
 					return models.Articles{
 						&models.Article{
 							Item: models.Item{
@@ -342,7 +342,7 @@ func TestManager_HandleViewArticle(t *testing.T) {
 		{
 			name: "show full content - fetch remote content fails from articles page",
 			itemSvc: &MoqItemService{
-				GetArticlesFunc: func(ctx context.Context, itemIDs ...models.ItemID) (models.Articles, error) {
+				GetArticlesFunc: func(ctx context.Context, showFullContent bool, itemIDs ...models.ItemID) (models.Articles, error) {
 					return models.Articles{
 						&models.Article{
 							Item: models.Item{
@@ -369,7 +369,7 @@ func TestManager_HandleViewArticle(t *testing.T) {
 		{
 			name: "show full content - success",
 			itemSvc: &MoqItemService{
-				GetArticlesFunc: func(ctx context.Context, itemIDs ...models.ItemID) (models.Articles, error) {
+				GetArticlesFunc: func(ctx context.Context, showFullContent bool, itemIDs ...models.ItemID) (models.Articles, error) {
 					return models.Articles{
 						&models.Article{
 							Item: models.Item{

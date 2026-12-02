@@ -91,7 +91,7 @@ func (m *Manager) HandleSearchSuggestions(subSvc SubscriptionsService, itemSvc I
 				return fmt.Errorf("suggest articles: %w", err)
 			}
 			if len(items) > 0 {
-				articles, err = service.GenerateArticles(req.Context(), items)
+				articles, err = service.GenerateArticles(req.Context(), false, items)
 				if err != nil {
 					return fmt.Errorf("generate articles: %w", err)
 				}
@@ -193,7 +193,7 @@ func (m *Manager) HandleSearchResults(itemSvc ItemService) http.HandlerFunc {
 				return fmt.Errorf("search articles: %w", err)
 			}
 			if len(items) > 0 {
-				articles, err = service.GenerateArticles(req.Context(), items)
+				articles, err = service.GenerateArticles(req.Context(), false, items)
 				if err != nil {
 					return fmt.Errorf("generate articles: %w", err)
 				}

@@ -189,7 +189,7 @@ func (s *Home) AggregateSubscriptions(
 		}
 		items = items.SortByTimestamp()
 		var articles models.Articles
-		if articles, err = GenerateArticles(ctx, items); err != nil {
+		if articles, err = GenerateArticles(ctx, false, items); err != nil {
 			slogctx.Warn(ctx, "Could not generate articles from items.",
 				slog.Any("error", err),
 			)

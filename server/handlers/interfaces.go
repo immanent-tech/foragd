@@ -109,7 +109,7 @@ type ArticleService interface {
 		filters *models.ListFilters,
 	) (int64, error)
 	FindSimilarArticles(ctx context.Context, count int, itemIDs ...models.ItemID) (models.Articles, error)
-	GetArticles(ctx context.Context, itemIDs ...models.ItemID) (models.Articles, error)
+	GetArticles(ctx context.Context, showFullContent bool, itemIDs ...models.ItemID) (models.Articles, error)
 	GetNextArticle(
 		ctx context.Context,
 		currentID models.ItemID,

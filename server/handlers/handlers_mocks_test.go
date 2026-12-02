@@ -2021,7 +2021,7 @@ var _ handlers.ArticleService = &MoqArticleService{}
 //			FindSimilarArticlesFunc: func(ctx context.Context, count int, itemIDs ...models.ItemID) (models.Articles, error) {
 //				panic("mock out the FindSimilarArticles method")
 //			},
-//			GetArticlesFunc: func(ctx context.Context, itemIDs ...models.ItemID) (models.Articles, error) {
+//			GetArticlesFunc: func(ctx context.Context, showFullContent bool, itemIDs ...models.ItemID) (models.Articles, error) {
 //				panic("mock out the GetArticles method")
 //			},
 //			GetNextArticleFunc: func(ctx context.Context, currentID models.ItemID, subscriptionID models.SubscriptionID, view models.View, direction string, ts time.Time) (*models.Article, error) {
@@ -2056,7 +2056,7 @@ type MoqArticleService struct {
 	FindSimilarArticlesFunc func(ctx context.Context, count int, itemIDs ...models.ItemID) (models.Articles, error)
 
 	// GetArticlesFunc mocks the GetArticles method.
-	GetArticlesFunc func(ctx context.Context, itemIDs ...models.ItemID) (models.Articles, error)
+	GetArticlesFunc func(ctx context.Context, showFullContent bool, itemIDs ...models.ItemID) (models.Articles, error)
 
 	// GetNextArticleFunc mocks the GetNextArticle method.
 	GetNextArticleFunc func(ctx context.Context, currentID models.ItemID, subscriptionID models.SubscriptionID, view models.View, direction string, ts time.Time) (*models.Article, error)
@@ -2118,6 +2118,8 @@ type MoqArticleService struct {
 		GetArticles []struct {
 			// Ctx is the ctx argument value.
 			Ctx context.Context
+			// ShowFullContent is the showFullContent argument value.
+			ShowFullContent bool
 			// ItemIDs is the itemIDs argument value.
 			ItemIDs []models.ItemID
 		}
@@ -2386,21 +2388,23 @@ func (mock *MoqArticleService) FindSimilarArticlesCalls() []struct {
 }
 
 // GetArticles calls GetArticlesFunc.
-func (mock *MoqArticleService) GetArticles(ctx context.Context, itemIDs ...models.ItemID) (models.Articles, error) {
+func (mock *MoqArticleService) GetArticles(ctx context.Context, showFullContent bool, itemIDs ...models.ItemID) (models.Articles, error) {
 	if mock.GetArticlesFunc == nil {
 		panic("MoqArticleService.GetArticlesFunc: method is nil but ArticleService.GetArticles was just called")
 	}
 	callInfo := struct {
-		Ctx     context.Context
-		ItemIDs []models.ItemID
+		Ctx             context.Context
+		ShowFullContent bool
+		ItemIDs         []models.ItemID
 	}{
-		Ctx:     ctx,
-		ItemIDs: itemIDs,
+		Ctx:             ctx,
+		ShowFullContent: showFullContent,
+		ItemIDs:         itemIDs,
 	}
 	mock.lockGetArticles.Lock()
 	mock.calls.GetArticles = append(mock.calls.GetArticles, callInfo)
 	mock.lockGetArticles.Unlock()
-	return mock.GetArticlesFunc(ctx, itemIDs...)
+	return mock.GetArticlesFunc(ctx, showFullContent, itemIDs...)
 }
 
 // GetArticlesCalls gets all the calls that were made to GetArticles.
@@ -2408,12 +2412,14 @@ func (mock *MoqArticleService) GetArticles(ctx context.Context, itemIDs ...model
 //
 //	len(mockedArticleService.GetArticlesCalls())
 func (mock *MoqArticleService) GetArticlesCalls() []struct {
-	Ctx     context.Context
-	ItemIDs []models.ItemID
+	Ctx             context.Context
+	ShowFullContent bool
+	ItemIDs         []models.ItemID
 } {
 	var calls []struct {
-		Ctx     context.Context
-		ItemIDs []models.ItemID
+		Ctx             context.Context
+		ShowFullContent bool
+		ItemIDs         []models.ItemID
 	}
 	mock.lockGetArticles.RLock()
 	calls = mock.calls.GetArticles
@@ -2550,7 +2556,7 @@ var _ handlers.ItemService = &MoqItemService{}
 //			GetArticleRemoteContentFunc: func(ctx context.Context, article *models.Article) error {
 //				panic("mock out the GetArticleRemoteContent method")
 //			},
-//			GetArticlesFunc: func(ctx context.Context, itemIDs ...models.ItemID) (models.Articles, error) {
+//			GetArticlesFunc: func(ctx context.Context, showFullContent bool, itemIDs ...models.ItemID) (models.Articles, error) {
 //				panic("mock out the GetArticles method")
 //			},
 //			GetNextArticleFunc: func(ctx context.Context, currentID models.ItemID, subscriptionID models.SubscriptionID, view models.View, direction string, ts time.Time) (*models.Article, error) {
@@ -2609,7 +2615,7 @@ type MoqItemService struct {
 	GetArticleRemoteContentFunc func(ctx context.Context, article *models.Article) error
 
 	// GetArticlesFunc mocks the GetArticles method.
-	GetArticlesFunc func(ctx context.Context, itemIDs ...models.ItemID) (models.Articles, error)
+	GetArticlesFunc func(ctx context.Context, showFullContent bool, itemIDs ...models.ItemID) (models.Articles, error)
 
 	// GetNextArticleFunc mocks the GetNextArticle method.
 	GetNextArticleFunc func(ctx context.Context, currentID models.ItemID, subscriptionID models.SubscriptionID, view models.View, direction string, ts time.Time) (*models.Article, error)
@@ -2707,6 +2713,8 @@ type MoqItemService struct {
 		GetArticles []struct {
 			// Ctx is the ctx argument value.
 			Ctx context.Context
+			// ShowFullContent is the showFullContent argument value.
+			ShowFullContent bool
 			// ItemIDs is the itemIDs argument value.
 			ItemIDs []models.ItemID
 		}
@@ -3126,21 +3134,23 @@ func (mock *MoqItemService) GetArticleRemoteContentCalls() []struct {
 }
 
 // GetArticles calls GetArticlesFunc.
-func (mock *MoqItemService) GetArticles(ctx context.Context, itemIDs ...models.ItemID) (models.Articles, error) {
+func (mock *MoqItemService) GetArticles(ctx context.Context, showFullContent bool, itemIDs ...models.ItemID) (models.Articles, error) {
 	if mock.GetArticlesFunc == nil {
 		panic("MoqItemService.GetArticlesFunc: method is nil but ItemService.GetArticles was just called")
 	}
 	callInfo := struct {
-		Ctx     context.Context
-		ItemIDs []models.ItemID
+		Ctx             context.Context
+		ShowFullContent bool
+		ItemIDs         []models.ItemID
 	}{
-		Ctx:     ctx,
-		ItemIDs: itemIDs,
+		Ctx:             ctx,
+		ShowFullContent: showFullContent,
+		ItemIDs:         itemIDs,
 	}
 	mock.lockGetArticles.Lock()
 	mock.calls.GetArticles = append(mock.calls.GetArticles, callInfo)
 	mock.lockGetArticles.Unlock()
-	return mock.GetArticlesFunc(ctx, itemIDs...)
+	return mock.GetArticlesFunc(ctx, showFullContent, itemIDs...)
 }
 
 // GetArticlesCalls gets all the calls that were made to GetArticles.
@@ -3148,12 +3158,14 @@ func (mock *MoqItemService) GetArticles(ctx context.Context, itemIDs ...models.I
 //
 //	len(mockedItemService.GetArticlesCalls())
 func (mock *MoqItemService) GetArticlesCalls() []struct {
-	Ctx     context.Context
-	ItemIDs []models.ItemID
+	Ctx             context.Context
+	ShowFullContent bool
+	ItemIDs         []models.ItemID
 } {
 	var calls []struct {
-		Ctx     context.Context
-		ItemIDs []models.ItemID
+		Ctx             context.Context
+		ShowFullContent bool
+		ItemIDs         []models.ItemID
 	}
 	mock.lockGetArticles.RLock()
 	calls = mock.calls.GetArticles

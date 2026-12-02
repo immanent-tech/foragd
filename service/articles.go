@@ -26,6 +26,7 @@ import (
 // GetArticles generates Article objects from the Items with the given IDs.
 func (s *ItemService) GetArticles(
 	ctx context.Context,
+	showFullContent bool,
 	itemIDs ...models.ItemID,
 ) (models.Articles, error) {
 	items, err := s.GetItems(ctx, itemIDs...)
@@ -35,7 +36,7 @@ func (s *ItemService) GetArticles(
 	if len(items) == 0 {
 		return nil, models.ErrNotFound
 	}
-	articles, err := GenerateArticles(ctx, items)
+	articles, err := GenerateArticles(ctx, showFullContent, items)
 	if err != nil {
 		return nil, fmt.Errorf("generate articles: %w", err)
 	}
@@ -124,7 +125,7 @@ func (s *ItemService) GetNextArticle(
 	if len(items) == 0 {
 		return nil, fmt.Errorf("search items: %w", models.ErrNotFound)
 	}
-	articles, err := GenerateArticles(ctx, items)
+	articles, err := GenerateArticles(ctx, false, items)
 	if err != nil {
 		return nil, fmt.Errorf("generate article: %w", err)
 	}
@@ -175,7 +176,7 @@ func (s *ItemService) FilterArticles(
 	}
 
 	// Generate articles.
-	articles, err := GenerateArticles(ctx, items)
+	articles, err := GenerateArticles(ctx, false, items)
 	if err != nil {
 		return nil, nil, models.Pagination{}, fmt.Errorf("could not generate articles from items: %w", err)
 	}
@@ -335,7 +336,7 @@ func (s *ItemService) FindSimilarArticles(
 		return nil, fmt.Errorf("unable to find similar articles: %w", err)
 	}
 	// Generate article data.
-	articles, err := GenerateArticles(ctx, items)
+	articles, err := GenerateArticles(ctx, false, items)
 	if err != nil {
 		return nil, fmt.Errorf("unable to find similar articles: %w", err)
 	}
@@ -371,7 +372,11 @@ func (s *ItemService) UnarchiveArticle(
 
 // GenerateArticles takes a slice of items and creates articles from them, grabbing the necessary data from the user
 // object.
-func GenerateArticles(ctx context.Context, items models.Items) (models.Articles, error) {
+func GenerateArticles(
+	ctx context.Context,
+	showFullContent bool,
+	items models.Items,
+) (models.Articles, error) {
 	user := models.UserFromCtx(ctx)
 	if user == nil {
 		return nil, fmt.Errorf("get user details: %w", models.ErrCtxValueNotFound)
@@ -414,7 +419,11 @@ func GenerateArticles(ctx context.Context, items models.Items) (models.Articles,
 			article.State.MarkRead(subscription.GetMarkedReadAt())
 		}
 		// Toggle showing remote article content.
-		article.ShowFullContent = subscription.Settings.ShowFullArticleContent
+		if showFullContent {
+			article.ShowFullContent = true
+		} else {
+			article.ShowFullContent = subscription.Settings.ShowFullArticleContent
+		}
 		// Toggle marking read on view.
 		article.MarkArticleReadOnView = user.GetSettings().MarkArticleReadOnView
 		// Validate the article.

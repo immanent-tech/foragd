@@ -719,7 +719,7 @@ func (s *SubscriptionService) GetLatestArticles(
 		}
 		for s := range slices.Values(feedSubscriptions) {
 			if items, found := feedsLatestItems[s.GetFeedID()]; found {
-				articles, err := GenerateArticles(ctx, items)
+				articles, err := GenerateArticles(ctx, false, items)
 				if err != nil {
 					slogctx.Warn(ctx, "Could not generate articles for feed subscription.",
 						slog.String("subscription_id", s.GetID()),
@@ -731,7 +731,7 @@ func (s *SubscriptionService) GetLatestArticles(
 		}
 		for s := range slices.Values(emailSubscriptions) {
 			if items, found := feedsLatestItems[s.GetFeedID()]; found {
-				articles, err := GenerateArticles(ctx, items)
+				articles, err := GenerateArticles(ctx, false, items)
 				if err != nil {
 					slogctx.Warn(ctx, "Could not generate articles for email subscription.",
 						slog.String("subscription_id", s.GetID()),
@@ -757,7 +757,7 @@ func (s *SubscriptionService) GetLatestArticles(
 		groupSubscriptions := subscriptions.FilterByType(models.SubscriptionTypeGroup)
 		for s := range slices.Values(groupSubscriptions) {
 			if items, found := groupsLatestItems[s.GetID()]; found {
-				articles, err := GenerateArticles(ctx, items)
+				articles, err := GenerateArticles(ctx, false, items)
 				if err != nil {
 					slogctx.Warn(ctx, "Could not generate articles for group subscription.",
 						slog.String("subscription_id", s.GetID()),
@@ -789,7 +789,7 @@ func (s *SubscriptionService) GetLatestArticles(
 		searchSubscriptions := subscriptions.FilterByType(models.SubscriptionTypeSearch)
 		for s := range slices.Values(searchSubscriptions) {
 			if items, found := searchLatestItems[s.GetID()]; found {
-				articles, err := GenerateArticles(ctx, items)
+				articles, err := GenerateArticles(ctx, false, items)
 				if err != nil {
 					slogctx.Warn(ctx, "Could not generate articles for search subscription.",
 						slog.String("subscription_id", s.GetID()),

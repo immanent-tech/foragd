@@ -53,7 +53,7 @@ func (m *Manager) HandleListFavorites(subSvc SubscriptionsService, itemSvc ItemS
 		wg.Go(func() error {
 			if len(user.ItemFavorites) > 0 {
 				var err error
-				articles, err = itemSvc.GetArticles(jobCtx, user.ItemFavorites...)
+				articles, err = itemSvc.GetArticles(jobCtx, false, user.ItemFavorites...)
 				articles = articles.SortByTimestamp()
 				if err != nil && !errors.Is(err, models.ErrNotFound) {
 					return fmt.Errorf("get articles: %w", err)
