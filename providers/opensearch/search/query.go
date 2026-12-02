@@ -38,13 +38,13 @@ func MatchAllQuery() QueryOption {
 // TermQuery matches documents with a field with the given value.
 //
 // https://docs.opensearch.org/latest/query-dsl/term/term/
-func TermQuery(field string, value any, options ...CommonQueryOption) QueryOption {
+func TermQuery(field string, query any, options ...CommonQueryOption) QueryOption {
 	return func(q *opensearchapi.CommonQueryDSLQueryContainer) {
-		if value == nil {
+		if query == nil {
 			return
 		}
 		var fieldValue opensearchapi.FieldValue
-		switch v := value.(type) {
+		switch v := query.(type) {
 		case bool:
 			fieldValue = opensearchapi.NewFieldValueFromBool(v)
 		case float64:
@@ -108,18 +108,22 @@ type TermsQueryOption func(*opensearchapi.CommonQueryDSLTermsQuery)
 // MatchQuery performs full-text matching on a field with a value.
 //
 // https://docs.opensearch.org/latest/query-dsl/full-text/match/
-func MatchQuery(field string, value any, options ...CommonQueryOption) QueryOption {
+func MatchQuery(field string, query any, options ...CommonQueryOption) QueryOption {
 	return func(q *opensearchapi.CommonQueryDSLQueryContainer) {
-		if value == nil {
+		if query == nil {
 			return
 		}
 		var fieldValue opensearchapi.FieldValue
-		switch v := value.(type) {
+		switch v := query.(type) {
 		case bool:
 			fieldValue = opensearchapi.NewFieldValueFromBool(v)
 		case float64:
 			fieldValue = opensearchapi.NewFieldValueFromFloat64(v)
 		case string:
+			// Ignore empty strings.
+			if v == "" {
+				return
+			}
 			fieldValue = opensearchapi.NewFieldValueFromString(v)
 		default:
 			return
@@ -140,10 +144,14 @@ func MatchQuery(field string, value any, options ...CommonQueryOption) QueryOpti
 // MultiMatchQuery runs a match query against multiple fields at once.
 //
 // https://docs.opensearch.org/latest/query-dsl/full-text/multi-match/
-func MultiMatchQuery(value string, fields []string, options ...MultiMatchOption) QueryOption {
+func MultiMatchQuery(query string, fields []string, options ...MultiMatchOption) QueryOption {
 	return func(q *opensearchapi.CommonQueryDSLQueryContainer) {
+		// Ignore empty strings.
+		if query == "" {
+			return
+		}
 		mm := &opensearchapi.CommonQueryDSLMultiMatchQuery{
-			Query:  value,
+			Query:  query,
 			Fields: new(strings.Join(fields, ",")),
 		}
 		for option := range slices.Values(options) {
@@ -177,9 +185,12 @@ func WithMultiMatchType(typ string) MultiMatchOption {
 // a "search_as_you_type" mapping.
 //
 // https://docs.opensearch.org/latest/mappings/supported-field-types/search-as-you-type/
-func SearchAsYouTypeQuery(value, field string) QueryOption {
+func SearchAsYouTypeQuery(query, field string) QueryOption {
+	if query == "" {
+		return nil
+	}
 	return MultiMatchQuery(
-		value,
+		query,
 		[]string{
 			field + ".search",
 			field + ".search._2gram",
