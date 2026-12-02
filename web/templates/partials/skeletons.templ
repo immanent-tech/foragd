@@ -5,9 +5,15 @@
 
 package partials
 
+import "github.com/immanent-tech/foragd/web/templates/element"
+
 // CardSkeleton renders a skeleton for a card, as shown on the list/home pages.
-templ CardSkeleton() {
-	<div class="card w-80 border border-neutral/20 bg-base-200">
+templ CardSkeleton(options ...element.PropertiesOption) {
+	{{ props := element.NewProperties(options...) }}
+	<div
+		class={ "card w-80 border border-neutral/20 bg-base-200", props.GetClasses() }
+		{ props.GetAllAttributes()... }
+	>
 		<div class="card-header px-4 pt-5 pb-2 sm:px-6">
 			<div class="flex min-w-0">
 				<div class="mr-4 shrink-0">

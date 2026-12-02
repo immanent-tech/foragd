@@ -20,8 +20,10 @@ package partials
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
+import "github.com/immanent-tech/foragd/web/templates/element"
+
 // CardSkeleton renders a skeleton for a card, as shown on the list/home pages.
-func CardSkeleton() templ.Component {
+func CardSkeleton(options ...element.PropertiesOption) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -38,7 +40,48 @@ func CardSkeleton() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"card w-80 border border-neutral/20 bg-base-200\"><div class=\"card-header px-4 pt-5 pb-2 sm:px-6\"><div class=\"flex min-w-0\"><div class=\"mr-4 shrink-0\"><div class=\"h-12 w-12 shrink-0 skeleton rounded-full\"></div></div><div class=\"min-w-0 flex-1\"><div class=\"h-5 w-3/4 max-w-56 skeleton\"></div><div class=\"mt-2 space-y-2\"><div class=\"h-3 w-full skeleton\"></div><div class=\"h-3 w-5/6 skeleton\"></div></div></div></div></div><div class=\"px-4 py-5 sm:p-6\"><div class=\"mt-auto h-full\"><ul class=\"latest-items\"><li class=\"my-1 border-l-2 border-accent/40 pl-3 text-base\"><div class=\"h-4 w-11/12 skeleton\"></div></li><li class=\"my-1 border-l-2 border-accent/40 pl-3 text-base\"><div class=\"h-4 w-2/3 skeleton\"></div></li><li class=\"my-1 border-l-2 border-accent/40 pl-3 text-base\"><div class=\"h-4 w-4/5 skeleton\"></div></li></ul></div></div><div class=\"card-footer mt-auto flex justify-end px-4 pt-2 pb-4 sm:px-6\"><div class=\"h-10 w-28 skeleton rounded-field\"></div></div></div>")
+		props := element.NewProperties(options...)
+		{
+			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
+			templ_7745c5c3_Buffer := templ.GetBuffer()
+			var templ_7745c5c3_ElementScripts []templ.ComponentScript
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var2 = []any{"card w-80 border border-neutral/20 bg-base-200", props.GetClasses()}
+			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var2...)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var3 string
+			templ_7745c5c3_Var3, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.CSSClasses(templ_7745c5c3_Var2).String()).Resolve(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `templates/partials/skeletons.templ`, Line: 1, Col: 0}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.RenderAttributes(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_ElementWriter, "div", props.GetAllAttributes())
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templ.RenderScriptItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_ElementScripts...)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteTo(templ_7745c5c3_ElementWriter)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "><div class=\"card-header px-4 pt-5 pb-2 sm:px-6\"><div class=\"flex min-w-0\"><div class=\"mr-4 shrink-0\"><div class=\"h-12 w-12 shrink-0 skeleton rounded-full\"></div></div><div class=\"min-w-0 flex-1\"><div class=\"h-5 w-3/4 max-w-56 skeleton\"></div><div class=\"mt-2 space-y-2\"><div class=\"h-3 w-full skeleton\"></div><div class=\"h-3 w-5/6 skeleton\"></div></div></div></div></div><div class=\"px-4 py-5 sm:p-6\"><div class=\"mt-auto h-full\"><ul class=\"latest-items\"><li class=\"my-1 border-l-2 border-accent/40 pl-3 text-base\"><div class=\"h-4 w-11/12 skeleton\"></div></li><li class=\"my-1 border-l-2 border-accent/40 pl-3 text-base\"><div class=\"h-4 w-2/3 skeleton\"></div></li><li class=\"my-1 border-l-2 border-accent/40 pl-3 text-base\"><div class=\"h-4 w-4/5 skeleton\"></div></li></ul></div></div><div class=\"card-footer mt-auto flex justify-end px-4 pt-2 pb-4 sm:px-6\"><div class=\"h-10 w-28 skeleton rounded-field\"></div></div></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

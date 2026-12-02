@@ -73,11 +73,11 @@ templ Discover(request *models.SuggestFeedsRequest) {
 				// Loading skeleton.
 				<div id="discover-loading" class="group">
 					<div class="mt-8 hidden w-full group-[.htmx-request]:inline-flex sm:max-w-5xl">
-						@partials.Grid() {
+						<div class="grid relative grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3 xl:gap-8 p-2">
 							@partials.CardSkeleton()
 							@partials.CardSkeleton()
 							@partials.CardSkeleton()
-						}
+						</div>
 					</div>
 				</div>
 				// Suggestions.
@@ -122,7 +122,7 @@ templ DiscoverSuggestions(suggestions models.SuggestFeedsResults) {
 templ feedSuggestion(feed *models.Feed, items models.Items) {
 	{{ styleAttr := fmt.Sprintf("--hue: %ddeg", hueFromText(feed.GetTitle()+feed.GetLink())) }}
 	@partials.Card(element.WithAttribute("style", styleAttr),
-		element.WithClasses("group", "group-active:scale-[0.96]", "relative")) {
+		element.WithClasses("group", "group-active:scale-[0.96]", "relative", "masonry-item")) {
 		// Header: feed title, thumbnail and description (if any).
 		@partials.CardHeader(element.WithClasses()) {
 			<div class="flex">
