@@ -68,7 +68,6 @@ func TermQuery(field string, value any, options ...CommonQueryOption) QueryOptio
 			option(&value.CommonQueryDSLQueryBase)
 		}
 		q.Term[field] = opensearchapi.NewCommonQueryDSLTermQueryFromValue(value)
-		q.Terms = &opensearchapi.CommonQueryDSLTermsQuery{}
 	}
 }
 
