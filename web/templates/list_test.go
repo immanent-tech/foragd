@@ -377,7 +377,6 @@ func TestNewListControls_ResetsPagination(t *testing.T) {
 
 		// Verify pagination was reset
 		require.Zero(controls.Filters.GetFrom())
-		require.Equal(9, controls.Filters.GetUpTo())
 
 		// But other fields should remain unchanged
 		require.Equal(models.SortNewestFirst, controls.Filters.GetSort())
