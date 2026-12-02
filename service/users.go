@@ -117,7 +117,8 @@ func (s *UserService) GetAllUsers(ctx context.Context) ([]*models.User, error) {
 		ctx,
 		s.osc,
 		s.osc.IndexReadAlias(schema.UsersIndex),
-		2500,
+		search.DefaultSearchAllSize,
+		search.DefaultSearchAllScrollTimeout,
 		[]search.QueryOption{search.MatchAllQuery()},
 	)
 	if err != nil {

@@ -211,7 +211,8 @@ func (jq *JobQueue) ScheduledJobs(matchers []quartz.Matcher[quartz.ScheduledJob]
 	allJobs, err := search.SearchAll(ctx,
 		jq.osc,
 		jq.osc.IndexReadAlias(schema.SchedulerIndex),
-		2500,
+		search.DefaultSearchAllSize,
+		search.DefaultSearchAllScrollTimeout,
 		[]search.QueryOption{search.MatchAllQuery()},
 		search.WithSearchParameters(search.WithSeqNoPrimaryTerm(true)),
 	)

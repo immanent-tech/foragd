@@ -947,7 +947,14 @@ func (s *FeedService) ClassifyFeed(ctx context.Context, feed *models.Feed) error
 }
 
 func (s *FeedService) searchAllFeeds(ctx context.Context, queries ...search.QueryOption) (models.Feeds, error) {
-	resp, err := search.SearchAll(ctx, s.osc, s.osc.IndexReadAlias(schema.FeedsIndex), 2500, queries)
+	resp, err := search.SearchAll(
+		ctx,
+		s.osc,
+		s.osc.IndexReadAlias(schema.FeedsIndex),
+		search.DefaultSearchAllSize,
+		search.DefaultSearchAllScrollTimeout,
+		queries,
+	)
 	if err != nil {
 		return nil, fmt.Errorf("search feeds: %w", err)
 	}

@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
 	slogctx "github.com/veqryn/slog-context"
@@ -22,18 +23,16 @@ import (
 )
 
 const (
-	defaultPaginationSize = 5000
+	// DefaultSearchAllSize specifies the default size of each set of results when calling [SearchAll].
+	DefaultSearchAllSize = 5000
+	// DefaultSearchAllScrollTimeout specifies the default length of time to keep a scroll alive during [SearchAll].
+	DefaultSearchAllScrollTimeout = 5 * time.Second
 )
-
-type Client interface {
-	Search(ctx context.Context, req *opensearchapi.SearchReq) (*opensearchapi.SearchResp, error)
-	Count(ctx context.Context, req *opensearchapi.CountReq) (*opensearchapi.CountResp, error)
-}
 
 // Search performs a _search request to find documents matching the given query.
 func Search(
 	ctx context.Context,
-	client Client,
+	client *opensearch.Client,
 	index string,
 	options ...SearchOption,
 ) (*SearchResponse, error) {
@@ -134,12 +133,22 @@ func WithAggregation(name string, options ...AggregationOption) SearchOption {
 	}
 }
 
-// WithCollapse will group results by the given field.
+// WithCollapse option will group results by the given field.
 func WithCollapse(field string) SearchOption {
 	return func(req *opensearchapi.SearchReq) {
 		req.Body.Collapse = &opensearchapi.SearchFieldCollapse{
 			Field: field,
 		}
+	}
+}
+
+// WithScroll option will activate and set the scroll timeout for the request.
+func WithScroll(scroll time.Duration) SearchOption {
+	return func(req *opensearchapi.SearchReq) {
+		if req.Params == nil {
+			req.Params = &opensearchapi.SearchParams{}
+		}
+		req.Params.Scroll = scroll
 	}
 }
 
@@ -366,43 +375,47 @@ func lookup(m map[string]Aggregate, name string) (Aggregate, bool) {
 // SearchAll performs a _search request to find documents matching the given query.
 func SearchAll(
 	ctx context.Context,
-	client Client,
+	client *opensearch.Client,
 	index string,
 	paginationSize int,
+	scrollTimeout time.Duration,
 	queries []QueryOption,
 	options ...SearchOption,
 ) (*SearchAllResponse, error) {
 	if paginationSize <= 0 {
-		paginationSize = defaultPaginationSize
+		paginationSize = DefaultSearchAllSize
 	}
-
-	var searchAfter []opensearchapi.FieldValue
 
 	resp := SearchAllResponse{
-		Responses: make([]*opensearchapi.SearchResp, 0),
+		Hits: make([]opensearchapi.SearchHit, 0),
 	}
 
+	// Initial search, specify scroll value.
+	initialResp, err := Search(ctx, client, index,
+		slices.Concat([]SearchOption{
+			WithQuery(queries...),
+			WithSearchParameters(WithSortParams("_doc")),
+			WithSize(paginationSize),
+			WithScroll(scrollTimeout),
+		},
+			options,
+		)...,
+	)
+	if err != nil {
+		return nil, opensearch.GenerateAPIError("search", initialResp)
+	}
+	resp.Hits = append(resp.Hits, initialResp.Hits.Hits...)
+
+	scrollID := initialResp.ScrollID
+	var loops int
+	// Loop over remaining results using scroll ID.
 	for {
-		body := &opensearchapi.SearchBody{}
-
-		loopReq := &opensearchapi.SearchReq{
-			Indices: []string{index},
-			Header:  opensearch.NewRequestHeaders(ctx),
-			Body:    body,
-		}
-		WithQuery(queries...)(loopReq)
-		WithSearchAfter(searchAfter)(loopReq)
-		WithSearchParameters(WithSortParams("_doc"))(loopReq)
-		WithTrackTotalHits(false)(loopReq)
-		WithTrackScores(false)(loopReq)
-		WithSize(paginationSize)(loopReq)
-
-		// Set additional options.
-		for option := range slices.Values(options) {
-			option(loopReq)
-		}
-
-		loopResp, err := client.Search(ctx, loopReq)
+		loopResp, err := client.Scroll.Get(ctx, opensearchapi.ScrollReq{
+			Body: &opensearchapi.ScrollBody{
+				ScrollID: scrollID,
+				Scroll:   new(scrollTimeout.String()),
+			},
+		})
 		if err != nil {
 			for _, sub := range opensearchapi.Errors(err) {
 				switch e := sub.(type) {
@@ -417,36 +430,31 @@ func SearchAll(
 				}
 			}
 		}
-
-		// Add response to responses slice.
-		resp.Responses = append(resp.Responses, loopResp)
-
-		// Stop looping if we've hit the end of the results.
-		if len(loopResp.Hits.Hits) < paginationSize {
+		if len(loopResp.Hits.Hits) == 0 {
 			break
 		}
-
-		// Update search after.
-		searchAfter = loopResp.Hits.Hits[len(loopResp.Hits.Hits)-1].Sort
+		scrollID = loopResp.ScrollID
+		loops++
 	}
+
+	slogctx.Debug(
+		ctx,
+		"Completed search all request",
+		slog.Int("loops", loops),
+		slog.Int64("hits", resp.TotalHits()),
+	)
+
 	return &resp, nil
 }
 
 type SearchAllResponse struct {
-	Responses []*opensearchapi.SearchResp
-	errors    []error
+	Hits   []opensearchapi.SearchHit
+	errors []error
 }
 
 func (r *SearchAllResponse) IsError() bool {
 	if len(r.errors) > 0 {
 		return true
-	}
-	for resp := range slices.Values(r.Responses) {
-		if resp := resp.Inspect().Response; resp != nil {
-			if resp.StatusCode > 399 {
-				return true
-			}
-		}
 	}
 	return false
 }
@@ -454,9 +462,6 @@ func (r *SearchAllResponse) IsError() bool {
 func (r *SearchAllResponse) IsPartialError() bool {
 	if len(r.errors) > 0 {
 		return true
-	}
-	for resp := range slices.Values(r.Responses) {
-		return resp.Shards.Failed > 0
 	}
 	return false
 }
@@ -470,9 +475,6 @@ func (r *SearchAllResponse) IsSuccess() bool {
 
 func (r *SearchAllResponse) Error() string {
 	var respErrs []error
-	for resp := range slices.Values(r.Responses) {
-		respErrs = append(respErrs, opensearch.GenerateAPIError("search", resp))
-	}
 	r.errors = append(r.errors, respErrs...)
 	return errors.Join(r.errors...).Error()
 }
@@ -480,47 +482,27 @@ func (r *SearchAllResponse) Error() string {
 func (r *SearchAllResponse) ExtractHits[T any]() ([]T, error) {
 	var warnings error
 
-	allHits := make([]T, 0)
+	docs := make([]T, 0)
 
-	for resp := range slices.Values(r.Responses) {
-		hits := make([]T, 0, len(resp.Hits.Hits))
-		// Loop through the hits of this response, extracting the source into the required type.
-		for hit := range slices.Values(resp.Hits.Hits) {
-			source, err := opensearch.ExtractSource[T](hit.Source)
-			if err != nil {
-				warnings = errors.Join(warnings,
-					fmt.Errorf("%w (id: %s): %w", opensearch.ErrExtractSource, *hit.ID, err))
-				continue
-			}
-
-			hits = append(hits, source)
+	for hit := range slices.Values(r.Hits) {
+		source, err := opensearch.ExtractSource[T](hit.Source)
+		if err != nil {
+			warnings = errors.Join(warnings,
+				fmt.Errorf("%w (id: %s): %w", opensearch.ErrExtractSource, *hit.ID, err))
+			continue
 		}
-		// Append hits from this response to all hits.
-		allHits = append(allHits, hits...)
+
+		docs = append(docs, source)
 	}
 
-	return allHits, warnings
+	return docs, warnings
 }
 
 func (r *SearchAllResponse) TotalHits() int64 {
-	var hits int64
-	for resp := range slices.Values(r.Responses) {
-		if resp == nil {
-			continue
-		}
-		if resp.Hits.Total == nil {
-			continue
-		}
-		h, err := resp.Hits.Total.Int64()
-		if err != nil {
-			continue
-		}
-		hits += h
-	}
-	return hits
+	return int64(len(r.Hits))
 }
 
-func Count(ctx context.Context, client Client, index string, options ...CountOption) (int64, error) {
+func Count(ctx context.Context, client *opensearch.Client, index string, options ...CountOption) (int64, error) {
 	// Apply specified options.
 	body := &opensearchapi.CountBody{}
 	for option := range slices.Values(options) {

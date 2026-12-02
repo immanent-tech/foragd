@@ -591,7 +591,8 @@ func (i *ImportService) searchAllImports[I any](
 		ctx,
 		i.osc,
 		i.osc.IndexReadAlias(schema.ImportsIndex),
-		2500,
+		search.DefaultSearchAllSize,
+		search.DefaultSearchAllScrollTimeout,
 		[]search.QueryOption{query},
 		options...)
 	if err != nil {

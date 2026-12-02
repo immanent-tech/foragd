@@ -153,7 +153,8 @@ func (s *Store) AllCtx(ctx context.Context) (map[string][]byte, error) {
 		spanCtx,
 		s.osc,
 		s.osc.IndexReadAlias(schema.SessionsIndex),
-		2500,
+		search.DefaultSearchAllSize,
+		search.DefaultSearchAllScrollTimeout,
 		[]search.QueryOption{search.SinceQuery("expiry", time.Now().UTC())},
 	)
 	if err != nil {

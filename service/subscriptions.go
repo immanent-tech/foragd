@@ -170,6 +170,7 @@ func LoadSubscriptionsService(
 					osc,
 					osc.IndexReadAlias(schema.SubscriptionsIndex),
 					3000,
+					search.DefaultSearchAllScrollTimeout,
 					[]search.QueryOption{search.TermQuery("user_id", userID)},
 					search.WithTrackTotalHits(false),
 					search.WithSort(search.NewSortOptions(search.WithSortField("_doc"))),

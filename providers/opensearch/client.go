@@ -61,6 +61,7 @@ var GetClient = sync.OnceValues(func() (*Client, error) {
 
 	slog.Debug("Loaded Opensearch client")
 
+
 	return &Client{
 		Client: client, environment: appCfg.GetAppEnvironment().String(),
 		settings: cfg.Settings,

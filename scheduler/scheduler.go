@@ -278,7 +278,8 @@ func (m *Manager) ClearDeletedFeedJobs(ctx context.Context) error {
 		ctx,
 		m.osc,
 		m.osc.IndexReadAlias(schema.SchedulerIndex),
-		2500,
+		search.DefaultSearchAllSize,
+		search.DefaultSearchAllScrollTimeout,
 		[]search.QueryOption{search.TermQuery("job_data.deleted", true)},
 	)
 	if err != nil {
