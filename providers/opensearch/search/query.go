@@ -38,31 +38,17 @@ func MatchAllQuery() QueryOption {
 // TermQuery matches documents with a field with the given value.
 //
 // https://docs.opensearch.org/latest/query-dsl/term/term/
-func TermQuery(field string, query any, options ...CommonQueryOption) QueryOption {
+func TermQuery[V validFieldValue](field string, query V, options ...CommonQueryOption) QueryOption {
 	return func(q *opensearchapi.CommonQueryDSLQueryContainer) {
-		if query == nil {
-			return
-		}
-		var fieldValue opensearchapi.FieldValue
-		switch v := query.(type) {
-		case bool:
-			fieldValue = opensearchapi.NewFieldValueFromBool(v)
-		case float64:
-			fieldValue = opensearchapi.NewFieldValueFromFloat64(v)
-		case string:
-			// Ignore empty string values.
-			if v == "" {
-				return
-			}
-			fieldValue = opensearchapi.NewFieldValueFromString(v)
-		default:
-			return
-		}
 		if q.Term == nil {
 			q.Term = make(map[string]opensearchapi.CommonQueryDSLTermQuery)
 		}
+		fieldValue := newFieldValue(query)
+		if fieldValue == nil {
+			return
+		}
 		value := opensearchapi.CommonQueryDSLTermQueryValue{
-			Value: &fieldValue,
+			Value: fieldValue,
 		}
 		for option := range slices.Values(options) {
 			option(&value.CommonQueryDSLQueryBase)
@@ -75,20 +61,25 @@ func TermQuery(field string, query any, options ...CommonQueryOption) QueryOptio
 // NOTE: using a bool until its clearer how to constuct a terms query with the typed API.
 //
 // https://docs.opensearch.org/latest/query-dsl/term/terms/
-func TermsQuery[V any](field string, values []V, options ...CommonQueryOption) QueryOption {
-	if len(values) == 0 {
-		return nil
-	}
-	clauses := make([]QueryOption, 0, len(values))
-	for v := range slices.Values(values) {
-		q := TermQuery(field, v, options...)
-		if q != nil {
-			clauses = append(clauses, q)
+func TermsQuery[V validFieldValue](field string, values []V, options ...CommonQueryOption) QueryOption {
+	return func(q *opensearchapi.CommonQueryDSLQueryContainer) {
+		if len(values) == 0 {
+			return
 		}
+		fieldValues := make([]opensearchapi.FieldValue, 0, len(values))
+		for value := range slices.Values(values) {
+			if fv := newFieldValue(value); fv != nil {
+				fieldValues = append(fieldValues, *fv)
+			}
+		}
+		if len(fieldValues) == 0 {
+			return
+		}
+		q.Terms = &opensearchapi.CommonQueryDSLTermsQuery{
+			Fields: make(map[string]opensearchapi.CommonQueryDSLTermsQueryField),
+		}
+		q.Terms.Fields[field] = opensearchapi.NewCommonQueryDSLTermsQueryFieldFromArray(fieldValues)
 	}
-	return BoolQuery(
-		WithBoolShould(clauses...),
-	)
 }
 
 // TermsQueryOption is a functional option applied to a [TermsQuery].
@@ -108,36 +99,45 @@ type TermsQueryOption func(*opensearchapi.CommonQueryDSLTermsQuery)
 // MatchQuery performs full-text matching on a field with a value.
 //
 // https://docs.opensearch.org/latest/query-dsl/full-text/match/
-func MatchQuery(field string, query any, options ...CommonQueryOption) QueryOption {
+func MatchQuery[V validFieldValue](field string, query V, options ...CommonQueryOption) QueryOption {
 	return func(q *opensearchapi.CommonQueryDSLQueryContainer) {
-		if query == nil {
-			return
-		}
-		var fieldValue opensearchapi.FieldValue
-		switch v := query.(type) {
-		case bool:
-			fieldValue = opensearchapi.NewFieldValueFromBool(v)
-		case float64:
-			fieldValue = opensearchapi.NewFieldValueFromFloat64(v)
-		case string:
-			// Ignore empty strings.
-			if v == "" {
-				return
-			}
-			fieldValue = opensearchapi.NewFieldValueFromString(v)
-		default:
+		fieldValue := newFieldValue(query)
+		if fieldValue == nil {
 			return
 		}
 		if q.Match == nil {
 			q.Match = make(map[string]opensearchapi.CommonQueryDSLMatchQuery)
 		}
 		value := opensearchapi.CommonQueryDSLMatchQueryQuery{
-			Query: &fieldValue,
+			Query: fieldValue,
 		}
 		for option := range slices.Values(options) {
 			option(&value.CommonQueryDSLQueryBase)
 		}
 		q.Match[field] = opensearchapi.NewCommonQueryDSLMatchQueryFromQuery(value)
+	}
+}
+
+type validFieldValue interface {
+	bool | ~float64 | ~string
+}
+
+// newFieldValue turns a regular type into the appropriate [opensearchapi.FieldValue]. Used by [TermQuery],
+// [TermsQuery], [MatchQuery].
+func newFieldValue[V validFieldValue](value V) *opensearchapi.FieldValue {
+	switch v := any(value).(type) {
+	case bool:
+		return new(opensearchapi.NewFieldValueFromBool(v))
+	case float64:
+		return new(opensearchapi.NewFieldValueFromFloat64(v))
+	case string:
+		// Ignore empty string values.
+		if v == "" {
+			return nil
+		}
+		return new(opensearchapi.NewFieldValueFromString(v))
+	default:
+		return nil
 	}
 }
 
@@ -161,23 +161,52 @@ func MultiMatchQuery(query string, fields []string, options ...MultiMatchOption)
 	}
 }
 
+// MultiMatchOption is a functional option to apply to a [MultiMatchQuery].
 type MultiMatchOption func(*opensearchapi.CommonQueryDSLMultiMatchQuery)
 
+// WithMultiMatchFuzziness option sets the fuzziness value for the [MultiMatchQuery].
 func WithMultiMatchFuzziness(fuzz string) MultiMatchOption {
 	return func(m *opensearchapi.CommonQueryDSLMultiMatchQuery) {
 		m.Fuzziness = &fuzz
 	}
 }
 
+// WithMultiMatchSlop option sets the sloppiness value for the [MultiMatchQuery].
 func WithMultiMatchSlop(slop int) MultiMatchOption {
 	return func(m *opensearchapi.CommonQueryDSLMultiMatchQuery) {
 		m.Slop = &slop
 	}
 }
 
-func WithMultiMatchType(typ string) MultiMatchOption {
+const (
+	// MultiMatchBestFields (default) returns documents that match any field. Uses the _score of the best-matching field.
+	MultiMatchBestFields MultiMatchType = "best_fields"
+	// MultiMatchMostFields returns documents that match any field. Uses the sum of the scores of all matching fields.
+	MultiMatchMostFields MultiMatchType = "most_fields"
+	// MultiMatchCrossFields treats fields that have the same analyzer as one field and searches for each term in any of them.
+	MultiMatchCrossFields MultiMatchType = "cross_fields"
+	// MultiMatchPhrase runs a match_phrase query on each field. Uses the _score of the best-matching field.
+	MultiMatchPhrase MultiMatchType = "phrase"
+	// MultiMatchPhrasePrefix runs a match_phrase_prefix query on each field. Uses the _score of the best-matching field.
+	MultiMatchPhrasePrefix MultiMatchType = "phrase_prefix"
+	// MultiMatchBoolPrefix runs a match_bool_prefix query on each field. Uses the sum of the scores of all matching fields.
+	MultiMatchBoolPrefix MultiMatchType = "bool_prefix"
+)
+
+// MultiMatchType specifies the type of [MultiMatchQuery] to perform.
+//
+// https://docs.opensearch.org/latest/query-dsl/full-text/multi-match/#multi-match-query-types
+type MultiMatchType string
+
+func (t MultiMatchType) String() string {
+	return string(t)
+}
+
+// WithMultiMatchType option defines the type of multimatch to perform. Defaullts to [MultiMatchBestFields] if this
+// option is not specified.
+func WithMultiMatchType(typ MultiMatchType) MultiMatchOption {
 	return func(m *opensearchapi.CommonQueryDSLMultiMatchQuery) {
-		m.Type = &typ
+		m.Type = new(typ.String())
 	}
 }
 
@@ -296,6 +325,20 @@ type DateRange struct {
 // DateRangeOption is a functional option to configure a [DateRangeQuery].
 type DateRangeOption func(*opensearchapi.CommonQueryDSLDateRangeQuery)
 
+// WithDateQueryName option wraps [WithQueryName].
+func WithDateQueryName(name string) BoolQueryOption {
+	return func(q *opensearchapi.CommonQueryDSLBoolQuery) {
+		WithQueryName(name)(&q.CommonQueryDSLQueryBase)
+	}
+}
+
+// WithDateQueryBoost option wraps [WithQueryBoost].
+func WithDateQueryBoost(boost float32) BoolQueryOption {
+	return func(q *opensearchapi.CommonQueryDSLBoolQuery) {
+		WithQueryBoost(boost)(&q.CommonQueryDSLQueryBase)
+	}
+}
+
 // WithDateFormat option specifies a date format other than the field’s mapped format to use in the query.
 func WithDateFormat(format string) DateRangeOption {
 	return func(q *opensearchapi.CommonQueryDSLDateRangeQuery) {
@@ -313,23 +356,23 @@ func WithTimezone(tz string) DateRangeOption {
 
 // SinceQuery matches documents with a datetime field that has a value equal to or greater than the given value. This is
 // a wrapper around [DateRangeQuery].
-func SinceQuery(field string, since any) QueryOption {
+func SinceQuery(field string, since any, options ...DateRangeOption) QueryOption {
 	return func(q *opensearchapi.CommonQueryDSLQueryContainer) {
 		DateRangeQuery(field, DateRange{
 			Lower:        since,
 			IncludeLower: true,
-		})(q)
+		}, options...)(q)
 	}
 }
 
 // BeforeQuery matches documents with a datetime field that has a value equal to or less than the given value.  This is
 // a wrapper around [DateRangeQuery].
-func BeforeQuery(field string, before any) QueryOption {
+func BeforeQuery(field string, before any, options ...DateRangeOption) QueryOption {
 	return func(q *opensearchapi.CommonQueryDSLQueryContainer) {
 		DateRangeQuery(field, DateRange{
 			Upper:        before,
 			IncludeUpper: true,
-		})(q)
+		}, options...)(q)
 	}
 }
 
@@ -372,9 +415,27 @@ func BoolQuery(options ...BoolQueryOption) QueryOption {
 // BoolQueryOption is a functional option to construct a [BoolQuery].
 type BoolQueryOption func(*opensearchapi.CommonQueryDSLBoolQuery)
 
+// WithBoolQueryName option wraps [WithQueryName].
+func WithBoolQueryName(name string) BoolQueryOption {
+	return func(q *opensearchapi.CommonQueryDSLBoolQuery) {
+		WithQueryName(name)(&q.CommonQueryDSLQueryBase)
+	}
+}
+
+// WithBoolQueryBoost option wraps [WithQueryBoost].
+func WithBoolQueryBoost(boost float32) BoolQueryOption {
+	return func(q *opensearchapi.CommonQueryDSLBoolQuery) {
+		WithQueryBoost(boost)(&q.CommonQueryDSLQueryBase)
+	}
+}
+
 // WithBoolMinimumShouldMatch option sets the minimum number of Should clauses that must match.
 func WithBoolMinimumShouldMatch(min int) BoolQueryOption {
 	return func(q *opensearchapi.CommonQueryDSLBoolQuery) {
+		// Ignore zero value.
+		if min == 0 {
+			return
+		}
 		q.MinimumShouldMatch = new(opensearchapi.NewMinimumShouldMatchFromInt(min))
 	}
 }
@@ -395,6 +456,9 @@ func WithBoolFilter(queries ...QueryOption) BoolQueryOption {
 			if !reflect.DeepEqual(container, opensearchapi.CommonQueryDSLQueryContainer{}) {
 				filters = append(filters, container)
 			}
+		}
+		if len(filters) == 0 {
+			return
 		}
 		clause := opensearchapi.NewCommonQueryDSLBoolQueryFilterFromArray(filters)
 		if !reflect.DeepEqual(&clause, &opensearchapi.CommonQueryDSLBoolQueryFilter{}) {
@@ -420,6 +484,9 @@ func WithBoolMust(queries ...QueryOption) BoolQueryOption {
 				musts = append(musts, container)
 			}
 		}
+		if len(musts) == 0 {
+			return
+		}
 		clause := opensearchapi.NewCommonQueryDSLBoolQueryMustFromArray(musts)
 		if !reflect.DeepEqual(&clause, &opensearchapi.CommonQueryDSLBoolQueryMust{}) {
 			q.Must = &clause
@@ -443,6 +510,9 @@ func WithBoolMustNot(queries ...QueryOption) BoolQueryOption {
 			if !reflect.DeepEqual(container, opensearchapi.CommonQueryDSLQueryContainer{}) {
 				mustNots = append(mustNots, container)
 			}
+		}
+		if len(mustNots) == 0 {
+			return
 		}
 		clause := opensearchapi.NewCommonQueryDSLBoolQueryMustNotFromArray(mustNots)
 		if !reflect.DeepEqual(&clause, &opensearchapi.CommonQueryDSLBoolQueryMustNot{}) {
@@ -468,27 +538,13 @@ func WithBoolShould(queries ...QueryOption) BoolQueryOption {
 				shoulds = append(shoulds, container)
 			}
 		}
+		if len(shoulds) == 0 {
+			return
+		}
 		clause := opensearchapi.NewCommonQueryDSLBoolQueryShouldFromArray(shoulds)
 		if !reflect.DeepEqual(&clause, &opensearchapi.CommonQueryDSLBoolQueryShould{}) {
 			q.Should = &clause
 		}
-	}
-}
-
-type CommonQueryOption func(*opensearchapi.CommonQueryDSLQueryBase)
-
-// WithQueryName option defines a friendly name for the query that can be referenced in the response.
-func WithQueryName(name string) CommonQueryOption {
-	return func(b *opensearchapi.CommonQueryDSLQueryBase) {
-		b.Name = &name
-	}
-}
-
-// WithQueryBoost option defines a boost value to this query to increase or decrease its score relative to other
-// matches.
-func WithQueryBoost(boost float32) CommonQueryOption {
-	return func(b *opensearchapi.CommonQueryDSLQueryBase) {
-		b.Boost = &boost
 	}
 }
 
@@ -574,5 +630,23 @@ func WithMoreLikeThisQueryMinWordLen(length int) MoreLikeThisQueryOption {
 func WithMoreLikeThisQueryMaxQueryTerms(terms int) MoreLikeThisQueryOption {
 	return func(mlt *opensearchapi.CommonQueryDSLMoreLikeThisQuery) {
 		mlt.MaxQueryTerms = &terms
+	}
+}
+
+// CommonQueryOption is a functional option to set common query options. Specific queries will usually wrap this option.
+type CommonQueryOption func(*opensearchapi.CommonQueryDSLQueryBase)
+
+// WithQueryName option defines a friendly name for the query that can be referenced in the response.
+func WithQueryName(name string) CommonQueryOption {
+	return func(b *opensearchapi.CommonQueryDSLQueryBase) {
+		b.Name = &name
+	}
+}
+
+// WithQueryBoost option defines a boost value to this query to increase or decrease its score relative to other
+// matches.
+func WithQueryBoost(boost float32) CommonQueryOption {
+	return func(b *opensearchapi.CommonQueryDSLQueryBase) {
+		b.Boost = &boost
 	}
 }
