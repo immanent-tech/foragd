@@ -7,6 +7,7 @@ package jobs
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -25,24 +26,32 @@ import (
 const (
 	// addFeedTimeout is the maximum time to spend trying to add a feed.
 	addFeedTimeout = 10 * time.Minute
+
+	TypeGetNewFeeds Type = "get_new_feeds"
 )
 
 var getNewFeedsRunning atomic.Bool
+
+type GetNewFeedsData struct {
+	Checkpoint time.Time `json:"checkpoint"`
+}
 
 // NewGetNewFeedsJob creates a job for checking for new feeds.
 func NewGetNewFeedsJob() (*SerializedJob, error) {
 	job := &SerializedJob{
 		CreatedAt:      time.Now().UTC(),
 		JobDescription: new("Find and schedule jobs to update feeds."),
-		JobKey:         quartz.NewJobKey(string(JobTypeGetNewFeeds)).String(),
-		JobType:        JobTypeGetNewFeeds,
+		JobKey:         quartz.NewJobKey(TypeGetNewFeeds.String()).String(),
+		JobType:        TypeGetNewFeeds.String(),
 		JobNextRun:     models.UnixEpoch,
 		JobTriggerType: TriggerTypePoll,
 	}
 
-	if err := job.JobData.FromGetNewFeedsJob(GetNewFeedsJob{Checkpoint: models.UnixEpoch}); err != nil {
+	data, err := json.Marshal(GetNewFeedsData{Checkpoint: models.UnixEpoch})
+	if err != nil {
 		return nil, fmt.Errorf("create job data: %w", err)
 	}
+	job.JobData = new(json.RawMessage(data))
 
 	if err := job.JobTrigger.FromPollTrigger(*NewPollTrigger(DefaultPollInterval, DefaultPollJitter)); err != nil {
 		return nil, fmt.Errorf("create trigger: %w", err)
@@ -83,7 +92,7 @@ func ExecuteGetNewFeeds(ctx context.Context, job *SerializedJob) error {
 	}
 
 	// Get job keys for existing feed jobs.
-	existingJobKeys, err := services.Scheduler.GetJobKeys(matcher.JobGroupEquals(string(JobTypeUpdateFeed)))
+	existingJobKeys, err := services.Scheduler.GetJobKeys(matcher.JobGroupEquals(string(TypeUpdateFeed)))
 	if err != nil {
 		return fmt.Errorf("get job keys: %w", err)
 	}

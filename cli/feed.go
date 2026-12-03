@@ -155,7 +155,7 @@ func (c *ResetFeedUpdatesCmd) Run() error {
 		return fmt.Errorf("could not run scheduler: %w", err)
 	}
 	if err := manager.DeleteJob(
-		quartz.NewJobKeyWithGroup(c.FeedID, string(jobs.JobTypeUpdateFeed)),
+		quartz.NewJobKeyWithGroup(c.FeedID, jobs.TypeUpdateFeed.String()),
 	); err != nil && !errors.Is(err, quartz.ErrJobNotFound) {
 		return fmt.Errorf("delete feed job: %w", err)
 	}
@@ -268,7 +268,7 @@ func updateFeed(ctx context.Context, edits FeedArgs, feedSvc *service.FeedServic
 			return fmt.Errorf("could not run scheduler: %w", err)
 		}
 		if err := manager.DeleteJob(
-			quartz.NewJobKeyWithGroup(feed.GetID(), string(jobs.JobTypeUpdateFeed)),
+			quartz.NewJobKeyWithGroup(feed.GetID(), jobs.TypeUpdateFeed.String()),
 		); err != nil {
 			return fmt.Errorf("delete feed job: %w", err)
 		}

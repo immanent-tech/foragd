@@ -7,6 +7,7 @@ package jobs
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -21,12 +22,21 @@ import (
 	"github.com/immanent-tech/foragd/models"
 )
 
-const updateFeedJobTimeout = 25 * time.Minute
+const (
+	updateFeedJobTimeout = 25 * time.Minute
+
+	TypeUpdateFeed Type = "update_feed"
+)
 
 var ErrFetchFailed = errors.New("fetching feed details failed")
 
 // TODO: this should be in the backing store for distributed checks.
 var feedsInFlight sync.Map // feedID -> struct{}.
+
+type UpdateFeedData struct {
+	FeedID  models.FeedID `json:"feed_id" validate:"required,startswith=feed_"`
+	Deleted bool          `json:"deleted"`
+}
 
 // NewUpdateFeedJob creates a job for updating a feed.
 func NewUpdateFeedJob(ctx context.Context, feedSvc FeedsAPI, id models.FeedID) (*SerializedJob, error) {
@@ -45,14 +55,18 @@ func NewUpdateFeedJob(ctx context.Context, feedSvc FeedsAPI, id models.FeedID) (
 	job := &SerializedJob{
 		CreatedAt:      time.Now().UTC(),
 		JobDescription: new("Update feed: " + feed.GetTitle() + " (" + id + ")"),
-		JobKey:         quartz.NewJobKeyWithGroup(id, string(JobTypeUpdateFeed)).String(),
-		JobType:        JobTypeUpdateFeed,
+		JobKey:         quartz.NewJobKeyWithGroup(id, TypeUpdateFeed.String()).String(),
+		JobType:        TypeUpdateFeed.String(),
 		JobNextRun:     models.UnixEpoch,
 		JobTriggerType: TriggerTypePoll,
 	}
-	if err := job.JobData.FromUpdateFeedJob(UpdateFeedJob{FeedID: id, Deleted: false}); err != nil {
+
+	data, err := json.Marshal(UpdateFeedData{FeedID: id, Deleted: false})
+	if err != nil {
 		return nil, fmt.Errorf("create job data: %w", err)
 	}
+	job.JobData = new(json.RawMessage(data))
+
 	if err := job.JobTrigger.FromPollTrigger(*trigger); err != nil {
 		return nil, fmt.Errorf("create trigger: %w", err)
 	}
@@ -62,10 +76,14 @@ func NewUpdateFeedJob(ctx context.Context, feedSvc FeedsAPI, id models.FeedID) (
 
 // ExecuteUpdateFeed will execute a job that attempts to find new items for a feed and index them into the data backend.
 func ExecuteUpdateFeed(ctx context.Context, job *SerializedJob) error {
+	if job.JobData == nil {
+		return fmt.Errorf("%w: no job data", ErrInvalidJob)
+	}
+
 	// Get the feed job data.
-	data, err := job.JobData.AsUpdateFeedJob()
-	if err != nil {
-		return fmt.Errorf("unable to unmarshal job data: %w", err)
+	var data UpdateFeedData
+	if err := json.Unmarshal(*job.JobData, &data); err != nil {
+		return fmt.Errorf("%w: %w", ErrInvalidJob, err)
 	}
 	if err := validation.Validate.Struct(data); err != nil {
 		return fmt.Errorf("validate job data: %w", err)
@@ -96,7 +114,7 @@ func ExecuteUpdateFeed(ctx context.Context, job *SerializedJob) error {
 	case err != nil && errors.Is(err, models.ErrNotFound):
 		if err := services.Scheduler.DeleteJob(job.getJobKey()); err != nil {
 			slogctx.FromCtx(ctx).Error("Cannot remove job for missing feed", slog.Any("error", err))
-		} // adapt to your job type
+		}
 		fallthrough
 	case err != nil:
 		return fmt.Errorf("get feed: %s: %w", data.FeedID, err)

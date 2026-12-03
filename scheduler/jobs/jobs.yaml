@@ -87,7 +87,6 @@ components:
             - job_trigger
             - job_trigger_type
             - job_type
-            - job_data
           properties:
             created_at:
               $ref: "../../models/schema/models.yaml#/components/schemas/CreatedAt"
@@ -116,82 +115,10 @@ components:
             job_trigger_type:
               $ref: "#/components/schemas/TriggerType"
             job_type:
-              $ref: "#/components/schemas/JobType"
+              description: indicates the type of job.
+              type: string
+              x-oapi-codegen-extra-tags:
+                validate: "required"
             job_data:
-              $ref: "#/components/schemas/JobData"
-    JobType:
-      description: is the type of job
-      type: string
-      enum:
-        [
-          "get_new_feeds",
-          "update_feed",
-          "delete_expired_sessions",
-          "clear_deleted_feeds",
-          "user_email_job",
-          "restart_feed_updates",
-          "test",
-        ]
-      x-oapi-codegen-extra-tags:
-        validate: "required,oneof=get_new_feeds update_feed delete_expired_sessions clear_deleted_feeds user_email_job restart_feed_updates"
-    GetNewFeedsJob:
-      description: represents the data needed for a get new feeds job.
-      type: object
-      required:
-        - checkpoint
-      properties:
-        checkpoint:
-          $ref: "#/components/schemas/Checkpoint"
-    UpdateFeedJob:
-      description: represents the data needed for a feed update job.
-      type: object
-      required:
-        - feed_id
-        - deleted
-        - blocked
-      properties:
-        feed_id:
-          $ref: "../../models/schema/models.yaml#/components/schemas/FeedID"
-        deleted:
-          description: indicates that the feed associated with this job has been deleted since the last run.
-          type: boolean
-    DeleteExpiredSessionsJob:
-      description: represents the data needed for a delete expired sessions job.
-      type: object
-      required:
-        - checkpoint
-      properties:
-        checkpoint:
-          $ref: "#/components/schemas/Checkpoint"
-    ClearDeletedFeedsJob:
-      description: represents the data needed for a clear deleted feeds job.
-      type: object
-      required:
-        - checkpoint
-      properties:
-        checkpoint:
-          $ref: "#/components/schemas/Checkpoint"
-    UserEmailJob:
-      description: represents the data needed for a user email job.
-      type: object
-      required:
-        - user_id
-        - email_id
-      properties:
-        user_id:
-          $ref: "../../models/schema/models.yaml#/components/schemas/UserID"
-        email_id:
-          $ref: "../../models/schema/models.yaml#/components/schemas/EmailTemplateID"
-    TestJob:
-      description: represents the data for a test job.
-      type: object
-      additionalProperties: true
-    JobData:
-      description: contains job specific data.
-      oneOf:
-        - $ref: "#/components/schemas/TestJob"
-        - $ref: "#/components/schemas/GetNewFeedsJob"
-        - $ref: "#/components/schemas/UpdateFeedJob"
-        - $ref: "#/components/schemas/DeleteExpiredSessionsJob"
-        - $ref: "#/components/schemas/ClearDeletedFeedsJob"
-        - $ref: "#/components/schemas/UserEmailJob"
+              description: contains job-specific data.
+              x-go-type: json.RawMessage

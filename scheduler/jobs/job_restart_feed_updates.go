@@ -22,12 +22,14 @@ import (
 	"github.com/immanent-tech/foragd/models"
 )
 
+const TypeRestartFeedUpdates Type = "restart_feed_updates"
+
 func NewRestartFeedUpdatesJob() (*SerializedJob, error) {
 	job := &SerializedJob{
 		CreatedAt:      time.Now().UTC(),
 		JobDescription: new("Restart Feed Updates"),
-		JobKey:         quartz.NewJobKey(string(JobTypeRestartFeedUpdates)).String(),
-		JobType:        JobTypeRestartFeedUpdates,
+		JobKey:         quartz.NewJobKey(TypeRestartFeedUpdates.String()).String(),
+		JobType:        TypeRestartFeedUpdates.String(),
 		JobNextRun:     models.UnixEpoch,
 		JobTriggerType: TriggerTypePoll,
 	}

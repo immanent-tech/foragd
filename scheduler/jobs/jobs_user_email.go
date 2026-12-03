@@ -5,6 +5,7 @@ package jobs
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -13,9 +14,18 @@ import (
 	"github.com/reugn/go-quartz/quartz"
 	slogctx "github.com/veqryn/slog-context"
 
+	"github.com/immanent-tech/go-base/validation"
+
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/providers/resend"
 )
+
+const TypeUserEmail Type = "user_email_job"
+
+type UserEmailData struct {
+	UserID  models.UserID `json:"user_id"  validate:"required,startswith=user_"`
+	EmailID string        `json:"email_id" validate:"required"`
+}
 
 // NewUserEmailJob create a one-shot job to email the user an app tip after a delay as part of onboarding/retention.
 func NewUserEmailJob(
@@ -29,14 +39,17 @@ func NewUserEmailJob(
 		JobDescription: new("Send user tip email: " + userID + ": " + emailTemplateID + ")"),
 		JobKey: quartz.NewJobKeyWithGroup(
 			emailTemplateID,
-			string(JobTypeUserEmailJob)+"_"+userID).String(),
-		JobType:        JobTypeUserEmailJob,
+			TypeUserEmail.String()+"_"+userID).String(),
+		JobType:        TypeUserEmail.String(),
 		JobNextRun:     models.UnixEpoch,
 		JobTriggerType: TriggerTypeOneshot,
 	}
-	if err := job.JobData.FromUserEmailJob(UserEmailJob{UserID: userID, EmailId: emailTemplateID}); err != nil {
+	data, err := json.Marshal(UserEmailData{UserID: userID, EmailID: emailTemplateID})
+	if err != nil {
 		return nil, fmt.Errorf("create job data: %w", err)
 	}
+	job.JobData = new(json.RawMessage(data))
+
 	if err := job.JobTrigger.FromOneShotTrigger(OneShotTrigger{Delay: delay}); err != nil {
 		return nil, fmt.Errorf("create trigger: %w", err)
 	}
@@ -45,9 +58,16 @@ func NewUserEmailJob(
 }
 
 func ExecuteUserEmail(ctx context.Context, job *SerializedJob) error {
-	data, err := job.JobData.AsUserEmailJob()
-	if err != nil {
-		return fmt.Errorf("unable to unmarshal job data: %w", err)
+	if job.JobData == nil {
+		return fmt.Errorf("%w: no job data", ErrInvalidJob)
+	}
+
+	var data UserEmailData
+	if err := json.Unmarshal(*job.JobData, &data); err != nil {
+		return fmt.Errorf("%w: %w", ErrInvalidJob, err)
+	}
+	if err := validation.Validate.Struct(data); err != nil {
+		return fmt.Errorf("validate job data: %w", err)
 	}
 
 	services := ServicesFromCtx(ctx)
@@ -81,21 +101,21 @@ func ExecuteUserEmail(ctx context.Context, job *SerializedJob) error {
 
 	// Create and send email to user.
 	email, err := resend.NewTemplatedEmail(
-		data.EmailId,
+		data.EmailID,
 		resend.WithTo(user.GetEmail()),
 		resend.WithTag(resend.TagCategory, resend.TagCategoryPromotional),
 		resend.WithVariable("USER_NICKNAME", nickname),
 		resend.WithVariable("USER_UNSUBSCRIBE_LINK", "/unsubscribe/"+unsubscribeToken),
 	)
 	if err != nil {
-		return fmt.Errorf("create new tip email %s: %w", data.EmailId, err)
+		return fmt.Errorf("create new tip email %s: %w", data.EmailID, err)
 	}
 	if err := services.EmailSender.Send(ctx, resend.WithExistingEmail(email)); err != nil {
-		return fmt.Errorf("send tip email %s: %w", data.EmailId, err)
+		return fmt.Errorf("send tip email %s: %w", data.EmailID, err)
 	}
 
 	slogctx.FromCtx(ctx).Debug("Finished user tips job.",
-		slog.String("tip", data.EmailId),
+		slog.String("tip", data.EmailID),
 		slog.Duration("took", time.Since(start)))
 
 	return nil

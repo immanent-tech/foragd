@@ -24,7 +24,7 @@ import (
 )
 
 const (
-	JobTypeRunImports JobType = "run_imports"
+	TypeRunImports Type = "run_imports"
 	// importTimeout is the maximum amount of time a single import can run for.
 	importTimeout = time.Hour
 )
@@ -36,8 +36,8 @@ func NewRunImportsJob() (*SerializedJob, error) {
 	job := &SerializedJob{
 		CreatedAt:      time.Now().UTC(),
 		JobDescription: new("Run any pending import jobs for users."),
-		JobKey:         quartz.NewJobKey(string(JobTypeRunImports)).String(),
-		JobType:        JobTypeRunImports,
+		JobKey:         quartz.NewJobKey(TypeRunImports.String()).String(),
+		JobType:        TypeRunImports.String(),
 		JobNextRun:     models.UnixEpoch,
 		JobTriggerType: TriggerTypePoll,
 	}

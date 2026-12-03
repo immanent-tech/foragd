@@ -11,12 +11,20 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"time"
 
 	"github.com/reugn/go-quartz/quartz"
 	slogctx "github.com/veqryn/slog-context"
 
 	gerror "github.com/immanent-tech/foragd/providers/google/error"
 )
+
+// Type defines the type of job.
+type Type string
+
+func (t Type) String() string {
+	return string(t)
+}
 
 var (
 	ErrExecuteJobFailed = errors.New("could not execute job")
@@ -29,7 +37,11 @@ var (
 var _ quartz.ScheduledJob = (*SerializedJob)(nil)
 
 func (j *SerializedJob) GetID() string {
-	return j.JobDetail().JobKey().String()
+	return j.JobKey
+}
+
+func (j *SerializedJob) GetType() Type {
+	return Type(j.JobType)
 }
 
 func (j *SerializedJob) JobDetail() *quartz.JobDetail {
@@ -82,18 +94,18 @@ func (j *SerializedJob) Execute(ctx context.Context) error {
 	}
 
 	// Run the appropriate execution method for the job.
-	switch j.JobType {
-	case JobTypeGetNewFeeds:
+	switch j.GetType() {
+	case TypeGetNewFeeds:
 		return safeExecute(ctx, j, ExecuteGetNewFeeds)
-	case JobTypeUpdateFeed:
+	case TypeUpdateFeed:
 		return safeExecute(ctx, j, ExecuteUpdateFeed)
-	case JobTypeClearDeletedFeeds:
+	case TypeClearDeletedFeeds:
 		return safeExecute(ctx, j, ExecuteClearDeletedFeeds)
-	case JobTypeUserEmailJob:
+	case TypeUserEmail:
 		return safeExecute(ctx, j, ExecuteUserEmail)
-	case JobTypeRunImports:
+	case TypeRunImports:
 		return safeExecute(ctx, j, ExecuteRunImportsJob)
-	case JobTypeRestartFeedUpdates:
+	case TypeRestartFeedUpdates:
 		return safeExecute(ctx, j, ExecuteRestartFeedUpdates)
 	}
 
@@ -155,4 +167,14 @@ func safeExecute(
 		}
 	}()
 	return executeFn(ctx, job)
+}
+
+func UnmarshalJob(job quartz.ScheduledJob) (*SerializedJob, error) {
+	serialized, ok := job.JobDetail().Job().(*SerializedJob)
+	if !ok {
+		return nil, fmt.Errorf("unsupported job type: %T", job)
+	}
+	serialized.JobNextRun = time.Unix(0, job.NextRunTime())
+	serialized.UpdatedAt = time.Now().UTC()
+	return serialized, nil
 }

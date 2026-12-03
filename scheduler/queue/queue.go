@@ -73,13 +73,10 @@ func (jq *JobQueue) Push(job quartz.ScheduledJob) error {
 	ctx, cancel := jq.ctx()
 	defer cancel()
 
-	// Serialize the job into the backend storage format.
-	serialized, ok := job.JobDetail().Job().(*jobs.SerializedJob)
-	if !ok {
-		return fmt.Errorf("%w: unsupported job type: %T", ErrPushJobFailed, job)
+	serialized, err := jobs.UnmarshalJob(job)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrPushJobFailed, err)
 	}
-	serialized.JobNextRun = time.Unix(0, job.NextRunTime())
-	serialized.UpdatedAt = time.Now().UTC()
 
 	// Update in backend.
 	if err := doc.Index(
@@ -301,19 +298,19 @@ func isMatch(job quartz.ScheduledJob, matchers []quartz.Matcher[quartz.Scheduled
 	return true
 }
 
-type scheduledJob struct {
-	*models.DocMetadata
+// type scheduledJob struct {
+// 	*models.DocMetadata
 
-	jobDetail   *quartz.JobDetail
-	trigger     quartz.Trigger
-	nextRunTime int64
-}
+// 	jobDetail   *quartz.JobDetail
+// 	trigger     quartz.Trigger
+// 	nextRunTime int64
+// }
 
-var _ quartz.ScheduledJob = (*scheduledJob)(nil)
+// var _ quartz.ScheduledJob = (*scheduledJob)(nil)
 
-func (job *scheduledJob) JobDetail() *quartz.JobDetail { return job.jobDetail }
-func (job *scheduledJob) Trigger() quartz.Trigger      { return job.trigger }
-func (job *scheduledJob) NextRunTime() int64           { return job.nextRunTime }
+// func (job *scheduledJob) JobDetail() *quartz.JobDetail { return job.jobDetail }
+// func (job *scheduledJob) Trigger() quartz.Trigger      { return job.trigger }
+// func (job *scheduledJob) NextRunTime() int64           { return job.nextRunTime }
 
 func isNotFound(err error) bool {
 	if apiErr, ok := errors.AsType[*models.APIError](err); ok {

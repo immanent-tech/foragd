@@ -7,6 +7,7 @@ package jobs
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -18,22 +19,30 @@ import (
 	"github.com/immanent-tech/foragd/models"
 )
 
+const TypeClearDeletedFeeds Type = "clear_deleted_feeds"
+
+type ClearDeletedFeedsData struct {
+	Checkpoint time.Time `json:"checkpoint"`
+}
+
 // NewClearDeletedFeedsJob creates a job for clearing deleted feeds.
 func NewClearDeletedFeedsJob() (*SerializedJob, error) {
 	job := &SerializedJob{
 		CreatedAt:      time.Now().UTC(),
 		JobDescription: new("Clear deleted feeds."),
-		JobKey:         quartz.NewJobKey(string(JobTypeClearDeletedFeeds)).String(),
-		JobType:        JobTypeClearDeletedFeeds,
+		JobKey:         quartz.NewJobKey(TypeClearDeletedFeeds.String()).String(),
+		JobType:        TypeClearDeletedFeeds.String(),
 		JobNextRun:     models.UnixEpoch,
 		JobTriggerType: TriggerTypePoll,
 	}
 
-	if err := job.JobData.FromClearDeletedFeedsJob(
-		ClearDeletedFeedsJob{Checkpoint: models.UnixEpoch},
-	); err != nil {
+	data, err := json.Marshal(ClearDeletedFeedsData{
+		Checkpoint: models.UnixEpoch,
+	})
+	if err != nil {
 		return nil, fmt.Errorf("create job data: %w", err)
 	}
+	job.JobData = new(json.RawMessage(data))
 
 	if err := job.JobTrigger.FromPollTrigger(*NewPollTrigger(24*time.Hour, 5*time.Minute)); err != nil {
 		return nil, fmt.Errorf("create trigger: %w", err)
@@ -46,9 +55,13 @@ func NewClearDeletedFeedsJob() (*SerializedJob, error) {
 // the scheduler queue. Jobs marked for deletion are marked by the update feed job themselves when they cannot find
 // their feed in the feeds index, which indicates the feed was deleted.
 func ExecuteClearDeletedFeeds(ctx context.Context, job *SerializedJob) error {
-	data, err := job.JobData.AsDeleteExpiredSessionsJob()
-	if err != nil {
-		return fmt.Errorf("unable to unmarshal job data: %w", err)
+	if job.JobData == nil {
+		return fmt.Errorf("%w: no job data", ErrInvalidJob)
+	}
+
+	var data ClearDeletedFeedsData
+	if err := json.Unmarshal(*job.JobData, &data); err != nil {
+		return fmt.Errorf("%w: %w", ErrInvalidJob, err)
 	}
 
 	services := ServicesFromCtx(ctx)
@@ -67,11 +80,13 @@ func ExecuteClearDeletedFeeds(ctx context.Context, job *SerializedJob) error {
 	}
 
 	// Update the job data (checkpoint).
-	if err := job.JobData.MergeClearDeletedFeedsJob(
-		ClearDeletedFeedsJob{Checkpoint: time.Now().UTC()},
-	); err != nil {
-		return fmt.Errorf("update job data: %w", err)
+	marshaled, err := json.Marshal(ClearDeletedFeedsData{
+		Checkpoint: models.UnixEpoch,
+	})
+	if err != nil {
+		return fmt.Errorf("create job data: %w", err)
 	}
+	job.JobData = new(json.RawMessage(marshaled))
 	if err := services.Scheduler.UpdateJob(ctx, job); err != nil {
 		return fmt.Errorf("update job: %w", err)
 	}
