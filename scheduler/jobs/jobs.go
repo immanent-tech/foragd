@@ -7,6 +7,7 @@ package jobs
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -16,6 +17,7 @@ import (
 	"github.com/reugn/go-quartz/quartz"
 	slogctx "github.com/veqryn/slog-context"
 
+	"github.com/immanent-tech/foragd/models"
 	gerror "github.com/immanent-tech/foragd/providers/google/error"
 )
 
@@ -34,6 +36,46 @@ var (
 	ErrNoJob            = errors.New("no job found")
 )
 
+// SerializedJob represents a scheduled job stored in the queue.
+type SerializedJob struct {
+	// CreatedAt records when the object was created in the database.
+	CreatedAt models.CreatedAt `json:"created_at" validate:"required"`
+
+	// JobData contains job-specific data.
+	JobData *json.RawMessage `json:"job_data,omitempty"`
+
+	// JobDescription is a summary of what the job does.
+	JobDescription *string `json:"job_description,omitempty"`
+
+	// JobKey is a unique identifier for the job.
+	JobKey string `json:"job_key" validate:"required"`
+
+	// JobNextRun is the next run time of the job.
+	JobNextRun time.Time `json:"job_next_run" validate:"required"`
+
+	// JobOptions are additional options for the job.
+	JobOptions *quartz.JobDetailOptions `json:"job_options,omitempty"`
+
+	// JobTrigger is a trigger for a job.
+	JobTrigger json.RawMessage `json:"job_trigger"`
+
+	// JobTriggerType contains a string id for a trigger.
+	JobTriggerType TriggerType `json:"job_trigger_type" validate:"oneof=poll oneshot"`
+
+	// JobType indicates the type of job.
+	JobType string `json:"job_type" validate:"required"`
+
+	// PrimaryTerm is the primary term assigned to the document for the indexing operation.
+	PrimaryTerm *int64 `json:"-" validate:"omitempty,gt=0"`
+
+	// SeqNo is The sequence number assigned to the document for the indexing operation. Sequence numbers are used to
+	// ensure an older version of a document doesn't overwrite a newer version.
+	SeqNo *int64 `json:"-" validate:"omitempty,gt=0"`
+
+	// UpdatedAt records when the object was last updated in the database.
+	UpdatedAt models.UpdatedAt `json:"updated_at,omitempty" validate:"omitnil"`
+}
+
 var _ quartz.ScheduledJob = (*SerializedJob)(nil)
 
 func (j *SerializedJob) GetID() string {
@@ -51,13 +93,17 @@ func (j *SerializedJob) JobDetail() *quartz.JobDetail {
 func (j *SerializedJob) Trigger() quartz.Trigger {
 	switch j.JobTriggerType {
 	case TriggerTypePoll:
-		if trigger, err := j.JobTrigger.AsPollTrigger(); err == nil {
-			return &trigger
+		var pollTrigger PollTrigger
+		if err := json.Unmarshal(j.JobTrigger, &pollTrigger); err != nil {
+			return nil
 		}
+		return &pollTrigger
 	case TriggerTypeOneshot:
-		if trigger, err := j.JobTrigger.AsOneShotTrigger(); err == nil {
-			return &trigger
+		var oneShotTrigger OneShotTrigger
+		if err := json.Unmarshal(j.JobTrigger, &oneShotTrigger); err != nil {
+			return nil
 		}
+		return &oneShotTrigger
 	}
 	return nil
 }
@@ -122,17 +168,19 @@ func (j *SerializedJob) Execute(ctx context.Context) error {
 func (j *SerializedJob) shouldExecute(ctx context.Context) (bool, error) {
 	switch j.JobTriggerType { //nolint:gocritic // leave for future switch expansion.
 	case TriggerTypeOneshot:
-		trigger, err := j.JobTrigger.AsOneShotTrigger()
-		if err != nil {
+		var trigger OneShotTrigger
+		if err := json.Unmarshal(j.JobTrigger, &trigger); err != nil {
 			return false, fmt.Errorf("unmarshal trigger: %w", err)
 		}
 		if trigger.Expired {
 			return false, nil
 		}
 		trigger.Expired = true
-		if err = j.JobTrigger.FromOneShotTrigger(trigger); err != nil {
+		data, err := json.Marshal(trigger)
+		if err != nil {
 			return false, fmt.Errorf("marshal trigger: %w", err)
 		}
+		j.JobTrigger = data
 
 		services := ServicesFromCtx(ctx)
 		if services == nil {

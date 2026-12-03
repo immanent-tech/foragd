@@ -7,6 +7,7 @@ package jobs
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -34,9 +35,11 @@ func NewRestartFeedUpdatesJob() (*SerializedJob, error) {
 		JobTriggerType: TriggerTypePoll,
 	}
 
-	if err := job.JobTrigger.FromPollTrigger(*NewPollTrigger(24*time.Hour, 5*time.Minute)); err != nil {
-		return nil, fmt.Errorf("create trigger: %w", err)
+	data, err := json.Marshal(NewPollTrigger(24*time.Hour, 5*time.Minute))
+	if err != nil {
+		return nil, fmt.Errorf("marshal job trigger: %w", err)
 	}
+	job.JobTrigger = data
 
 	return job, nil
 }

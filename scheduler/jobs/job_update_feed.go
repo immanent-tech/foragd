@@ -67,9 +67,11 @@ func NewUpdateFeedJob(ctx context.Context, feedSvc FeedsAPI, id models.FeedID) (
 	}
 	job.JobData = new(json.RawMessage(data))
 
-	if err := job.JobTrigger.FromPollTrigger(*trigger); err != nil {
-		return nil, fmt.Errorf("create trigger: %w", err)
+	data, err = json.Marshal(trigger)
+	if err != nil {
+		return nil, fmt.Errorf("marshal job trigger: %w", err)
 	}
+	job.JobTrigger = data
 
 	return job, nil
 }

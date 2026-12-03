@@ -40,13 +40,15 @@ func NewClearDeletedFeedsJob() (*SerializedJob, error) {
 		Checkpoint: models.UnixEpoch,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("create job data: %w", err)
+		return nil, fmt.Errorf("marshal job data: %w", err)
 	}
 	job.JobData = new(json.RawMessage(data))
 
-	if err := job.JobTrigger.FromPollTrigger(*NewPollTrigger(24*time.Hour, 5*time.Minute)); err != nil {
-		return nil, fmt.Errorf("create trigger: %w", err)
+	data, err = json.Marshal(NewPollTrigger(24*time.Hour, 5*time.Minute))
+	if err != nil {
+		return nil, fmt.Errorf("marshal job trigger: %w", err)
 	}
+	job.JobTrigger = data
 
 	return job, nil
 }

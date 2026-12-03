@@ -19,6 +19,24 @@ const (
 	DefaultRunOnceDelay = time.Hour
 )
 
+// Defines values for TriggerType.
+const (
+	TriggerTypeOneshot TriggerType = "oneshot"
+	TriggerTypePoll    TriggerType = "poll"
+)
+
+// TriggerType contains a string id for a trigger.
+type TriggerType string
+
+// PollTrigger is a trigger based on an interval with a small amount of jitter.
+type PollTrigger struct {
+	// Interval is the interval on which the job is run.
+	Interval time.Duration `json:"interval" validate:"gt=1m"`
+
+	// Jitter is a jitter to apply to the interval.
+	Jitter time.Duration `json:"jitter" validate:"gt=0s,ltfield=Interval"`
+}
+
 var _ quartz.Trigger = (*PollTrigger)(nil)
 
 // NewPollTrigger returns a new polling job using the given interval and jitter.
@@ -37,6 +55,15 @@ func (t *PollTrigger) NextFireTime(prev int64) (int64, error) {
 	jitter := rand.NormFloat64()*float64(t.Jitter) + float64(t.Interval) // #nosec: G404
 	next := prev + int64(jitter)
 	return next, nil
+}
+
+// OneShotTrigger is a trigger that runs one time only.
+type OneShotTrigger struct {
+	// Delay is the duration into the future on which to run the job.
+	Delay time.Duration `json:"delay" validate:"required,gt=0s"`
+
+	// Expired is true if the job has been run.
+	Expired bool `json:"expired" validate:"required"`
 }
 
 var _ quartz.Trigger = (*OneShotTrigger)(nil)

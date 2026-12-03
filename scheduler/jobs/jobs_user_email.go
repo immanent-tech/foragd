@@ -50,9 +50,11 @@ func NewUserEmailJob(
 	}
 	job.JobData = new(json.RawMessage(data))
 
-	if err := job.JobTrigger.FromOneShotTrigger(OneShotTrigger{Delay: delay}); err != nil {
-		return nil, fmt.Errorf("create trigger: %w", err)
+	data, err = json.Marshal(NewOneShotTrigger(delay))
+	if err != nil {
+		return nil, fmt.Errorf("marshal job trigger: %w", err)
 	}
+	job.JobTrigger = data
 
 	return job, nil
 }
