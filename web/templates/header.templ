@@ -29,6 +29,7 @@ templ HeaderExternal() {
 				schemaorg.NewSimpleSiteNavigationElement(4, "Blog", appCfg.GetBaseURL().JoinPath("/blog").String()),
 				schemaorg.NewSimpleSiteNavigationElement(5, "Changelog", appCfg.GetBaseURL().JoinPath("/changelog").String()),
 				schemaorg.NewSimpleSiteNavigationElement(6, "Viewer", appCfg.GetBaseURL().JoinPath("/viewer").String()),
+				schemaorg.NewSimpleSiteNavigationElement(7, "Linter", appCfg.GetBaseURL().JoinPath("/linter").String()),
 			},
 		)
 	}}
@@ -119,6 +120,9 @@ templ HeaderExternal() {
 								</li>
 								<li>
 									<a href="/viewer" class="font-medium text-primary link-hover">Feed Viewer</a>
+								</li>
+								<li>
+									<a href="/linter" class="font-medium text-primary link-hover">Feed Linter</a>
 								</li>
 								<li class="border-t border-neutral/10">
 									<a href="/login" class="font-medium text-secondary link-hover">Log in</a>

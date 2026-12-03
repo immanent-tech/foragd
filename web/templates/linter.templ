@@ -18,9 +18,8 @@ templ Linter() {
 				@pageHeading(element.WithClasses("mt-12")) {
 					@pageTitle("Free RSS and Atom Feed Linter")
 				}
-				@partials.SoftGradientTop()
 				<section id="viewer" class="mx-auto sm:max-w-5xl">
-					<div class="prose-article">
+					<div class="prose-article prose-sm">
 						<p>
 							The linter will check a feed to ensure it is valid according to the RSS/Atom/JSONFeed
 							specifications. In addition, it checks whether the feed contains optional features
@@ -40,6 +39,9 @@ templ Linter() {
 >go-syndication</a>,
 							an open-source library for reading and writing syndicated formats. Click the link above to
 							get instructions for running and linting your own local feeds.
+						</p>
+						<p>
+							Comments? Suggestions? <a href="mailto:hello@immanent.tech">Email us!</a>
 						</p>
 					</div>
 					<form
@@ -75,7 +77,6 @@ templ Linter() {
 					</form>
 				</section>
 				<section aria-live="polite" id="linter-results" class="mx-auto mt-8 mb-24 overflow-y-auto sm:max-w-5xl"></section>
-				@partials.SoftGradientBottom()
 			</div>
 		}
 	}

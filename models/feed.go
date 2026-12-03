@@ -263,7 +263,7 @@ func (f Feed) GetDescription() string {
 		return *f.Customisation.Description
 	}
 	if f.Description != nil {
-		return *f.Description
+		return html.UnescapeString(*f.Description)
 	}
 	return ""
 }
