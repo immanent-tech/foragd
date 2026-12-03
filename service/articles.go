@@ -276,12 +276,24 @@ func generateArticlesQuery(
 	// Build article query.
 	clauses := []search.QueryOption{
 		// Must match these feed IDs.
-		search.TermsQuery("feed_id", subscriptions.GetFeedIDs()),
-		// Must match these categories.
-		search.TermsQuery("categories.raw", filters.GetCategories()),
-		// Must have matching language.
-		search.TermQuery("language", filters.GetLanguage()),
+		search.TermsQuery("feed_id", subscriptions.GetFeedIDs(), search.WithQueryName("user_subscriptions")),
 	}
+	if len(filters.GetCategories()) > 0 {
+		// Must match these categories.
+		clauses = append(
+			clauses,
+			search.TermsQuery("categories.raw", filters.GetCategories(), search.WithQueryName("category_filters")),
+		)
+	}
+	if filters.GetLanguage() != nil {
+		lang := filters.GetLanguage()
+		// Must have matching language.
+		clauses = append(
+			clauses,
+			search.TermQuery("language", *lang, search.WithQueryName("language_filters")),
+		)
+	}
+
 	// Must match one of the subscription filter clauses.
 	clauses = append(clauses, BuildItemQueries(user, filters.GetView(), subscriptions)...)
 	if articleFilters := ArticleFiltersQueryClause(user.GetSettings().GlobalFilters); articleFilters != nil {
