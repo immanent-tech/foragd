@@ -574,10 +574,13 @@ func BuildItemQueries(
 		queries = append(queries, viewQuery)
 	case models.ViewRead:
 		shouldClauses := readSubscriptionFilters(grouped, filtered, user.GetMaxHistory())
-		shouldClauses = append(shouldClauses, search.TermsQuery("item_id", readItems))
+		shouldClauses = append(
+			shouldClauses,
+			search.TermsQuery("item_id", readItems, search.WithQueryName("read_items")),
+		)
 		readQuery := search.BoolQuery(
 			search.WithBoolMustNot(
-				search.TermsQuery("item_id", unreadItems),
+				search.TermsQuery("item_id", unreadItems, search.WithQueryName("unread_items")),
 			),
 			search.WithBoolShould(shouldClauses...),
 		)
@@ -586,10 +589,13 @@ func BuildItemQueries(
 		fallthrough
 	default:
 		shouldClauses := unReadSubscriptionFilters(grouped, filtered, user.GetMaxHistory())
-		shouldClauses = append(shouldClauses, search.TermsQuery("item_id", unreadItems))
+		shouldClauses = append(
+			shouldClauses,
+			search.TermsQuery("item_id", unreadItems, search.WithQueryName("unread_items")),
+		)
 		unreadQuery := search.BoolQuery(
 			search.WithBoolMustNot(
-				search.TermsQuery("item_id", readItems),
+				search.TermsQuery("item_id", readItems, search.WithQueryName("read_items")),
 			),
 			search.WithBoolShould(shouldClauses...),
 		)
