@@ -6,6 +6,7 @@
 package cli
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"log/slog"
@@ -15,6 +16,7 @@ import (
 	"syscall"
 
 	"github.com/immanent-tech/go-base/validation"
+	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
 	slogctx "github.com/veqryn/slog-context"
 
 	"github.com/immanent-tech/foragd/providers/opensearch"
@@ -29,6 +31,7 @@ type OpenSearchCmd struct {
 	UpdateMappings  OSUpdateMappingsCmd `cmd:"" help:"update mappings"`
 	Configure       OSConfigureCmd      `cmd:"" help:"configure opensearch"`
 	MachineLearning OSMLCmd             `cmd:"" help:"machine learning commands"`
+	Cluster         OSClusterCMD        `cmd:"" help:"cluster commands"`
 }
 
 // OSCreateIndicesCmd creates the specified indices, their index and component templates and assigns read/write aliases
@@ -184,6 +187,47 @@ func (c *OSMLInitCmd) Run() error {
 	}
 
 	slogctx.Info(ctx, "ML Configured", slog.String("connector_id", connectorID), slog.String("model_id", modelID))
+
+	return nil
+}
+
+type OSClusterCMD struct {
+	Allocation OSAllocationCMD `cmd:"" help:"toggle allocation"`
+}
+
+type OSAllocationCMD struct {
+	Allocation bool `help:"set allocation" negatable:""`
+}
+
+func (c *OSAllocationCMD) Run() error {
+	ctx, cancelFunc := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancelFunc()
+
+	osc, err := opensearch.GetClient()
+	if err != nil {
+		return fmt.Errorf("get opensearch client: %w", err)
+	}
+
+	var (
+		resp *opensearchapi.ClusterPutSettingsResp
+	)
+	switch c.Allocation {
+	case true:
+		resp, err = osc.Cluster.PutSettings(ctx, &opensearchapi.ClusterPutSettingsReq{
+			BodyReader: bytes.NewReader([]byte(`{"persistent":{"cluster.routing.allocation.enable":null}}`)),
+		})
+		if err != nil || !resp.Acknowledged {
+			return fmt.Errorf("enable cluster allocation: %w", err)
+		}
+	case false:
+		resp, err = osc.Cluster.PutSettings(ctx, &opensearchapi.ClusterPutSettingsReq{
+			BodyReader: bytes.NewReader([]byte(`{"persistent":{"cluster.routing.allocation.enable":"primaries"}}`)),
+		})
+		if err != nil || !resp.Acknowledged {
+			return fmt.Errorf("disable cluster allocation: %w", err)
+		}
+	}
+	slog.Info("Set cluster allocation.", slog.Any("settings", resp.Persistent))
 
 	return nil
 }
