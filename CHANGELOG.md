@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/immanent-tech/foragd/compare/v1.0.0...v1.1.0) (2026-12-04)
+
+
+### Features
+
+* **schema:** ➕ add semantic text field for item description ([260ac03](https://github.com/immanent-tech/foragd/commit/260ac03b051c1ee3ae1912e3f95eb68a069ccdc8))
+
 ## [1.0.0](https://github.com/immanent-tech/foragd/compare/v0.263.0...v1.0.0) (2026-12-04)
 
 
