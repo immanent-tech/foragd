@@ -9,7 +9,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -184,14 +183,8 @@ func (c *Client) ConfigureMLConnector(ctx context.Context) (string, error) {
 	}
 
 	resp, err := c.Connector.GetConnector(ctx, ml.GetConnectorReq{ConnectorID: c.cfg.ConnectorID})
-	if err != nil {
-		return "", opensearch.HandleError("get connector", resp, err)
-	}
-	if resp == nil {
-		return "", errors.New("no connector response!")
-	}
-	switch resp.Inspect().Response.StatusCode {
-	case http.StatusOK:
+	switch {
+	case err == nil && resp.Inspect().Response.StatusCode == http.StatusOK:
 		// Create connector.
 		req := ml.UpdateConnectorReq{
 			ConnectorID: c.cfg.ConnectorID,
@@ -203,7 +196,7 @@ func (c *Client) ConfigureMLConnector(ctx context.Context) (string, error) {
 			return "", opensearch.HandleError("update connector", resp, err)
 		}
 		slogctx.Info(ctx, "Connector updated.", slog.String("connector_id", c.cfg.ConnectorID))
-	case http.StatusNotFound:
+	case err != nil && resp.Inspect().Response.StatusCode == http.StatusNotFound:
 		// Create connector.
 		req := &ml.CreateConnectorReq{
 			BodyReader: bytes.NewReader(body),
@@ -214,6 +207,8 @@ func (c *Client) ConfigureMLConnector(ctx context.Context) (string, error) {
 			return "", opensearch.HandleError("create connector", resp, err)
 		}
 		slogctx.Info(ctx, "Connector created.", slog.String("connector_id", c.cfg.ConnectorID))
+	default:
+		return "", opensearch.HandleError("get connector", resp, err)
 	}
 
 	return c.cfg.ConnectorID, nil
@@ -302,16 +297,12 @@ func (c *Client) modelExists(ctx context.Context, modelID string) (bool, error) 
 		Header:  opensearch.NewRequestHeaders(ctx),
 		ModelID: modelID,
 	})
-	if err != nil {
-		return false, opensearch.HandleError("get model", resp, err)
-	}
-	if resp == nil {
-		return false, errors.New("empty response")
-	}
-	switch resp.Inspect().Response.StatusCode {
-	case http.StatusOK:
+	switch {
+	case err == nil && resp.Inspect().Response.StatusCode == http.StatusOK:
 		return true, nil
-	default:
+	case err != nil && resp.Inspect().Response.StatusCode == http.StatusNotFound:
 		return false, nil
+	default:
+		return false, opensearch.HandleError("get model", resp, err)
 	}
 }
