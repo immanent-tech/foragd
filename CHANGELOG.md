@@ -1,5 +1,47 @@
 # Changelog
 
+## [1.0.0](https://github.com/immanent-tech/foragd/compare/v0.263.0...v1.0.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* ✨ complete migration from elasticsearch to opensearch
+
+### Features
+
+* ✨ complete migration from elasticsearch to opensearch ([fbed26d](https://github.com/immanent-tech/foragd/commit/fbed26de8d2db927875904959d37f23eacb1a26e))
+* ✨ reworked pagination ([ea6dfdf](https://github.com/immanent-tech/foragd/commit/ea6dfdf7b7ab45b05a840d6a98ce1b69beee3e7d))
+* **cli:** ➕ add opensearch cluster command group for managing cluster via command-line ([ace6b8c](https://github.com/immanent-tech/foragd/commit/ace6b8c53e299de23416bf675a013889b74d9d54))
+* **providers/opensearch:** ➕ add ism management ([bb778fe](https://github.com/immanent-tech/foragd/commit/bb778feaf457caf0e83dc3de4d89ad4fee274e1b))
+* **providers/opensearch:** ➕ add method for retrieving all indices ([4487a45](https://github.com/immanent-tech/foragd/commit/4487a45e002ecd5c73c50514bb5934b678193622))
+* **schema:** ➕ use an ism policy for items indices ([fd76e73](https://github.com/immanent-tech/foragd/commit/fd76e738f081ceadf80eae9922f51e70361e6103))
+
+
+### Bug Fixes
+
+* **devcontainer:** 🔧 specifying userns mode for podman ([75ff422](https://github.com/immanent-tech/foragd/commit/75ff4225c69c4f81f12c790266594d2705353a88))
+* **providers/opensearch:** 🔧 bulk indexing fixes ([3c9964c](https://github.com/immanent-tech/foragd/commit/3c9964c382f9513ac7b1938dfc15382233b0d468))
+* **providers/opensearch:** 🔧 fix checking for ism policy ([ead868c](https://github.com/immanent-tech/foragd/commit/ead868c2c4d8463628fe2d16468b26703e0b6331))
+* **providers/opensearch:** 🔧 fix logic for ml setup ([5c92122](https://github.com/immanent-tech/foragd/commit/5c92122c29dec93e3a5b1b1d5e590d54b59c908d))
+* **providers/opensearch:** 🔧 handle nil error ([f690196](https://github.com/immanent-tech/foragd/commit/f690196dcba85a3a2161cf5108653ae1643b57df))
+* **providers/opensearch:** 🔧 ignore empty strings for match/multi_match/search-as-you-type queries ([11f4785](https://github.com/immanent-tech/foragd/commit/11f4785a70f859a9c43772f44e0ed55ad11fe8c5))
+* **providers/opensearch:** 🔧 query option improvements ([54354e9](https://github.com/immanent-tech/foragd/commit/54354e93273f8a31ff0da16bce3d3ee4c41bf329))
+* **providers/opensearch:** 🔧 remove errant query clause ([7a5041e](https://github.com/immanent-tech/foragd/commit/7a5041ee275b41cdd2d7101047890d6e607d9046))
+* **providers/opensearch:** 🔧 wrap error handling ([7b17a4b](https://github.com/immanent-tech/foragd/commit/7b17a4b49c1307afed1ff414941875f8619b4e4b))
+* **scheduler:** 🔧 pass client to bulk indexer ([b5e91a9](https://github.com/immanent-tech/foragd/commit/b5e91a97c03b4079f4bcacd4f15539f17e67beb4))
+* **schema:** 🔧 fix items ism integration ([07d085a](https://github.com/immanent-tech/foragd/commit/07d085a1c3451fdec4ae67cf1a986bcc16ee25fa))
+* **service/articles:** 🔧 add additional logic to protect against generating empty query clauses ([6437edb](https://github.com/immanent-tech/foragd/commit/6437edbfc1c2c5d811e89f4ba13d71cde2a84ab6))
+* **service/subscriptions:** 🔧 remove incompatible and redundant search options ([3aa0a03](https://github.com/immanent-tech/foragd/commit/3aa0a0321da8309b6fa9cd97d66968b43db99a78))
+* **services/import:** 🗑️ remove duplicate error checking ([b7f68a0](https://github.com/immanent-tech/foragd/commit/b7f68a09c994c0a68e463531a405ebbed4242d6d))
+* **templates:** 🔧 fix display of skeleton and suggestions when adding a feed ([31884e3](https://github.com/immanent-tech/foragd/commit/31884e3d174943a027d20d6dcdfc9bc982b45549))
+* **templates:** 🔧 viewer/linter fixes and adjustments ([62631dc](https://github.com/immanent-tech/foragd/commit/62631dcfb8291076f9cc1bde55fcdfa50893702a))
+
+
+### Performance Improvements
+
+* **providers/opensearch:** ⚡ perform a scoll when doing a SearchAll request ([173590e](https://github.com/immanent-tech/foragd/commit/173590e75838595eaa9107642676ab3000f0ee0c))
+* **scheduler:** ⚡ tweak performance of head search request ([d7e2586](https://github.com/immanent-tech/foragd/commit/d7e2586713f5795a82ba440586a72372a9ed4408))
+
 ## [0.263.0](https://github.com/immanent-tech/foragd/compare/v0.262.0...v0.263.0) (2026-11-20)
 
 
