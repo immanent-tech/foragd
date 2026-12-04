@@ -13,7 +13,6 @@ import (
 	"github.com/go-resty/resty/v2"
 	slogctx "github.com/veqryn/slog-context"
 
-	"github.com/immanent-tech/foragd/providers/ollama"
 	"github.com/immanent-tech/foragd/providers/opensearch"
 	"github.com/immanent-tech/foragd/providers/opensearch/bulk"
 	"github.com/immanent-tech/foragd/service"
@@ -39,15 +38,11 @@ func loadServices(ctx context.Context) (*services, error) {
 		slogctx.Warn(ctx, "Failed to load bulk indexer", slog.Any("error", err))
 	}
 	httpClient := service.NewHTTPClient()
-	ollamaSvc, err := ollama.NewClient()
-	if err != nil {
-		return nil, fmt.Errorf("load ollama client: %w", err)
-	}
 	itemsSvc, err := service.LoadItemsService(ctx, osc, indexer, httpClient)
 	if err != nil {
 		return nil, fmt.Errorf("load items service: %w", err)
 	}
-	feedsSvc, err := service.LoadFeedsService(ctx, osc, indexer, httpClient, ollamaSvc, itemsSvc)
+	feedsSvc, err := service.LoadFeedsService(ctx, osc, indexer, httpClient, itemsSvc)
 	if err != nil {
 		return nil, fmt.Errorf("load feeds service: %w", err)
 	}

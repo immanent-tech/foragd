@@ -20,7 +20,6 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/immanent-tech/foragd/providers/auth0"
-	"github.com/immanent-tech/foragd/providers/ollama"
 	"github.com/immanent-tech/foragd/providers/opensearch"
 	"github.com/immanent-tech/foragd/providers/opensearch/bulk"
 	"github.com/immanent-tech/foragd/providers/resend"
@@ -72,15 +71,11 @@ func loadServices(ctx context.Context, appCfg *config.AppConfig) (*services, err
 	}
 
 	httpClient := service.NewHTTPClient()
-	ollamaSvc, err := ollama.NewClient()
-	if err != nil {
-		return nil, fmt.Errorf("load ollama client: %w", err)
-	}
 	itemsSvc, err := service.LoadItemsService(ctx, osc, indexer, httpClient)
 	if err != nil {
 		return nil, fmt.Errorf("load items service: %w", err)
 	}
-	feedsSvc, err := service.LoadFeedsService(ctx, osc, indexer, httpClient, ollamaSvc, itemsSvc)
+	feedsSvc, err := service.LoadFeedsService(ctx, osc, indexer, httpClient, itemsSvc)
 	if err != nil {
 		return nil, fmt.Errorf("load feeds service: %w", err)
 	}

@@ -30,7 +30,6 @@ import (
 
 	"github.com/immanent-tech/foragd/models"
 	gerror "github.com/immanent-tech/foragd/providers/google/error"
-	"github.com/immanent-tech/foragd/providers/ollama"
 	"github.com/immanent-tech/foragd/providers/opensearch"
 	"github.com/immanent-tech/foragd/providers/opensearch/bulk"
 	"github.com/immanent-tech/foragd/providers/opensearch/doc"
@@ -325,15 +324,11 @@ func (m *Manager) generateJobServices(ctx context.Context) (*jobs.Services, erro
 	}
 
 	httpClient := service.NewHTTPClient()
-	ollamaSvc, err := ollama.NewClient()
-	if err != nil {
-		return nil, fmt.Errorf("load ollama client: %w", err)
-	}
 	itemsSvc, err := service.LoadItemsService(ctx, m.osc, indexer, httpClient)
 	if err != nil {
 		return nil, fmt.Errorf("load items service: %w", err)
 	}
-	feedsSvc, err := service.LoadFeedsService(ctx, m.osc, indexer, httpClient, ollamaSvc, itemsSvc)
+	feedsSvc, err := service.LoadFeedsService(ctx, m.osc, indexer, httpClient, itemsSvc)
 	if err != nil {
 		return nil, fmt.Errorf("load feeds service: %w", err)
 	}

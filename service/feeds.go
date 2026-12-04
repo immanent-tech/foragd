@@ -95,7 +95,6 @@ type FeedService struct {
 
 	itemSvc    *ItemService
 	httpClient *resty.Client
-	ollama     Classifier
 	logger     *LogIndexer
 
 	loader     otter.LoaderFunc[models.FeedID, *models.Feed]
@@ -109,7 +108,6 @@ func LoadFeedsService(
 	osc *opensearch.Client,
 	indexer *bulk.Indexer,
 	httpClient *resty.Client,
-	classifier Classifier,
 	itemSvc *ItemService,
 ) (*FeedService, error) {
 	if osc == nil {
@@ -166,7 +164,6 @@ func LoadFeedsService(
 			},
 		),
 		httpClient: httpClient,
-		ollama:     classifier,
 		itemSvc:    itemSvc,
 	}, nil
 }
@@ -923,21 +920,21 @@ func (s *FeedService) ClassifyFeed(ctx context.Context, feed *models.Feed) error
 		// Classify from IAB Tier 1 Categories.
 		slogctx.Info(ctx, "Assigning categories to feed based on current item content.")
 
-		categories, err := s.ollama.Classify(ctx, classificationText.String(), feed.GetLink(), nil, nil, 0.8)
-		if err != nil {
-			slogctx.Error(ctx, "Could not classify feed. Leaving uncategorized.",
-				slog.Any("error", err))
-			feed.Categories = []models.Category{"Uncategorized"}
-		}
-		if len(categories) == 0 {
-			slogctx.Warn(ctx, "No classified categories. Leaving uncategorized.")
-			feed.Categories = []models.Category{"Uncategorized"}
-		} else {
-			feed.Categories = make([]models.Category, 0, len(categories))
-			for category := range slices.Values(categories) {
-				feed.Categories = append(feed.Categories, category.Label)
-			}
-		}
+		// categories, err := s.ollama.Classify(ctx, classificationText.String(), feed.GetLink(), nil, nil, 0.8)
+		// if err != nil {
+		// 	slogctx.Error(ctx, "Could not classify feed. Leaving uncategorized.",
+		// 		slog.Any("error", err))
+		// 	feed.Categories = []models.Category{"Uncategorized"}
+		// }
+		// if len(categories) == 0 {
+		// 	slogctx.Warn(ctx, "No classified categories. Leaving uncategorized.")
+		// 	feed.Categories = []models.Category{"Uncategorized"}
+		// } else {
+		// 	feed.Categories = make([]models.Category, 0, len(categories))
+		// 	for category := range slices.Values(categories) {
+		// 		feed.Categories = append(feed.Categories, category.Label)
+		// 	}
+		// }
 	}
 
 	slogctx.Info(ctx, "Feed classified.",
