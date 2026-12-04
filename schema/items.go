@@ -34,6 +34,8 @@ var ItemsMappings = func(modelID string) indices.Mappings {
 		),
 		indices.WithMapping("content_semantic",
 			indices.WithSemanticMappingModelID(modelID)),
+		indices.WithMapping("description_semantic",
+			indices.WithSemanticMappingModelID(modelID)),
 		indices.WithMapping("extension_type", indices.WithKeywordIgnoreAbove(256)),
 		indices.WithMapping[opensearchapi.CommonMappingFlatObjectProperty]("extension_data"),
 		indices.WithMapping("geo",
@@ -76,7 +78,8 @@ func ItemsIngestPipeline(modelID string) opensearchapi.IngestPutPipelineReq {
 		TextEmbedding: &opensearchapi.IngestTextEmbeddingProcessor{
 			ModelID: modelID,
 			FieldMap: map[string]string{
-				"content": "content_semantic",
+				"content":     "content_semantic",
+				"description": "description_semantic",
 			},
 		},
 	}
@@ -110,7 +113,7 @@ var ItemsISMIndexTemplate = func(writeAlias string) opensearchapi.IndicesPutInde
 	var settings body
 	settings.IndexPatterns = []string{ItemsIndex.String() + "-*"}
 	settings.Template.Settings.Plugins.IndexStateManagement.RolloverAlias = writeAlias
-	settings.Prority = 1000
+	settings.Prority = 998
 
 	data, _ := json.Marshal(&settings)
 	return opensearchapi.IndicesPutIndexTemplateReq{
