@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.1](https://github.com/immanent-tech/foragd/compare/v1.1.0...v1.1.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **service/feeds:** 🔧 fix map creation syntax ([537cfa8](https://github.com/immanent-tech/foragd/commit/537cfa8fe1a121f12cce2822ffb1e1dc88da5f1a))
+* **service/feeds:** 🔧 ignore missing feeds when bulk loading ([be144c0](https://github.com/immanent-tech/foragd/commit/be144c0eca96a1853ae3d4f798743b50130d66d1))
+
 ## [1.1.0](https://github.com/immanent-tech/foragd/compare/v1.0.0...v1.1.0) (2026-12-04)
 
 
