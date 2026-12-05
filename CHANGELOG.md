@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.2](https://github.com/immanent-tech/foragd/compare/v1.1.1...v1.1.2) (2026-12-05)
+
+
+### Bug Fixes
+
+* **service/items:** 🔧 always bulk index items ([08d9314](https://github.com/immanent-tech/foragd/commit/08d9314226021d24fcd5b3275f115b88f5e6931b))
+
 ## [1.1.1](https://github.com/immanent-tech/foragd/compare/v1.1.0...v1.1.1) (2026-12-05)
 
 
