@@ -133,8 +133,6 @@ func (jq *JobQueue) Head() (quartz.ScheduledJob, error) {
 		search.WithSearchParameters(
 			search.WithSeqNoPrimaryTerm(true),
 		),
-		search.WithTrackTotalHits(false),
-		search.WithTrackScores(false),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("head: %w", err)
@@ -297,20 +295,6 @@ func isMatch(job quartz.ScheduledJob, matchers []quartz.Matcher[quartz.Scheduled
 
 	return true
 }
-
-// type scheduledJob struct {
-// 	*models.DocMetadata
-
-// 	jobDetail   *quartz.JobDetail
-// 	trigger     quartz.Trigger
-// 	nextRunTime int64
-// }
-
-// var _ quartz.ScheduledJob = (*scheduledJob)(nil)
-
-// func (job *scheduledJob) JobDetail() *quartz.JobDetail { return job.jobDetail }
-// func (job *scheduledJob) Trigger() quartz.Trigger      { return job.trigger }
-// func (job *scheduledJob) NextRunTime() int64           { return job.nextRunTime }
 
 func isNotFound(err error) bool {
 	if apiErr, ok := errors.AsType[*models.APIError](err); ok {
