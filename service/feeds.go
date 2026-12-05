@@ -225,11 +225,19 @@ func (s *FeedService) GetFeeds(ctx context.Context, ids ...models.FeedID) (model
 
 // GetAllFeedsExcept retrieves a [models.Feeds] slice containing all feeds except those with the given [models.FeedID].
 func (s *FeedService) GetAllFeedsExcept(ctx context.Context, ids ...models.FeedID) (models.Feeds, error) {
-	feeds, err := s.searchAllFeeds(ctx, search.BoolQuery(
-		search.WithBoolMustNot(
-			search.TermsQuery("feed_id", ids),
-		),
-	))
+	var (
+		feeds models.Feeds
+		err   error
+	)
+	if len(ids) > 0 {
+		feeds, err = s.searchAllFeeds(ctx, search.BoolQuery(
+			search.WithBoolMustNot(
+				search.TermsQuery("feed_id", ids),
+			),
+		))
+	} else {
+		feeds, err = s.searchAllFeeds(ctx, search.MatchAllQuery())
+	}
 	if err != nil {
 		return nil, fmt.Errorf("search all: %w", err)
 	}
