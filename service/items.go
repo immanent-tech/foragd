@@ -170,7 +170,7 @@ func (s *ItemService) GetItems(ctx context.Context, ids ...models.ItemID) (model
 func (s *ItemService) AddItems(ctx context.Context, items models.Items) (int, error) {
 	for item := range slices.Values(items) {
 		if err := s.indexer.Add(ctx, bulk.NewAction(
-			bulk.ActionCreate,
+			bulk.ActionIndex,
 			bulk.ToIndex(s.osc.IndexWriteAlias(schema.ItemsIndex)),
 			bulk.WithID(item.GetID()),
 			bulk.WithDoc(item),
