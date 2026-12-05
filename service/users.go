@@ -185,8 +185,6 @@ func (s *UserService) getUserBy(ctx context.Context, query search.QueryOption) (
 			query,
 		),
 		search.WithSize(1),
-		search.WithTrackTotalHits(false),
-		search.WithTrackScores(false),
 		search.WithSort(search.NewSortOptions(search.WithSortField("_doc"))),
 	)
 	switch {

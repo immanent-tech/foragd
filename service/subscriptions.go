@@ -623,8 +623,6 @@ func (s *SubscriptionService) GetSubscriptionSuggestions(
 		),
 		search.WithSort(subscriptionSortOptions(new(models.SortMostRelevant))),
 		search.WithSize(count),
-		search.WithTrackTotalHits(false),
-		search.WithTrackScores(false),
 	)
 	if err != nil {
 		return nil, models.NewAPIError(http.StatusInternalServerError, fmt.Errorf("search subscriptions: %w", err))

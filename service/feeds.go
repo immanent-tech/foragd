@@ -569,7 +569,6 @@ func (s *FeedService) SuggestYoutubeFeeds(ctx context.Context, text string) (*mo
 			),
 		),
 		search.WithSort(feedSortOptions(new(models.SortMostRelevant))),
-		search.WithTrackTotalHits(false),
 		search.WithSize(5),
 	)
 	if err != nil {
@@ -652,7 +651,6 @@ func (s *FeedService) SuggestGoogleNewsFeeds(
 			),
 		),
 		search.WithSort(feedSortOptions(new(models.SortMostRelevant))),
-		search.WithTrackTotalHits(false),
 		search.WithSize(5),
 	)
 	if err != nil {
@@ -804,7 +802,6 @@ func (s *FeedService) SuggestFeeds(
 		search.WithQuery(feedSearchQuery),
 		search.WithSort(feedSortOptions(new(models.SortMostRelevant))),
 		search.WithSize(request.Count),
-		search.WithTrackTotalHits(false),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("search feeds: %w", err)
@@ -1091,8 +1088,6 @@ func (s *FeedService) getFeedLastUpdates(
 		search.WithSize(len(ids)),
 		search.WithCollapse("feed_id"),
 		search.WithSort(ItemSortCombinations(new(models.SortNewestFirst))),
-		search.WithTrackScores(false),
-		search.WithTrackTotalHits(false),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("search items: %w", err)
