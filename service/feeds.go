@@ -156,7 +156,7 @@ func LoadFeedsService(
 				if err != nil {
 					return nil, fmt.Errorf("mget feeds: %w", err)
 				}
-				feeds := make(map[models.FeedID]*models.Feed, 0, len(fetched))
+				feeds := make(map[models.FeedID]*models.Feed)
 				for feed := range slices.Values(fetched) {
 					// GetDocs can return nil entries for documents that don't exist.
 					// Skip those instead of calling GetID() on nil.
