@@ -60,7 +60,11 @@ func Get[T ~string, O opensearch.Doc[T]](
 					slog.String("operation", e.Operation),
 				)
 			default:
-				return doc, opensearch.HandleError("get doc", resp, err)
+				if resp != nil {
+					return doc, opensearch.HandleError("get doc", resp.Inspect().Response, err)
+				} else {
+					return doc, opensearch.HandleError("get doc", nil, err)
+				}
 			}
 		}
 	}
@@ -110,7 +114,11 @@ func GetDocs[T ~string, O opensearch.Doc[T]](
 					slog.String("operation", e.Operation),
 				)
 			default:
-				return nil, opensearch.HandleError("get doc", resp, err)
+				if resp != nil {
+					return nil, opensearch.HandleError("get docs", resp.Inspect().Response, err)
+				} else {
+					return nil, opensearch.HandleError("get docs", nil, err)
+				}
 			}
 		}
 	}
@@ -171,7 +179,11 @@ func Index[T ~string, O opensearch.Doc[T]](
 					slog.String("operation", e.Operation),
 				)
 			default:
-				return opensearch.HandleError("index doc", resp, err)
+				if resp != nil {
+					return opensearch.HandleError("index doc", resp.Inspect().Response, err)
+				} else {
+					return opensearch.HandleError("index doc", nil, err)
+				}
 			}
 		}
 	}
@@ -225,7 +237,11 @@ func Create[T ~string, O opensearch.Doc[T]](
 					slog.String("operation", e.Operation),
 				)
 			default:
-				return opensearch.HandleError("create doc", resp, err)
+				if resp != nil {
+					return opensearch.HandleError("create doc", resp.Inspect().Response, err)
+				} else {
+					return opensearch.HandleError("create doc", nil, err)
+				}
 			}
 		}
 	}
@@ -277,7 +293,11 @@ func Update[T ~string](
 					slog.String("operation", e.Operation),
 				)
 			default:
-				return opensearch.HandleError("update doc", resp, err)
+				if resp != nil {
+					return opensearch.HandleError("update doc", resp.Inspect().Response, err)
+				} else {
+					return opensearch.HandleError("update doc", nil, err)
+				}
 			}
 		}
 	}
@@ -336,7 +356,11 @@ func Delete[T ~string](
 					slog.String("operation", e.Operation),
 				)
 			default:
-				return opensearch.HandleError("delete doc", resp, err)
+				if resp != nil {
+					return opensearch.HandleError("delete doc", resp.Inspect().Response, err)
+				} else {
+					return opensearch.HandleError("delete doc", nil, err)
+				}
 			}
 		}
 	}
@@ -395,7 +419,11 @@ func DeleteByQuery(ctx context.Context, client Client, index string, options ...
 					slog.String("operation", e.Operation),
 				)
 			default:
-				return opensearch.HandleError("delete by query", resp, err)
+				if resp != nil {
+					return opensearch.HandleError("delete by query", resp.Inspect().Response, err)
+				} else {
+					return opensearch.HandleError("delete by query", nil, err)
+				}
 			}
 		}
 	}

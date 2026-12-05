@@ -25,17 +25,17 @@ type Inspectable interface {
 	Inspect() opensearchapi.Inspect
 }
 
-func GenerateAPIError(msg string, resp Inspectable) *models.APIError {
-	if r := resp.Inspect().Response; r != nil && r.IsError() {
-		err := opensearch.ParseError(r)
-		return models.NewAPIError(r.StatusCode, fmt.Errorf("%s: %w", msg, err))
+func GenerateAPIError(msg string, resp *opensearch.Response) *models.APIError {
+	if resp != nil && resp.IsError() {
+		err := opensearch.ParseError(resp)
+		return models.NewAPIError(resp.StatusCode, fmt.Errorf("%s: %w", msg, err))
 	}
 	return models.NewAPIError(http.StatusInternalServerError, errors.New("unknown error"))
 }
 
-func HandleError(msg string, resp Inspectable, err error) *models.APIError {
+func HandleError(msg string, resp *opensearch.Response, err error) *models.APIError {
 	switch {
-	case resp.Inspect().Response != nil:
+	case resp != nil:
 		return GenerateAPIError(msg, resp)
 	default:
 		return models.NewAPIError(http.StatusInternalServerError, err)

@@ -69,7 +69,11 @@ func GetPolicy(ctx context.Context, osc *opensearch.Client, id string) (*ism.Get
 		if resp != nil && resp.Inspect().Response.StatusCode == http.StatusNotFound {
 			return nil, nil
 		}
-		return nil, opensearch.HandleError("get ism policy", resp, err)
+		if resp != nil {
+			return nil, opensearch.HandleError("get ism policy", resp.Inspect().Response, err)
+		} else {
+			return nil, opensearch.HandleError("get ism policy", nil, err)
+		}
 	}
 	return resp, nil
 }
@@ -90,7 +94,11 @@ func PutPolicy(
 
 	resp, err := client.Policy.PutPolicy(ctx, *req)
 	if err != nil {
-		return opensearch.HandleError("put ism policy", resp, err)
+		if resp != nil {
+			return opensearch.HandleError("put ism policy", resp.Inspect().Response, err)
+		} else {
+			return opensearch.HandleError("put ism policy", nil, err)
+		}
 	}
 	return nil
 }
@@ -146,7 +154,11 @@ func AddPolicyToIndices(ctx context.Context, osc *opensearch.Client, index opens
 		Header: opensearch.NewRequestHeaders(ctx),
 	})
 	if err != nil {
-		return opensearch.HandleError("add ism policy to indices", resp, err)
+		if resp != nil {
+			return opensearch.HandleError("add ism policy", resp.Inspect().Response, err)
+		} else {
+			return opensearch.HandleError("add ism policy", nil, err)
+		}
 	}
 	return nil
 }

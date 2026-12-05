@@ -57,7 +57,11 @@ func Search(
 					slog.Int("hits", len(resp.Hits.Hits)),
 				)
 			default:
-				return nil, opensearch.GenerateAPIError("search", resp)
+				if resp != nil {
+					return nil, opensearch.HandleError("search", resp.Inspect().Response, err)
+				} else {
+					return nil, opensearch.HandleError("search", nil, err)
+				}
 			}
 		}
 	}
@@ -168,23 +172,23 @@ type SearchResponse struct {
 	*opensearchapi.SearchResp
 }
 
-func (r *SearchResponse) IsError() bool {
+func (r SearchResponse) IsError() bool {
 	if resp := r.Inspect().Response; resp != nil {
 		return resp.StatusCode > 399
 	}
 	return false
 }
 
-func (r *SearchResponse) IsPartialError() bool {
+func (r SearchResponse) IsPartialError() bool {
 	return r.Shards.Failed > 0
 }
 
-func (r *SearchResponse) IsSuccess() bool {
+func (r SearchResponse) IsSuccess() bool {
 	return !r.IsError() && !r.IsPartialError()
 }
 
-func (r *SearchResponse) Error() string {
-	return opensearch.GenerateAPIError("search", r).Error()
+func (r SearchResponse) Error() string {
+	return opensearch.GenerateAPIError("search", r.Inspect().Response).Error()
 }
 
 // ExtractHits loops through the given hits array and extracts the `_source` field of each document as type `T`,
@@ -402,7 +406,11 @@ func SearchAll(
 		)...,
 	)
 	if err != nil {
-		return nil, opensearch.GenerateAPIError("search", initialResp)
+		if initialResp != nil {
+			return nil, opensearch.HandleError("search", initialResp.Inspect().Response, err)
+		} else {
+			return nil, opensearch.HandleError("search", nil, err)
+		}
 	}
 	resp.Hits = append(resp.Hits, initialResp.Hits.Hits...)
 
@@ -426,7 +434,17 @@ func SearchAll(
 						slog.Int("hits", len(loopResp.Hits.Hits)),
 					)
 				default:
-					resp.errors = append(resp.errors, opensearch.GenerateAPIError("search", loopResp))
+					if loopResp != nil {
+						resp.errors = append(
+							resp.errors,
+							opensearch.HandleError("search", loopResp.Inspect().Response, err),
+						)
+					} else {
+						resp.errors = append(
+							resp.errors,
+							opensearch.HandleError("search", nil, err),
+						)
+					}
 				}
 			}
 		}
@@ -527,7 +545,11 @@ func Count(ctx context.Context, client *opensearch.Client, index string, options
 					slog.Int("total_shards", e.TotalShards),
 				)
 			default:
-				return 0, opensearch.GenerateAPIError("search", resp)
+				if resp != nil {
+					return 0, opensearch.HandleError("count", resp.Inspect().Response, err)
+				} else {
+					return 0, opensearch.HandleError("count", nil, err)
+				}
 			}
 		}
 	}

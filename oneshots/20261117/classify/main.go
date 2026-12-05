@@ -78,7 +78,11 @@ func main() {
 
 		loopResp, err := osc.Search(ctx, loopReq)
 		if err != nil {
-			panic(opensearch.HandleError("search", loopResp, err))
+			if loopResp != nil {
+				panic(opensearch.HandleError("search", loopResp.Inspect().Response, err))
+			} else {
+				panic(opensearch.HandleError("search", nil, err))
+			}
 		}
 
 		// Stop looping if we've hit the end of the results.

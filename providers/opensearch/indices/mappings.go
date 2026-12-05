@@ -73,6 +73,8 @@ func WithMapping[O any](name string, options ...func(*O)) MappingOption {
 			m[name] = opensearchapi.NewCommonMappingPropertyFromGeoPointProperty(*value)
 		case *opensearchapi.CommonMappingGeoShapeProperty:
 			m[name] = opensearchapi.NewCommonMappingPropertyFromGeoShapeProperty(*value)
+		case *opensearchapi.CommonMappingTokenCountProperty:
+			m[name] = opensearchapi.NewCommonMappingPropertyFromTokenCountProperty(*value)
 		}
 	}
 }
@@ -115,10 +117,37 @@ func WithTextIndex(value bool) TextMappingOption {
 // SemanticMappingOption is a functional option applied to a semantic text mapping.
 type SemanticMappingOption func(*opensearchapi.CommonMappingSemanticProperty)
 
-// WithSemanticMappingModelID option specifies the model id to use with this semantic property mapping.
+// WithSemanticMappingModelID option specifies the model id to use with this semantic property mapping for indexing. If
+// the [WithSemanticMappingSearchModelID] option is not specified, this model will also be used for searches.
 func WithSemanticMappingModelID(id string) SemanticMappingOption {
 	return func(p *opensearchapi.CommonMappingSemanticProperty) {
 		p.ModelID = id
+	}
+}
+
+// WithSemanticMappingSearchModelID option specifies the model id to use with this semantic property mapping for
+// searches.
+func WithSemanticMappingSearchModelID(id string) SemanticMappingOption {
+	return func(p *opensearchapi.CommonMappingSemanticProperty) {
+		p.SearchModelID = &id
+	}
+}
+
+// WithSemanticMappingChunking option enables chunking of long-form text during ingestion.
+func WithSemanticMappingChunking(value bool) SemanticMappingOption {
+	return func(p *opensearchapi.CommonMappingSemanticProperty) {
+		p.Chunking = new(opensearchapi.NewCommonMappingSemanticPropertyChunkingFromBool(value))
+	}
+}
+
+// WithSemanticMappingSkipExistingEmbedding option determines whether to skip embedding generation for the semantic
+// field. When enabled, OpenSearch checks the existing document to see if the semantic field already has an embedding
+// and whether both the semantic field’s value and the ID of the ML model used to generate the embedding have not
+// changed. If both conditions are true, OpenSearch reuses the existing embedding and skips generation. Default is
+// false.
+func WithSemanticMappingSkipExistingEmbedding(value bool) SemanticMappingOption {
+	return func(p *opensearchapi.CommonMappingSemanticProperty) {
+		p.SkipExistingEmbedding = &value
 	}
 }
 
@@ -201,7 +230,11 @@ func UpdateIndexMappings(
 	// Update the mappings.
 	resp, err := client.PutMapping(ctx, &req)
 	if err != nil {
-		return opensearch.HandleError("updating mappings", resp, err)
+		if resp != nil {
+			return opensearch.HandleError("update mappings", resp.Inspect().Response, err)
+		} else {
+			return opensearch.HandleError("update mappings", nil, err)
+		}
 	}
 	return nil
 }

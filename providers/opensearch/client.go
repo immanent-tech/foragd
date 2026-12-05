@@ -61,7 +61,6 @@ var GetClient = sync.OnceValues(func() (*Client, error) {
 
 	slog.Debug("Loaded Opensearch client")
 
-
 	return &Client{
 		Client: client, environment: appCfg.GetAppEnvironment().String(),
 		settings: cfg.Settings,
@@ -89,7 +88,11 @@ func (c *Client) ApplyClusterSettings(ctx context.Context) error {
 		Header:     NewRequestHeaders(ctx),
 	})
 	if err != nil {
-		HandleError("put cluster settings", resp, err)
+		if resp != nil {
+			HandleError("put cluster settings", resp.Inspect().Response, err)
+		} else {
+			HandleError("put cluster settings", nil, err)
+		}
 	}
 	return nil
 }

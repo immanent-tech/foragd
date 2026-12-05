@@ -55,6 +55,7 @@ type Settings struct {
 			TrustedConnectorPrivateEndpointsRegex []string `json:"trusted_connector_private_endpoints_regex" koanf:"trusted_connector_private_endpoints_regex"`
 			Connector                             struct {
 				PrivateIPEnabled bool `json:"private_ip_enabled" koanf:"private_ip_enabled"`
+				VertexAIEnabled  bool `json:"vertex_ai_enabled" koanf:"vertex_ai_enabled"`
 			} `json:"connector" koanf:"connector"`
 			OnlyRunOnMLNode bool `json:"only_run_on_ml_node" koanf:"only_run_on_ml_node"`
 		} `json:"ml_commons" koanf:"ml_commons"`

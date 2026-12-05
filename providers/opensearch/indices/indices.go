@@ -28,7 +28,11 @@ func CreateIndexTemplate(
 		req.Header = opensearch.NewRequestHeaders(ctx)
 	}
 	if resp, err := client.PutIndexTemplate(ctx, req); err != nil {
-		return opensearch.HandleError("put index template", resp, err)
+		if resp != nil {
+			return opensearch.HandleError("put index template", resp.Inspect().Response, err)
+		} else {
+			return opensearch.HandleError("put index template", nil, err)
+		}
 	}
 	return nil
 }
@@ -40,7 +44,11 @@ func CreateComponentTemplate(ctx context.Context, client opensearchapi.ClusterCl
 		req.Header = opensearch.NewRequestHeaders(ctx)
 	}
 	if resp, err := client.PutComponentTemplate(ctx, req); err != nil {
-		return opensearch.HandleError("put component template", resp, err)
+		if resp != nil {
+			return opensearch.HandleError("put component template", resp.Inspect().Response, err)
+		} else {
+			return opensearch.HandleError("put component template", nil, err)
+		}
 	}
 	return nil
 }
@@ -59,7 +67,11 @@ func UpdateIndexAlias(
 		&opensearchapi.IndicesGetAliasReq{Header: opensearch.NewRequestHeaders(ctx)},
 	)
 	if err != nil {
-		return opensearch.HandleError("get alias", getAliasResp, err)
+		if getAliasResp != nil {
+			return opensearch.HandleError("get alias", getAliasResp.Inspect().Response, err)
+		} else {
+			return opensearch.HandleError("get alias", nil, err)
+		}
 	}
 	// If the alias is already in use, delete it.
 	for aliasedIndex, aliases := range getAliasResp.Entries {
@@ -69,7 +81,11 @@ func UpdateIndexAlias(
 				Indices: []string{aliasedIndex},
 			})
 			if err != nil {
-				return opensearch.HandleError("delete alias", deleteAliasResp, err)
+				return opensearch.HandleError(
+					"delete alias",
+					deleteAliasResp.Inspect().Response,
+					err,
+				)
 			}
 		}
 	}
@@ -83,7 +99,11 @@ func UpdateIndexAlias(
 		},
 	})
 	if err != nil {
-		return opensearch.HandleError("create alias", createAliasResp, err)
+		if createAliasResp != nil {
+			return opensearch.HandleError("create alias", createAliasResp.Inspect().Response, err)
+		} else {
+			return opensearch.HandleError("create alias", nil, err)
+		}
 	}
 
 	return nil
@@ -98,7 +118,11 @@ func AliasExists(ctx context.Context, client opensearchapi.IndicesClient, alias 
 		&opensearchapi.IndicesGetAliasReq{Header: opensearch.NewRequestHeaders(ctx)},
 	)
 	if err != nil {
-		return false, opensearch.HandleError("get alias", getAliasResp, err)
+		if getAliasResp != nil {
+			return false, opensearch.HandleError("create alias", getAliasResp.Inspect().Response, err)
+		} else {
+			return false, opensearch.HandleError("create alias", nil, err)
+		}
 	}
 
 	for _, aliases := range getAliasResp.Entries {
@@ -119,12 +143,16 @@ func CreateIndexIfNotExists(ctx context.Context, client opensearchapi.IndicesCli
 	if exists {
 		return nil
 	}
-	createIndexResp, err := client.Create(ctx, opensearchapi.IndicesCreateReq{
+	resp, err := client.Create(ctx, opensearchapi.IndicesCreateReq{
 		Header: opensearch.NewRequestHeaders(ctx),
 		Index:  index,
 	})
 	if err != nil {
-		return opensearch.HandleError("create index", createIndexResp, err)
+		if resp != nil {
+			return opensearch.HandleError("create index", resp.Inspect().Response, err)
+		} else {
+			return opensearch.HandleError("create index", nil, err)
+		}
 	}
 
 	return nil
@@ -139,12 +167,16 @@ func DeleteIndex(ctx context.Context, client opensearchapi.IndicesClient, index 
 	if !exists {
 		return nil
 	}
-	deleteIndexResp, err := client.Delete(ctx, &opensearchapi.IndicesDeleteReq{
+	resp, err := client.Delete(ctx, &opensearchapi.IndicesDeleteReq{
 		Indices: []string{index},
 		Header:  opensearch.NewRequestHeaders(ctx),
 	})
 	if err != nil {
-		return opensearch.HandleError("delete index", deleteIndexResp, err)
+		if resp != nil {
+			return opensearch.HandleError("delete index", resp.Inspect().Response, err)
+		} else {
+			return opensearch.HandleError("delete index", nil, err)
+		}
 	}
 	return nil
 }
@@ -159,7 +191,7 @@ func IndexExists(ctx context.Context, client opensearchapi.IndicesClient, index 
 	if err != nil {
 		if getIndexResp.Inspect().Response != nil {
 			if getIndexResp.Inspect().Response.StatusCode != http.StatusNotFound {
-				return false, opensearch.GenerateAPIError("get index", getIndexResp)
+				return false, opensearch.HandleError("get index", getIndexResp.Inspect().Response, err)
 			}
 		} else {
 			return false, models.NewAPIError(http.StatusInternalServerError, fmt.Errorf("get index %s: %w", index, err))
