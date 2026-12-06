@@ -64,7 +64,7 @@ func WithFieldSortOrder(order SortOrder) FieldSortOption {
 	}
 }
 
-func WithFieldSortMissingValue[V validFieldValue](value V) FieldSortOption {
+func WithFieldSortMissingValue[V any](value V) FieldSortOption {
 	return func(s *opensearchapi.FieldSort) {
 		v := newFieldValue(value)
 		s.Missing = v

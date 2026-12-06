@@ -5,6 +5,8 @@ package search
 
 import (
 	"encoding/json"
+	"fmt"
+	"log/slog"
 	"reflect"
 	"slices"
 	"strings"
@@ -39,7 +41,7 @@ func MatchAllQuery() QueryOption {
 // TermQuery matches documents with a field with the given value.
 //
 // https://docs.opensearch.org/latest/query-dsl/term/term/
-func TermQuery[V validFieldValue](field string, query V, options ...CommonQueryOption) QueryOption {
+func TermQuery[V any](field string, query V, options ...CommonQueryOption) QueryOption {
 	return func(q *opensearchapi.CommonQueryDSLQueryContainer) {
 		if q.Term == nil {
 			q.Term = make(map[string]opensearchapi.CommonQueryDSLTermQuery)
@@ -62,7 +64,7 @@ func TermQuery[V validFieldValue](field string, query V, options ...CommonQueryO
 // NOTE: using a bool until its clearer how to constuct a terms query with the typed API.
 //
 // https://docs.opensearch.org/latest/query-dsl/term/terms/
-func TermsQuery[V validFieldValue](field string, values []V, options ...CommonQueryOption) QueryOption {
+func TermsQuery[V any](field string, values []V, options ...CommonQueryOption) QueryOption {
 	return func(q *opensearchapi.CommonQueryDSLQueryContainer) {
 		if len(values) == 0 {
 			return
@@ -125,7 +127,7 @@ type TermsQueryOption func(*opensearchapi.CommonQueryDSLTermsQuery)
 // MatchQuery performs full-text matching on a field with a value.
 //
 // https://docs.opensearch.org/latest/query-dsl/full-text/match/
-func MatchQuery[V validFieldValue](field string, query V, options ...CommonQueryOption) QueryOption {
+func MatchQuery[V any](field string, query V, options ...CommonQueryOption) QueryOption {
 	return func(q *opensearchapi.CommonQueryDSLQueryContainer) {
 		fieldValue := newFieldValue(query)
 		if fieldValue == nil {
@@ -144,14 +146,10 @@ func MatchQuery[V validFieldValue](field string, query V, options ...CommonQuery
 	}
 }
 
-type validFieldValue interface {
-	bool | ~float64 | ~string
-}
-
 // newFieldValue turns a regular type into the appropriate [opensearchapi.FieldValue]. Used by [TermQuery],
 // [TermsQuery], [MatchQuery].
-func newFieldValue[V validFieldValue](value V) *opensearchapi.FieldValue {
-	switch v := any(value).(type) {
+func newFieldValue(value any) *opensearchapi.FieldValue {
+	switch v := value.(type) {
 	case bool:
 		return new(opensearchapi.NewFieldValueFromBool(v))
 	case float64:
@@ -163,6 +161,7 @@ func newFieldValue[V validFieldValue](value V) *opensearchapi.FieldValue {
 		}
 		return new(opensearchapi.NewFieldValueFromString(v))
 	default:
+		slog.Warn("Could not determine field value type", slog.String("type", fmt.Sprintf("%T", value)))
 		return nil
 	}
 }
