@@ -18,3 +18,7 @@ func (i ImportStatus) GetID() string {
 func (i ImportResult) GetID() string {
 	return "import_result_" + strconv.FormatUint(xxh3.Hash([]byte(i.JobID+i.URL)), 10)
 }
+
+func (s ImportStatusStatus) String() string {
+	return string(s)
+}

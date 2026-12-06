@@ -72,6 +72,11 @@ func ExecuteRunImportsJob(ctx context.Context, job *SerializedJob) error {
 		return fmt.Errorf("get pending imports: %w", err)
 	}
 
+	// Bail early if there are no imports to process.
+	if len(pendingImports) == 0 {
+		return nil
+	}
+
 	// Bounded concurrency with errgroup
 	const maxWorkers = 5 // Cap to prevent oversubscription
 	var g errgroup.Group
