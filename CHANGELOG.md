@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.1](https://github.com/immanent-tech/foragd/compare/v1.3.0...v1.3.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **providers/opensearch:** 🔧 don't use type constraint ([4752112](https://github.com/immanent-tech/foragd/commit/475211242169d02528752ee26c30a8b8509f4fd7))
+
 ## [1.3.0](https://github.com/immanent-tech/foragd/compare/v1.2.0...v1.3.0) (2026-12-06)
 
 
