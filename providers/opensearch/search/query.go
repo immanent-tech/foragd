@@ -4,6 +4,7 @@
 package search
 
 import (
+	"encoding/json"
 	"reflect"
 	"slices"
 	"strings"
@@ -76,25 +77,50 @@ func TermsQuery[V validFieldValue](field string, values []V, options ...CommonQu
 			return
 		}
 		q.Terms = &opensearchapi.CommonQueryDSLTermsQuery{
-			Fields: make(map[string]opensearchapi.CommonQueryDSLTermsQueryField),
+			Fields: map[string]opensearchapi.CommonQueryDSLTermsQueryField{
+				field: opensearchapi.NewCommonQueryDSLTermsQueryFieldFromArray(fieldValues),
+			},
 		}
-		q.Terms.Fields[field] = opensearchapi.NewCommonQueryDSLTermsQueryFieldFromArray(fieldValues)
+	}
+}
+
+func TermsQueryFromQuery(field, index, path string, query QueryOption) QueryOption {
+	return func(q *opensearchapi.CommonQueryDSLQueryContainer) {
+		type termsQueryDefintion struct {
+			Index string          `json:"index"`
+			Path  string          `json:"path"`
+			Query json.RawMessage `json:"query"`
+		}
+		termsQuery := termsQueryDefintion{
+			Index: index,
+			Path:  path,
+		}
+		clause := &opensearchapi.CommonQueryDSLQueryContainer{}
+		query(clause)
+		data, err := json.Marshal(clause)
+		if err != nil {
+			return
+		}
+		termsQuery.Query = data
+
+		data, err = json.Marshal(termsQuery)
+		if err != nil {
+			return
+		}
+
+		terms := opensearchapi.CommonQueryDSLTermsQueryField{}
+		terms.SetRaw(data)
+
+		q.Terms = &opensearchapi.CommonQueryDSLTermsQuery{
+			Fields: map[string]opensearchapi.CommonQueryDSLTermsQueryField{
+				field: terms,
+			},
+		}
 	}
 }
 
 // TermsQueryOption is a functional option applied to a [TermsQuery].
 type TermsQueryOption func(*opensearchapi.CommonQueryDSLTermsQuery)
-
-// func TermsQueryFromQuery(field, index, path string, query QueryOption) TermsQueryOption {
-// 	return func(q *opensearchapi.CommonQueryDSLTermsQuery) {
-// 		var termsQuery map[string]struct {
-// 			Index string `json:"index"`
-// 			Path  string `json:"path"`
-// 			Query json.RawMessage
-// 		}
-
-// 	}
-// }
 
 // MatchQuery performs full-text matching on a field with a value.
 //
