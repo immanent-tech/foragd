@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.3.2](https://github.com/immanent-tech/foragd/compare/v1.3.1...v1.3.2) (2026-12-06)
+
+
+### Bug Fixes
+
+* **providers/opensearch:** 🔧 allow fmt.Stringer as field value ([9f7f81e](https://github.com/immanent-tech/foragd/commit/9f7f81e4e92749bfba534b74acf0c2fbfe6610fb))
+* **providers/opensearch:** 🔧 debug output for mget requests ([42ffd87](https://github.com/immanent-tech/foragd/commit/42ffd87d9b08acae05a35f2c7a27ed1f0f916e3c))
+* **services/import:** 🔧 minor import service fixes ([51a2bb2](https://github.com/immanent-tech/foragd/commit/51a2bb2fc6b4e160cca2e743ee4e02a30c3b5c2e))
+* **templates:** 🔧 change max view history options ([4aa91f1](https://github.com/immanent-tech/foragd/commit/4aa91f150c416bcb03f3ae64ff514a707adda586))
+
 ## [1.3.1](https://github.com/immanent-tech/foragd/compare/v1.3.0...v1.3.1) (2026-12-06)
 
 
