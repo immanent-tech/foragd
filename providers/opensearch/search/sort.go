@@ -6,6 +6,7 @@
 package search
 
 import (
+	"encoding/json"
 	"slices"
 
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
@@ -22,37 +23,35 @@ func (o SortOrder) String() string {
 	return string(o)
 }
 
-type Sorting struct {
-	Fields map[string]opensearchapi.FieldSort
-}
+type Sorting []map[string]opensearchapi.FieldSort
 
 func NewSortOptions(options ...SortOption) *Sorting {
-	sorting := &Sorting{}
+	sorting := make(Sorting, 0)
 	for option := range slices.Values(options) {
-		option(sorting)
+		option(&sorting)
 	}
-	return sorting
+	return &sorting
 }
 
-func (s Sorting) ToSortCombinations() opensearchapi.SortCombinations {
-	if len(s.Fields) > 0 {
-		return opensearchapi.NewSortCombinationsFromFieldSortMap(s.Fields)
+func (s Sorting) ToSort() *opensearchapi.Sort {
+	sort := opensearchapi.Sort{}
+	data, err := json.Marshal(s)
+	if err != nil {
+		return nil
 	}
-	return opensearchapi.SortCombinations{}
+	sort.SetRaw(data)
+	return &sort
 }
 
 type SortOption func(*Sorting)
 
 func WithSortField(name string, options ...FieldSortOption) SortOption {
 	return func(s *Sorting) {
-		if s.Fields == nil {
-			s.Fields = make(map[string]opensearchapi.FieldSort)
-		}
-		sort := &opensearchapi.FieldSort{}
+		sort := opensearchapi.FieldSort{}
 		for option := range slices.Values(options) {
-			option(sort)
+			option(&sort)
 		}
-		s.Fields[name] = *sort
+		*s = append(*s, map[string]opensearchapi.FieldSort{name: sort})
 	}
 }
 
@@ -62,5 +61,12 @@ func WithFieldSortOrder(order SortOrder) FieldSortOption {
 	return func(s *opensearchapi.FieldSort) {
 		o := order.String()
 		s.Order = &o
+	}
+}
+
+func WithFieldSortMissingValue[V validFieldValue](value V) FieldSortOption {
+	return func(s *opensearchapi.FieldSort) {
+		v := newFieldValue(value)
+		s.Missing = v
 	}
 }

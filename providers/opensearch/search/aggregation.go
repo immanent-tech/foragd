@@ -78,8 +78,7 @@ func WithTopHitsAggregationSize(size int) TopHitsAggregationOption {
 
 func WithTopHitsAggregationSort(sort *Sorting) TopHitsAggregationOption {
 	return func(a *opensearchapi.CommonAggregationsTopHitsAggregation) {
-		v := opensearchapi.NewSortFromSortCombinations(sort.ToSortCombinations())
-		a.Sort = &v
+		a.Sort = sort.ToSort()
 	}
 }
 

@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
+	"os"
 	"slices"
 	"strings"
 	"time"
@@ -46,8 +47,8 @@ func Search(
 		option(req)
 	}
 
-	// data, _ := json.Marshal(req.Body)
-	// fmt.Fprintf(os.Stdout, "%s\n", string(data))
+	data, _ := json.Marshal(req.Body)
+	fmt.Fprintf(os.Stdout, "%s\n", string(data))
 
 	resp, err := client.Search(ctx, req)
 	if err != nil {
@@ -81,7 +82,7 @@ func WithSize(size int) SearchOption {
 // WithSort option sets the sorting of the results.
 func WithSort(sort *Sorting) SearchOption {
 	return func(req *opensearchapi.SearchReq) {
-		req.Body.Sort = new(opensearchapi.NewSortFromSortCombinations(sort.ToSortCombinations()))
+		req.Body.Sort = sort.ToSort()
 	}
 }
 
