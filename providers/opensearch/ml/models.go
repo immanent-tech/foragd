@@ -44,17 +44,12 @@ func (c *Client) ConfigureModel(ctx context.Context, models ...Model) error {
 		}
 		if exists {
 			// Update existing model.
-			updateModelResp, err := c.Model.UpdateModel(ctx, ml.UpdateModelReq{
+			if _, err := c.Model.UpdateModel(ctx, ml.UpdateModelReq{
 				ModelID:    model.GetID(),
 				Header:     opensearch.NewRequestHeaders(ctx),
 				BodyReader: bytes.NewReader(body),
-			})
-			if err != nil {
-				if updateModelResp != nil {
-					return opensearch.HandleError("update model", updateModelResp.Inspect().Response, err)
-				} else {
-					return opensearch.HandleError("update model", nil, err)
-				}
+			}); err != nil {
+				return opensearch.HandleError("update model", err)
 			}
 			slogctx.Info(
 				ctx,
@@ -63,16 +58,11 @@ func (c *Client) ConfigureModel(ctx context.Context, models ...Model) error {
 			)
 		} else {
 			// Create model.
-			registerModelResp, err := c.Model.RegisterModel(ctx, &ml.RegisterModelReq{
+			if _, err := c.Model.RegisterModel(ctx, &ml.RegisterModelReq{
 				Header:     opensearch.NewRequestHeaders(ctx),
 				BodyReader: bytes.NewReader(body),
-			})
-			if err != nil {
-				if registerModelResp != nil {
-					return opensearch.HandleError("register model", registerModelResp.Inspect().Response, err)
-				} else {
-					return opensearch.HandleError("register model", nil, err)
-				}
+			}); err != nil {
+				return opensearch.HandleError("register model", err)
 			}
 			slogctx.Info(
 				ctx,
@@ -81,16 +71,11 @@ func (c *Client) ConfigureModel(ctx context.Context, models ...Model) error {
 			)
 		}
 
-		deployModelResp, err := c.Model.DeployModel(ctx, ml.DeployModelReq{
+		if _, err := c.Model.DeployModel(ctx, ml.DeployModelReq{
 			Header:  opensearch.NewRequestHeaders(ctx),
 			ModelID: model.GetID(),
-		})
-		if err != nil {
-			if deployModelResp != nil {
-				return opensearch.HandleError("create index", deployModelResp.Inspect().Response, err)
-			} else {
-				return opensearch.HandleError("create index", nil, err)
-			}
+		}); err != nil {
+			return opensearch.HandleError("create index", err)
 		}
 	}
 	return nil
@@ -107,10 +92,6 @@ func (c *Client) modelExists(ctx context.Context, modelID string) (bool, error) 
 	case err != nil && resp.Inspect().Response.StatusCode == http.StatusNotFound:
 		return false, nil
 	default:
-		if resp != nil {
-			return false, opensearch.HandleError("get model", resp.Inspect().Response, err)
-		} else {
-			return false, opensearch.HandleError("get model", nil, err)
-		}
+		return false, opensearch.HandleError("get model", err)
 	}
 }

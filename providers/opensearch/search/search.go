@@ -60,11 +60,7 @@ func Search(
 					slog.Int("hits", len(resp.Hits.Hits)),
 				)
 			default:
-				if resp != nil {
-					return nil, opensearch.HandleError("search", resp.Inspect().Response, err)
-				} else {
-					return nil, opensearch.HandleError("search", nil, err)
-				}
+				return nil, opensearch.HandleError("search", err)
 			}
 		}
 	}
@@ -188,10 +184,6 @@ func (r SearchResponse) IsPartialError() bool {
 
 func (r SearchResponse) IsSuccess() bool {
 	return !r.IsError() && !r.IsPartialError()
-}
-
-func (r SearchResponse) Error() string {
-	return opensearch.GenerateAPIError("search", r.Inspect().Response).Error()
 }
 
 // ExtractHits loops through the given hits array and extracts the `_source` field of each document as type `T`,
@@ -409,11 +401,7 @@ func SearchAll(
 		)...,
 	)
 	if err != nil {
-		if initialResp != nil {
-			return nil, opensearch.HandleError("search", initialResp.Inspect().Response, err)
-		} else {
-			return nil, opensearch.HandleError("search", nil, err)
-		}
+		return nil, opensearch.HandleError("search", err)
 	}
 	resp.Hits = append(resp.Hits, initialResp.Hits.Hits...)
 
@@ -437,17 +425,10 @@ func SearchAll(
 						slog.Int("hits", len(loopResp.Hits.Hits)),
 					)
 				default:
-					if loopResp != nil {
-						resp.errors = append(
-							resp.errors,
-							opensearch.HandleError("search", loopResp.Inspect().Response, err),
-						)
-					} else {
-						resp.errors = append(
-							resp.errors,
-							opensearch.HandleError("search", nil, err),
-						)
-					}
+					resp.errors = append(
+						resp.errors,
+						opensearch.HandleError("search", err),
+					)
 				}
 			}
 		}
@@ -548,11 +529,7 @@ func Count(ctx context.Context, client *opensearch.Client, index string, options
 					slog.Int("total_shards", e.TotalShards),
 				)
 			default:
-				if resp != nil {
-					return 0, opensearch.HandleError("count", resp.Inspect().Response, err)
-				} else {
-					return 0, opensearch.HandleError("count", nil, err)
-				}
+				return 0, opensearch.HandleError("count", err)
 			}
 		}
 	}

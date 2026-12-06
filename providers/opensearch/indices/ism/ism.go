@@ -69,11 +69,7 @@ func GetPolicy(ctx context.Context, osc *opensearch.Client, id string) (*ism.Get
 		if resp != nil && resp.Inspect().Response.StatusCode == http.StatusNotFound {
 			return nil, nil
 		}
-		if resp != nil {
-			return nil, opensearch.HandleError("get ism policy", resp.Inspect().Response, err)
-		} else {
-			return nil, opensearch.HandleError("get ism policy", nil, err)
-		}
+		return nil, opensearch.HandleError("get ism policy", err)
 	}
 	return resp, nil
 }
@@ -92,13 +88,8 @@ func PutPolicy(
 		return fmt.Errorf("create ism policy req: %w", err)
 	}
 
-	resp, err := client.Policy.PutPolicy(ctx, *req)
-	if err != nil {
-		if resp != nil {
-			return opensearch.HandleError("put ism policy", resp.Inspect().Response, err)
-		} else {
-			return opensearch.HandleError("put ism policy", nil, err)
-		}
+	if _, err := client.Policy.PutPolicy(ctx, *req); err != nil {
+		return opensearch.HandleError("put ism policy", err)
 	}
 	return nil
 }
@@ -146,19 +137,14 @@ func WithPrimaryTerm(term float64) PutPolicyOption {
 // AddPolicyToIndices applies an ISM policy with the given ID to existing indices.
 func AddPolicyToIndices(ctx context.Context, osc *opensearch.Client, index opensearch.Index, id string) error {
 	client := NewClient(osc)
-	resp, err := client.Policy.AddPolicy(ctx, &ism.AddPolicyReq{
+	if _, err := client.Policy.AddPolicy(ctx, &ism.AddPolicyReq{
 		Indices: []string{index.String() + "*"},
 		Body: &opensearchapi.ISMAddPolicyRequest{
 			PolicyID: id,
 		},
 		Header: opensearch.NewRequestHeaders(ctx),
-	})
-	if err != nil {
-		if resp != nil {
-			return opensearch.HandleError("add ism policy", resp.Inspect().Response, err)
-		} else {
-			return opensearch.HandleError("add ism policy", nil, err)
-		}
+	}); err != nil {
+		return opensearch.HandleError("add ism policy", err)
 	}
 	return nil
 }

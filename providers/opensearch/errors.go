@@ -9,7 +9,6 @@ import (
 	"net/http"
 
 	"github.com/opensearch-project/opensearch-go/v5"
-	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
 
 	"github.com/immanent-tech/foragd/models"
 )
@@ -21,23 +20,9 @@ var (
 	ErrAggregationEmpty   = errors.New("aggregation is empty")
 )
 
-type Inspectable interface {
-	Inspect() opensearchapi.Inspect
-}
-
-func GenerateAPIError(msg string, resp *opensearch.Response) *models.APIError {
-	if resp != nil && resp.IsError() {
-		err := opensearch.ParseError(resp)
-		return models.NewAPIError(resp.StatusCode, fmt.Errorf("%s: %w", msg, err))
+func HandleError(msg string, err error) *models.APIError {
+	if osErr, ok := errors.AsType[*opensearch.StructError](err); ok {
+		return models.NewAPIError(osErr.Status, fmt.Errorf("%s: %w", msg, err))
 	}
-	return models.NewAPIError(http.StatusInternalServerError, errors.New("unknown error"))
-}
-
-func HandleError(msg string, resp *opensearch.Response, err error) *models.APIError {
-	switch {
-	case resp != nil:
-		return GenerateAPIError(msg, resp)
-	default:
-		return models.NewAPIError(http.StatusInternalServerError, err)
-	}
+	return models.NewAPIError(http.StatusInternalServerError, fmt.Errorf("%s: %w", msg, err))
 }

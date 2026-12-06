@@ -60,11 +60,7 @@ func Get[T ~string, O opensearch.Doc[T]](
 					slog.String("operation", e.Operation),
 				)
 			default:
-				if resp != nil {
-					return doc, opensearch.HandleError("get doc", resp.Inspect().Response, err)
-				} else {
-					return doc, opensearch.HandleError("get doc", nil, err)
-				}
+				return doc, opensearch.HandleError("get doc", err)
 			}
 		}
 	}
@@ -114,11 +110,7 @@ func GetDocs[T ~string, O opensearch.Doc[T]](
 					slog.String("operation", e.Operation),
 				)
 			default:
-				if resp != nil {
-					return nil, opensearch.HandleError("get docs", resp.Inspect().Response, err)
-				} else {
-					return nil, opensearch.HandleError("get docs", nil, err)
-				}
+				return nil, opensearch.HandleError("get docs", err)
 			}
 		}
 	}
@@ -168,8 +160,7 @@ func Index[T ~string, O opensearch.Doc[T]](
 		option(&req)
 	}
 
-	resp, err := client.Index(ctx, req)
-	if err != nil {
+	if _, err := client.Index(ctx, req); err != nil {
 		for _, sub := range opensearchapi.Errors(err) {
 			switch e := sub.(type) {
 			case *opensearchapi.ShardFailureError:
@@ -179,11 +170,7 @@ func Index[T ~string, O opensearch.Doc[T]](
 					slog.String("operation", e.Operation),
 				)
 			default:
-				if resp != nil {
-					return opensearch.HandleError("index doc", resp.Inspect().Response, err)
-				} else {
-					return opensearch.HandleError("index doc", nil, err)
-				}
+				return opensearch.HandleError("index doc", err)
 			}
 		}
 	}
@@ -226,8 +213,7 @@ func Create[T ~string, O opensearch.Doc[T]](
 		Header: opensearch.NewRequestHeaders(ctx),
 	}
 
-	resp, err := client.Create(ctx, req)
-	if err != nil {
+	if _, err := client.Create(ctx, req); err != nil {
 		for _, sub := range opensearchapi.Errors(err) {
 			switch e := sub.(type) {
 			case *opensearchapi.ShardFailureError:
@@ -237,11 +223,7 @@ func Create[T ~string, O opensearch.Doc[T]](
 					slog.String("operation", e.Operation),
 				)
 			default:
-				if resp != nil {
-					return opensearch.HandleError("create doc", resp.Inspect().Response, err)
-				} else {
-					return opensearch.HandleError("create doc", nil, err)
-				}
+				return opensearch.HandleError("create doc", err)
 			}
 		}
 	}
@@ -282,8 +264,7 @@ func Update[T ~string](
 	}
 
 	// Perform the update.
-	resp, err := client.Update(ctx, req)
-	if err != nil {
+	if _, err := client.Update(ctx, req); err != nil {
 		for _, sub := range opensearchapi.Errors(err) {
 			switch e := sub.(type) {
 			case *opensearchapi.ShardFailureError:
@@ -293,11 +274,7 @@ func Update[T ~string](
 					slog.String("operation", e.Operation),
 				)
 			default:
-				if resp != nil {
-					return opensearch.HandleError("update doc", resp.Inspect().Response, err)
-				} else {
-					return opensearch.HandleError("update doc", nil, err)
-				}
+				return opensearch.HandleError("update doc", err)
 			}
 		}
 	}
@@ -345,8 +322,7 @@ func Delete[T ~string](
 		option(req.Params)
 	}
 
-	resp, err := client.Delete(ctx, req)
-	if err != nil {
+	if _, err := client.Delete(ctx, req); err != nil {
 		for _, sub := range opensearchapi.Errors(err) {
 			switch e := sub.(type) {
 			case *opensearchapi.ShardFailureError:
@@ -356,11 +332,7 @@ func Delete[T ~string](
 					slog.String("operation", e.Operation),
 				)
 			default:
-				if resp != nil {
-					return opensearch.HandleError("delete doc", resp.Inspect().Response, err)
-				} else {
-					return opensearch.HandleError("delete doc", nil, err)
-				}
+				return opensearch.HandleError("delete doc", err)
 			}
 		}
 	}
@@ -408,8 +380,7 @@ func DeleteByQuery(ctx context.Context, client Client, index string, options ...
 		Body:    body,
 	}
 
-	resp, err := client.DeleteByQuery(ctx, req)
-	if err != nil {
+	if _, err := client.DeleteByQuery(ctx, req); err != nil {
 		for _, sub := range opensearchapi.Errors(err) {
 			switch e := sub.(type) {
 			case *opensearchapi.ShardFailureError:
@@ -419,11 +390,7 @@ func DeleteByQuery(ctx context.Context, client Client, index string, options ...
 					slog.String("operation", e.Operation),
 				)
 			default:
-				if resp != nil {
-					return opensearch.HandleError("delete by query", resp.Inspect().Response, err)
-				} else {
-					return opensearch.HandleError("delete by query", nil, err)
-				}
+				return opensearch.HandleError("delete by query", err)
 			}
 		}
 	}

@@ -111,13 +111,8 @@ func ConfigureMLConnectors(ctx context.Context, client ml.ConnectorClient, conne
 				BodyReader:  bytes.NewReader(body),
 				Header:      opensearch.NewRequestHeaders(ctx),
 			}
-			resp, err := client.UpdateConnector(ctx, req)
-			if err != nil {
-				if resp != nil {
-					return opensearch.HandleError("update connector", resp.Inspect().Response, err)
-				} else {
-					return opensearch.HandleError("update connector", nil, err)
-				}
+			if _, err := client.UpdateConnector(ctx, req); err != nil {
+				return opensearch.HandleError("update connector", err)
 			}
 			slogctx.Info(ctx, "Connector updated.", slog.String("connector_id", connector.GetID()))
 		case err != nil && resp.Inspect().Response.StatusCode == http.StatusNotFound:
@@ -126,21 +121,12 @@ func ConfigureMLConnectors(ctx context.Context, client ml.ConnectorClient, conne
 				BodyReader: bytes.NewReader(body),
 				Header:     opensearch.NewRequestHeaders(ctx),
 			}
-			resp, err := client.CreateConnector(ctx, req)
-			if err != nil {
-				if resp != nil {
-					return opensearch.HandleError("create connector", resp.Inspect().Response, err)
-				} else {
-					return opensearch.HandleError("create connector", nil, err)
-				}
+			if _, err := client.CreateConnector(ctx, req); err != nil {
+				return opensearch.HandleError("create connector", err)
 			}
 			slogctx.Info(ctx, "Connector created.", slog.String("connector_id", connector.GetID()))
 		default:
-			if resp != nil {
-				return opensearch.HandleError("get connector", resp.Inspect().Response, err)
-			} else {
-				return opensearch.HandleError("get connector", nil, err)
-			}
+			return opensearch.HandleError("get connector", err)
 		}
 	}
 	return nil

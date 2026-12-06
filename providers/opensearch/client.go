@@ -83,16 +83,12 @@ func (c *Client) ApplyClusterSettings(ctx context.Context) error {
 	}); err != nil {
 		return fmt.Errorf("encode cluster settings: %w", err)
 	}
-	resp, err := c.Cluster.PutSettings(ctx, &opensearchapi.ClusterPutSettingsReq{
+	_, err := c.Cluster.PutSettings(ctx, &opensearchapi.ClusterPutSettingsReq{
 		BodyReader: &body,
 		Header:     NewRequestHeaders(ctx),
 	})
 	if err != nil {
-		if resp != nil {
-			HandleError("put cluster settings", resp.Inspect().Response, err)
-		} else {
-			HandleError("put cluster settings", nil, err)
-		}
+		HandleError("put cluster settings", err)
 	}
 	return nil
 }

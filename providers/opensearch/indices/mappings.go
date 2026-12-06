@@ -238,13 +238,8 @@ func UpdateIndexMappings(
 		Header:  opensearch.NewRequestHeaders(ctx),
 	}
 	// Update the mappings.
-	resp, err := client.PutMapping(ctx, &req)
-	if err != nil {
-		if resp != nil {
-			return opensearch.HandleError("update mappings", resp.Inspect().Response, err)
-		} else {
-			return opensearch.HandleError("update mappings", nil, err)
-		}
+	if _, err := client.PutMapping(ctx, &req); err != nil {
+		return opensearch.HandleError("update mappings", err)
 	}
 	return nil
 }

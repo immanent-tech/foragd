@@ -55,13 +55,8 @@ func NewIngestPipeline(
 	if req.Header == nil {
 		req.Header = opensearch.NewRequestHeaders(ctx)
 	}
-	resp, err := client.PutPipeline(ctx, req)
-	if err != nil {
-		if resp != nil {
-			return opensearch.HandleError("put ingest pipeline", resp.Inspect().Response, err)
-		} else {
-			return opensearch.HandleError("put ingest pipeline", nil, err)
-		}
+	if _, err := client.PutPipeline(ctx, req); err != nil {
+		return opensearch.HandleError("put ingest pipeline", err)
 	}
 	return nil
 }
