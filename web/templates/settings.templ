@@ -652,6 +652,12 @@ templ DisplaySettings(user *models.User, session SessionManager) {
 							<select class="select" name="max_view_history">
 								// NOTE: these are in hours for readability, need to be multiplied to nanoseconds before storing.
 								<option
+									value="24"
+									if user.GetSettings().MaxViewHistory.Hours() == 24 {
+										selected
+									}
+								>Last day</option>
+								<option
 									value="168"
 									if user.GetSettings().MaxViewHistory.Hours() == 168 {
 										selected
@@ -663,12 +669,6 @@ templ DisplaySettings(user *models.User, session SessionManager) {
 										selected
 									}
 								>Last month</option>
-								<option
-									value="4383"
-									if user.GetSettings().MaxViewHistory.Hours() == 4383 {
-										selected
-									}
-								>Last six months</option>
 							</select>
 							<p id="setting-mark-article-read-on-view-description">
 								Controls the max age of articles to show (read or unread). It does not affect searches.
