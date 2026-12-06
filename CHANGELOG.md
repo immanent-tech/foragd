@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.3.0](https://github.com/immanent-tech/foragd/compare/v1.2.0...v1.3.0) (2026-12-06)
+
+
+### Features
+
+* **providers/opensearch:** ➕ add ability to define query for terms query ([2aad9d6](https://github.com/immanent-tech/foragd/commit/2aad9d6efc0ec47d8d9d4f364c0f95500d5c391e))
+
+
+### Bug Fixes
+
+* **providers/opensearch:** ♻️ refactor error handling to align with sdk recommendations ([7aa07a5](https://github.com/immanent-tech/foragd/commit/7aa07a56a12969d74d86c9127deabfebad5e2438))
+* **providers/opensearch:** 🔧 ensure consistent sort ordering ([e82c936](https://github.com/immanent-tech/foragd/commit/e82c93682d5498ff087dd449fa1d633924b286a4))
+
 ## [1.2.0](https://github.com/immanent-tech/foragd/compare/v1.1.3...v1.2.0) (2026-12-06)
 
 
