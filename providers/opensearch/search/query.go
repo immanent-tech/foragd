@@ -50,11 +50,13 @@ func TermQuery[V any](field string, query V, options ...CommonQueryOption) Query
 		if fieldValue == nil {
 			return
 		}
-		value := opensearchapi.CommonQueryDSLTermQueryValue{
-			Value: fieldValue,
-		}
+		base := opensearchapi.CommonQueryDSLQueryBase{}
 		for option := range slices.Values(options) {
-			option(&value.CommonQueryDSLQueryBase)
+			option(&base)
+		}
+		value := opensearchapi.CommonQueryDSLTermQueryValue{
+			CommonQueryDSLQueryBase: base,
+			Value:                   fieldValue,
 		}
 		q.Term[field] = opensearchapi.NewCommonQueryDSLTermQueryFromValue(value)
 	}
@@ -160,6 +162,12 @@ func newFieldValue(value any) *opensearchapi.FieldValue {
 			return nil
 		}
 		return new(opensearchapi.NewFieldValueFromString(v))
+	case fmt.Stringer:
+		// Ignore empty string values.
+		if v.String() == "" {
+			return nil
+		}
+		return new(opensearchapi.NewFieldValueFromString(v.String()))
 	default:
 		slog.Warn("Could not determine field value type", slog.String("type", fmt.Sprintf("%T", value)))
 		return nil
