@@ -114,6 +114,16 @@ func WithTextIndex(value bool) TextMappingOption {
 	}
 }
 
+type TokenCountMappingOption func(*opensearchapi.CommonMappingTokenCountProperty)
+
+// WithTokenCountMappingAnalyzer option sets the analyzer to use for the text mapping. Note that the analyzer must be present
+// in the analysis settings of the index, otherwise this will cause an error at index time.
+func WithTokenCountMappingAnalyzer(analyzer CustomAnalyzer) TokenCountMappingOption {
+	return func(p *opensearchapi.CommonMappingTokenCountProperty) {
+		p.Analyzer = &analyzer.Name
+	}
+}
+
 // SemanticMappingOption is a functional option applied to a semantic text mapping.
 type SemanticMappingOption func(*opensearchapi.CommonMappingSemanticProperty)
 

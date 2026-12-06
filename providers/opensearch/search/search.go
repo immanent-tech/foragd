@@ -46,6 +46,9 @@ func Search(
 		option(req)
 	}
 
+	// data, _ := json.Marshal(req.Body)
+	// fmt.Fprintf(os.Stdout, "%s\n", string(data))
+
 	resp, err := client.Search(ctx, req)
 	if err != nil {
 		for _, sub := range opensearchapi.Errors(err) {

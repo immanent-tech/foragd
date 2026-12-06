@@ -8,58 +8,61 @@ package schema
 import (
 	"bytes"
 	"encoding/json"
+	"net/http"
 
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
 
 	"github.com/immanent-tech/foragd/providers/opensearch/indices"
+	"github.com/immanent-tech/foragd/providers/opensearch/ingest"
+	"github.com/immanent-tech/foragd/providers/opensearch/ml"
 )
 
 // ItemsMappings defines the field mappings for [models.Item] indices.
-var ItemsMappings = func(modelID string) indices.Mappings {
-	return indices.NewMappings(
-		indices.WithMapping[opensearchapi.CommonMappingDateNanosProperty]("@timestamp"),
-		indices.WithMapping[opensearchapi.CommonMappingDateNanosProperty]("created"),
-		indices.WithMapping("feed_id", indices.WithKeywordIgnoreAbove(32)),
-		indices.WithMapping("item_id", indices.WithKeywordIgnoreAbove(32)),
-		indices.WithMapping("feed_title",
-			indices.WithTextMappingProperties(
-				indices.WithMapping("exact",
-					indices.WithTextMappingAnalyzer(englishExactAnalyzer),
-				),
-				indices.WithMapping[opensearchapi.CommonMappingSearchAsYouTypeProperty]("search"),
+var ItemsMappings = indices.NewMappings(
+	indices.WithMapping[opensearchapi.CommonMappingDateNanosProperty]("@timestamp"),
+	indices.WithMapping[opensearchapi.CommonMappingDateNanosProperty]("created"),
+	indices.WithMapping("feed_id", indices.WithKeywordIgnoreAbove(32)),
+	indices.WithMapping("item_id", indices.WithKeywordIgnoreAbove(32)),
+	indices.WithMapping("feed_title",
+		indices.WithTextMappingProperties(
+			indices.WithMapping("exact",
+				indices.WithTextMappingAnalyzer(englishExactAnalyzer),
 			),
+			indices.WithMapping[opensearchapi.CommonMappingSearchAsYouTypeProperty]("search"),
 		),
-		indices.WithMapping("content",
-			indices.WithTextMappingAnalyzer(htmlAnalyzer),
+	),
+	indices.WithMapping("content",
+		indices.WithSemanticMappingModelID(MLModelDocID),
+		indices.WithSemanticMappingSearchModelID(MLModelQueryID),
+		indices.WithSemanticMappingChunking(true),
+		indices.WithSemanticMappingSkipExistingEmbedding(true),
+	),
+	indices.WithMapping("content_token_count",
+		indices.WithTokenCountMappingAnalyzer(htmlAnalyzer),
+	),
+	indices.WithMapping("extension_type", indices.WithKeywordIgnoreAbove(256)),
+	indices.WithMapping[opensearchapi.CommonMappingFlatObjectProperty]("extension_data"),
+	indices.WithMapping("geo",
+		indices.WithObjectMappingDynamic(opensearchapi.NewCommonMappingDynamicFromBool(false)),
+		indices.WithObjectMappingProperties(
+			indices.WithMapping[opensearchapi.CommonMappingGeoPointProperty]("point"),
 		),
-		indices.WithMapping("content_semantic",
-			indices.WithSemanticMappingModelID(modelID)),
-		indices.WithMapping("description_semantic",
-			indices.WithSemanticMappingModelID(modelID)),
-		indices.WithMapping("extension_type", indices.WithKeywordIgnoreAbove(256)),
-		indices.WithMapping[opensearchapi.CommonMappingFlatObjectProperty]("extension_data"),
-		indices.WithMapping("geo",
-			indices.WithObjectMappingDynamic(opensearchapi.NewCommonMappingDynamicFromBool(false)),
-			indices.WithObjectMappingProperties(
-				indices.WithMapping[opensearchapi.CommonMappingGeoPointProperty]("point"),
-			),
-		),
-		indices.WithMapping("comments_url", indices.WithKeywordIgnoreAbove(256)),
-		indices.WithMapping("comments_rss", indices.WithKeywordIgnoreAbove(256)),
-	)
-}
+	),
+	indices.WithMapping("comments_url", indices.WithKeywordIgnoreAbove(256)),
+	indices.WithMapping("comments_rss", indices.WithKeywordIgnoreAbove(256)),
+)
 
 // ItemsComponentTemplate is a component template containing [ItemMappings].
-var ItemsComponentTemplate = func(modelID, readAlias string) opensearchapi.ClusterPutComponentTemplateReq {
+var ItemsComponentTemplate = func(readAlias string) opensearchapi.ClusterPutComponentTemplateReq {
 	return indices.NewComponentTemplateRequest(ItemsIndex.String(),
 		indices.WithIndexSettings(
-			indices.WithMappings(ItemsMappings(modelID)),
+			indices.WithMappings(ItemsMappings),
 			indices.WithAnalyzer(englishExactAnalyzer),
 			indices.WithAnalyzer(htmlAnalyzer),
 			indices.WithTokenizer(emailTokenizer),
 			indices.WithReplicas("2"),
 			indices.WithKNN(),
-			indices.WithDefaultPipeline(ItemsIndex.String()+"-pipeline"),
+			// indices.WithDefaultPipeline(ItemsIndex.String()+"-pipeline"),
 			indices.WithAlias(readAlias, nil),
 		),
 	)
@@ -74,22 +77,41 @@ var ItemsIndexTemplate = indices.NewIndexTemplateRequest(ItemsIndex.String(),
 
 // ItemsIngestPipeline defines an ingest pipeline for processing [models.Item] before indexing.
 func ItemsIngestPipeline(modelID string) opensearchapi.IngestPutPipelineReq {
-	textEmbeddingProcessor := opensearchapi.IngestProcessorContainer{
-		TextEmbedding: &opensearchapi.IngestTextEmbeddingProcessor{
-			ModelID: modelID,
+	textChunkingProcessor := ingest.CustomIngestProcessorContainer{
+		TextChunking: &ingest.CustomTextChunkingProcessor{
 			FieldMap: map[string]string{
-				"content":     "content_semantic",
-				"description": "description_semantic",
+				"content":     "content_chunks_embedding",
+				"description": "description_chunks_embedding",
+			},
+			Algorithm: ingest.CustomTextChunkingAlgorithm{
+				FixedTokenLength: ingest.CustomTextChunkingFixedTokenLength{
+					TokenLimit:  300,
+					OverlapRate: 0.1,
+				},
 			},
 		},
 	}
 
-	return opensearchapi.IngestPutPipelineReq{
-		ID: ItemsIndex.String() + "-pipeline",
-		Body: &opensearchapi.IngestPutPipelineBody{
-			Description: new("Ingest pipeline for feed items"),
-			Processors:  []opensearchapi.IngestProcessorContainer{textEmbeddingProcessor},
+	textEmbeddingProcessor := ingest.CustomIngestProcessorContainer{
+		TextEmbedding: &ingest.CustomTextEmbeddingProcessor{
+			ModelID: modelID,
+			FieldMap: map[string]string{
+				"content_embedding":     "content_chunks_embedding",
+				"description_embedding": "description_chunks_embedding",
+			},
+			SkipExisting: true,
 		},
+	}
+
+	body := ingest.CustomIngestPutPipelineBody{
+		Description: new("Ingest pipeline for feed items"),
+		Processors:  []ingest.CustomIngestProcessorContainer{textChunkingProcessor, textEmbeddingProcessor},
+	}
+	data, _ := json.Marshal(body)
+
+	return opensearchapi.IngestPutPipelineReq{
+		ID:         ItemsIndex.String() + "-pipeline",
+		BodyReader: bytes.NewReader(data),
 	}
 }
 
@@ -162,4 +184,101 @@ var ItemsISM = opensearchapi.ISMPolicy{
 			},
 		},
 	},
+}
+
+const (
+	MLConnectorDocID   = "vertexai-doc"
+	MLConnectorQueryID = "vertexai-query"
+	MLModelDocID       = "vertexai-model-doc"
+	MLModelQueryID     = "vertexai-model-query"
+)
+
+func NewVertexAIConnectorDoc(projectID, region string, version int) *ml.VertexAIConnector {
+	return &ml.VertexAIConnector{
+		ID:          MLConnectorDocID,
+		Name:        "Vertex AI embeddings (documents)",
+		Description: "text-embedding-004 via google_cloud protocol, ADC auth, task_type RETRIEVAL_DOCUMENT",
+		Version:     version,
+		Protocol:    new("google_cloud"),
+		Parameters: ml.VertexAIConnectorParameters{
+			ProjectID: projectID,
+			Location:  region,
+			Model:     "text-embedding-004",
+			AuthMode:  "adc",
+			Scopes:    "https://www.googleapis.com/auth/cloud-platform",
+		},
+		ClientConfig: &opensearchapi.MLClientConfig{
+			MaxConnection:       new(30),
+			ReadTimeout:         new(60),
+			MaxRetryTimes:       new(5),
+			RetryBackoffPolicy:  new("exponential_full_jitter"),
+			RetryBackoffMillis:  new(500),
+			RetryTimeoutSeconds: new(60),
+		},
+		Credential: opensearchapi.MLCredential{},
+		Actions: []opensearchapi.MLAction{
+			{
+				ActionType: new("predict"),
+				Method:     new(http.MethodPost),
+				URL: new(
+					"https://${parameters.location}-aiplatform.googleapis.com/v1/projects/${parameters.project_id}/locations/${parameters.location}/publishers/google/models/${parameters.model}:predict",
+				),
+				Headers: &opensearchapi.MLHeaders{
+					ContentType: new("application/json"),
+				},
+				RequestBody: new(`{\"instances\": ${parameters.instances}}`),
+				PreProcessFunction: new(
+					`String nl = Character.toString((char)10);\nString cr = Character.toString((char)13);\nString tab = Character.toString((char)9);\nStringBuilder sb = new StringBuilder(\"[\");\nfor (int i = 0; i < params.text_docs.size(); i++) {\n  if (i > 0) { sb.append(\",\"); }\n  String t = params.text_docs[i]\n    .replace(\"\\\\\", \"\\\\\\\\\")\n    .replace(\"\\\"\", \"\\\\\\\"\")\n    .replace(nl, \"\\\\n\")\n    .replace(cr, \"\\\\r\")\n    .replace(tab, \"\\\\t\");\n  sb.append(\"{\\\"content\\\":\\\"\").append(t)\n    .append(\"\\\",\\\"task_type\\\":\\\"RETRIEVAL_DOCUMENT\\\"}\");\n}\nsb.append(\"]\");\nreturn \"{\\\"parameters\\\":{\\\"instances\\\":\" + sb.toString() + \"}}\";\n`,
+				),
+				PostProcessFunction: new(
+					`StringBuilder out = new StringBuilder(\"[\");\nfor (int i = 0; i < params.predictions.size(); i++) {\n  def values = params.predictions.get(i)['embeddings']['values'];\n  if (i > 0) { out.append(\",\"); }\n  out.append(\"{\\\"name\\\":\\\"sentence_embedding\\\",\\\"data_type\\\":\\\"FLOAT32\\\",\\\"shape\\\":[\").append(values.size()).append(\"],\\\"data\\\":\").append(values).append(\"}\");\n}\nout.append(\"]\");\nreturn out.toString();`,
+				),
+			},
+		},
+	}
+}
+
+func NewVertexAIConnectorQuery(projectID, region string, version int) *ml.VertexAIConnector {
+	return &ml.VertexAIConnector{
+		ID:          MLConnectorQueryID,
+		Name:        "Vertex AI embeddings (queries)",
+		Description: "text-embedding-004 via google_cloud protocol, ADC auth, task_type RETRIEVAL_QUERY",
+		Version:     version,
+		Protocol:    new("google_cloud"),
+		Parameters: ml.VertexAIConnectorParameters{
+			ProjectID: projectID,
+			Location:  region,
+			Model:     "text-embedding-004",
+			AuthMode:  "adc",
+			Scopes:    "https://www.googleapis.com/auth/cloud-platform",
+		},
+		ClientConfig: &opensearchapi.MLClientConfig{
+			MaxConnection:       new(30),
+			ReadTimeout:         new(60),
+			MaxRetryTimes:       new(5),
+			RetryBackoffPolicy:  new("exponential_full_jitter"),
+			RetryBackoffMillis:  new(500),
+			RetryTimeoutSeconds: new(60),
+		},
+		Credential: opensearchapi.MLCredential{},
+		Actions: []opensearchapi.MLAction{
+			{
+				ActionType: new("predict"),
+				Method:     new(http.MethodPost),
+				URL: new(
+					"https://${parameters.location}-aiplatform.googleapis.com/v1/projects/${parameters.project_id}/locations/${parameters.location}/publishers/google/models/${parameters.model}:predict",
+				),
+				Headers: &opensearchapi.MLHeaders{
+					ContentType: new("application/json"),
+				},
+				RequestBody: new(`{\"instances\": ${parameters.instances}}`),
+				PreProcessFunction: new(
+					`String nl = Character.toString((char)10);\nString cr = Character.toString((char)13);\nString tab = Character.toString((char)9);\nStringBuilder sb = new StringBuilder(\"[\");\nfor (int i = 0; i < params.text_docs.size(); i++) {\n  if (i > 0) { sb.append(\",\"); }\n  String t = params.text_docs[i]\n    .replace(\"\\\\\", \"\\\\\\\\\")\n    .replace(\"\\\"\", \"\\\\\\\"\")\n    .replace(nl, \"\\\\n\")\n    .replace(cr, \"\\\\r\")\n    .replace(tab, \"\\\\t\");\n  sb.append(\"{\\\"content\\\":\\\"\").append(t)\n    .append(\"\\\",\\\"task_type\\\":\\\"RETRIEVAL_QUERY\\\"}\");\n}\nsb.append(\"]\");\nreturn \"{\\\"parameters\\\":{\\\"instances\\\":\" + sb.toString() + \"}}\";\n`,
+				),
+				PostProcessFunction: new(
+					`StringBuilder out = new StringBuilder(\"[\");\nfor (int i = 0; i < params.predictions.size(); i++) {\n  def values = params.predictions.get(i)['embeddings']['values'];\n  if (i > 0) { out.append(\",\"); }\n  out.append(\"{\\\"name\\\":\\\"sentence_embedding\\\",\\\"data_type\\\":\\\"FLOAT32\\\",\\\"shape\\\":[\").append(values.size()).append(\"],\\\"data\\\":\").append(values).append(\"}\");\n}\nout.append(\"]\");\nreturn out.toString();`,
+				),
+			},
+		},
+	}
 }

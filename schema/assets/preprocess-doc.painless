@@ -1,0 +1,17 @@
+String nl = Character.toString((char)10);
+String cr = Character.toString((char)13);
+String tab = Character.toString((char)9);
+StringBuilder sb = new StringBuilder("[");
+for (int i = 0; i < params.text_docs.size(); i++) {
+  if (i > 0) { sb.append(","); }
+  String t = params.text_docs[i]
+    .replace("\\", "\\\\")
+    .replace("\"", "\\\"")
+    .replace(nl, "\\n")
+    .replace(cr, "\\r")
+    .replace(tab, "\\t");
+  sb.append("{\"content\":\"").append(t)
+    .append("\",\"task_type\":\"RETRIEVAL_DOCUMENT\"}");
+}
+sb.append("]");
+return "{\"parameters\":{\"instances\":" + sb.toString() + "}}";

@@ -17,7 +17,6 @@ import (
 	"github.com/immanent-tech/foragd/providers/opensearch/indices"
 	"github.com/immanent-tech/foragd/providers/opensearch/indices/ism"
 	"github.com/immanent-tech/foragd/providers/opensearch/ingest"
-	"github.com/immanent-tech/foragd/providers/opensearch/ml"
 )
 
 const (
@@ -67,10 +66,6 @@ type IndexConfig struct {
 // NewIndexConfig generates an [IndexConfig] for the given [opensearch.Index]. This includes the appropriate
 // canonical index name, index/component templates and read/write aliases for the index.
 func NewIndexConfig(osc *opensearch.Client, index opensearch.Index) (IndexConfig, error) {
-	mlc, err := ml.NewClient(osc)
-	if err != nil {
-		return IndexConfig{}, fmt.Errorf("create ml client: %w", err)
-	}
 	var (
 		indexName         string
 		indexTemplate     opensearchapi.IndicesPutIndexTemplateReq
@@ -88,7 +83,7 @@ func NewIndexConfig(osc *opensearch.Client, index opensearch.Index) (IndexConfig
 	case ItemsIndex:
 		indexName = osc.IndexCanonicalName(index)
 		indexTemplate = ItemsIndexTemplate
-		componentTemplate = ItemsComponentTemplate(mlc.GetModelID(), osc.IndexReadAlias(ItemsIndex))
+		componentTemplate = ItemsComponentTemplate(osc.IndexReadAlias(ItemsIndex))
 		readAlias = osc.IndexReadAlias(index)
 		writeAlias = osc.IndexWriteAlias(index)
 	case UsersIndex:
@@ -182,22 +177,18 @@ func (c *IndexConfig) UpdateTemplates(ctx context.Context, osc *opensearch.Clien
 	// Perform any index specific actions.
 	switch c.index {
 	case ItemsIndex:
-		mlc, err := ml.NewClient(osc)
-		if err != nil {
-			return fmt.Errorf("new ml client: %w", err)
-		}
 		// Items ingest pipeline.
 		if err := ingest.NewIngestPipeline(
 			ctx,
 			&osc.Ingest,
-			ItemsIngestPipeline(mlc.GetModelID()),
+			ItemsIngestPipeline(MLModelDocID),
 		); err != nil {
 			return fmt.Errorf("configure items ingest pipeline: %w", err)
 		}
 		slogctx.Info(
 			ctx,
 			"Configured items ingest pipeline",
-			slog.String("name", ItemsIngestPipeline(mlc.GetModelID()).ID),
+			slog.String("name", ItemsIngestPipeline(MLModelDocID).ID),
 		)
 		// Items ISM index template.
 		if err := indices.CreateIndexTemplate(ctx, osc.Index, ItemsISMIndexTemplate(c.WriteAlias)); err != nil {
