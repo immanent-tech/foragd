@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.2.0](https://github.com/immanent-tech/foragd/compare/v1.1.3...v1.2.0) (2026-12-06)
+
+
+### Features
+
+* **schema:** ✨ schema updates ([7bef209](https://github.com/immanent-tech/foragd/commit/7bef209fb9bf9df05a5a149c9f92def2badb9321))
+
+
+### Bug Fixes
+
+* **providers/opensearch:** 🔧 fix error generation logic ([c5e3e72](https://github.com/immanent-tech/foragd/commit/c5e3e72127854618d03bc995f59b274ccb2b07fb))
+* **service/feeds:** 🔧 handle when there are no feed exclusions for get all feeds except ([ff009fc](https://github.com/immanent-tech/foragd/commit/ff009fcb3d35952bb6f3150abe5e305d424006bd))
+
 ## [1.1.3](https://github.com/immanent-tech/foragd/compare/v1.1.2...v1.1.3) (2026-12-05)
 
 
