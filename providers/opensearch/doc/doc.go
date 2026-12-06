@@ -13,7 +13,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"os"
 	"slices"
 	"sync"
 
@@ -101,8 +100,8 @@ func GetDocs[T ~string, O opensearch.Doc[T]](
 		Header: opensearch.NewRequestHeaders(ctx),
 	}
 
-	data, _ := json.Marshal(req.Body)
-	fmt.Fprintf(os.Stdout, "%s\n", string(data))
+	// data, _ := json.Marshal(req.Body)
+	// fmt.Fprintf(os.Stdout, "%s\n", string(data))
 
 	resp, err := client.MGet(ctx, req)
 	if err != nil {
