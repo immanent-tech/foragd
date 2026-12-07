@@ -783,13 +783,12 @@ func (s *FeedService) SuggestFeeds(
 				search.TermsQuery("categories.raw", request.Categories),
 			),
 			search.WithBoolShould(
+				// Title or description contains text, with appropriate boosts.
 				search.TermQuery("title.exact", request.Text, search.WithQueryBoost(10.0)),
-				// Title or description contains text, with boost for title.
-				search.MultiMatchQuery(
-					request.Text,
-					[]string{"title^5", "customisation.title^4", "description", "customisation.description"},
-					search.WithMultiMatchFuzziness("AUTO"),
-				),
+				search.MatchQuery("title", request.Text, search.WithQueryBoost(5.0)),
+				search.MatchQuery("customisation.title", request.Text, search.WithQueryBoost(8.0)),
+				search.MatchQuery("description", request.Text),
+				search.MatchQuery("customisation.description", request.Text, search.WithQueryBoost(4.0)),
 				// Match an existing subscription category.
 				search.MatchQuery("categories", request.Text),
 				search.TermQuery("categories.raw", "Uncategorized"),
