@@ -227,27 +227,20 @@ func (s *ItemService) CountSearchResults(ctx context.Context, request *models.Se
 	filter := buildSearchResultsQuery(ctx, user, request, nil)
 
 	// Perform search.
-	resp, err := search.Search(ctx, s.osc, s.osc.IndexReadAlias(schema.ItemsIndex),
-		search.WithQuery(
+	count, err := search.Count(ctx, s.osc, s.osc.IndexReadAlias(schema.ItemsIndex),
+		search.WithCountQuery(
 			search.HybridQuery(
 				filter,
 				standardSearchResultsClause(request),
 				// semanticSearchResultsClause(request),
 			),
 		),
-		search.WithSize(0),
-		search.WithTrackTotalHits(true),
 	)
 	if err != nil {
 		return 0, fmt.Errorf("search items: %w", err)
 	}
 
-	hits, err := resp.Hits.Total.Int64()
-	if err != nil {
-		return 0, fmt.Errorf("get total hits: %w", err)
-	}
-
-	return hits, nil
+	return count, nil
 }
 
 // GetTopItemCategoriesForSearchResults returns a [models.Categories] slice containing the top categories from items
