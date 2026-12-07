@@ -6,10 +6,8 @@
 package middlewares
 
 import (
-	"fmt"
 	"log/slog"
 	"net/http"
-	"os"
 
 	"github.com/immanent-tech/go-base/pkg/htmx"
 	"github.com/immanent-tech/go-base/server/forms"
@@ -106,6 +104,5 @@ func handleSearchPost(req *http.Request, session SessionManager) *models.SearchR
 		)
 		search = handlers.SearchParamsFromSession(req.Context(), session)
 	}
-	fmt.Fprintf(os.Stdout, "%d\n", search.From)
 	return search
 }
