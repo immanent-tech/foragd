@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.4](https://github.com/immanent-tech/foragd/compare/v1.3.3...v1.3.4) (2026-12-07)
+
+
+### Bug Fixes
+
+* **middlewares:** 🔧 improved error reporting ([068e74e](https://github.com/immanent-tech/foragd/commit/068e74ee3220d4abaff2fdbc3d5a9ef6de04b91a))
+* **middlewares:** 🗑️ remove errant debug output ([72ceb39](https://github.com/immanent-tech/foragd/commit/72ceb3972a7b5f59871553111b5d92781e5e838a))
+
 ## [1.3.3](https://github.com/immanent-tech/foragd/compare/v1.3.2...v1.3.3) (2026-12-06)
 
 
