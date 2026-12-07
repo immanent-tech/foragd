@@ -156,6 +156,18 @@ func WithDynamicMapping(value bool) IndexSettingsOption {
 	}
 }
 
+// WithSourceExclude option sets the given field name to be excluded from being stored in the `_source` field.
+func WithSourceExclude(field string) IndexSettingsOption {
+	return func(s *IndexSettings) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if s.Mappings.Source == nil {
+			s.Mappings.Source = &opensearchapi.CommonMappingSourceField{}
+		}
+		s.Mappings.Source.Excludes = append(s.Mappings.Source.Excludes, field)
+	}
+}
+
 // WithMappingProperties option assigns the given mappings definition to the settings.
 func WithMappingProperties(props ...MappingOption) IndexSettingsOption {
 	return func(s *IndexSettings) {

@@ -169,6 +169,7 @@ var CommonComponentTemplate = indices.NewComponentTemplateRequest("common",
 		indices.WithNormalizer(lowercaseNormalizer),
 		indices.WithKNN(),
 		indices.WithDynamicMapping(false),
+		indices.WithSourceExclude("description_token_count"),
 	),
 )
 

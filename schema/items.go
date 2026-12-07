@@ -13,7 +13,6 @@ import (
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
 
 	"github.com/immanent-tech/foragd/providers/opensearch/indices"
-	"github.com/immanent-tech/foragd/providers/opensearch/ingest"
 	"github.com/immanent-tech/foragd/providers/opensearch/ml"
 )
 
@@ -65,6 +64,7 @@ var ItemsComponentTemplate = func(readAlias string) opensearchapi.ClusterPutComp
 			// indices.WithDefaultPipeline(ItemsIndex.String()+"-pipeline"),
 			indices.WithAlias(readAlias, nil),
 			indices.WithDynamicMapping(false),
+			indices.WithSourceExclude("content_token_count"),
 		),
 	)
 }
@@ -78,41 +78,29 @@ var ItemsIndexTemplate = indices.NewIndexTemplateRequest(ItemsIndex.String(),
 
 // ItemsIngestPipeline defines an ingest pipeline for processing [models.Item] before indexing.
 func ItemsIngestPipeline(modelID string) opensearchapi.IngestPutPipelineReq {
-	textChunkingProcessor := ingest.CustomIngestProcessorContainer{
-		TextChunking: &ingest.CustomTextChunkingProcessor{
-			FieldMap: map[string]string{
-				"content":     "content_chunks_embedding",
-				"description": "description_chunks_embedding",
-			},
-			Algorithm: ingest.CustomTextChunkingAlgorithm{
-				FixedTokenLength: ingest.CustomTextChunkingFixedTokenLength{
-					TokenLimit:  300,
-					OverlapRate: 0.1,
+	return opensearchapi.IngestPutPipelineReq{
+		ID: ItemsIndex.String() + "-pipeline",
+		Body: &opensearchapi.IngestPutPipelineBody{
+			Description: new("Ingest pipeline for feed items"),
+			Processors: []opensearchapi.IngestProcessorContainer{
+				{
+					Set: &opensearchapi.IngestSetProcessor{
+						Field:            "content_token_count",
+						CopyFrom:         new("content"),
+						IgnoreEmptyValue: new(true),
+						Value:            nil,
+					},
+				},
+				{
+					Set: &opensearchapi.IngestSetProcessor{
+						Field:            "description_token_count",
+						CopyFrom:         new("description"),
+						IgnoreEmptyValue: new(true),
+						Value:            nil,
+					},
 				},
 			},
 		},
-	}
-
-	textEmbeddingProcessor := ingest.CustomIngestProcessorContainer{
-		TextEmbedding: &ingest.CustomTextEmbeddingProcessor{
-			ModelID: modelID,
-			FieldMap: map[string]string{
-				"content_embedding":     "content_chunks_embedding",
-				"description_embedding": "description_chunks_embedding",
-			},
-			SkipExisting: true,
-		},
-	}
-
-	body := ingest.CustomIngestPutPipelineBody{
-		Description: new("Ingest pipeline for feed items"),
-		Processors:  []ingest.CustomIngestProcessorContainer{textChunkingProcessor, textEmbeddingProcessor},
-	}
-	data, _ := json.Marshal(body)
-
-	return opensearchapi.IngestPutPipelineReq{
-		ID:         ItemsIndex.String() + "-pipeline",
-		BodyReader: bytes.NewReader(data),
 	}
 }
 
