@@ -83,6 +83,7 @@ var SubscriptionsComponentTemplate = indices.NewComponentTemplateRequest(Subscri
 		indices.WithAnalyzer(englishExactAnalyzer),
 		indices.WithAnalyzer(htmlAnalyzer),
 		indices.WithTokenizer(emailTokenizer),
+		indices.WithDynamicMapping(false),
 	),
 )
 

@@ -54,6 +54,7 @@ var FeedsComponentTemplate = indices.NewComponentTemplateRequest(FeedsIndex.Stri
 		indices.WithTokenizer(domainTokenizer),
 		indices.WithAnalyzer(htmlAnalyzer),
 		indices.WithTokenizer(emailTokenizer),
+		indices.WithDynamicMapping(false),
 	),
 )
 

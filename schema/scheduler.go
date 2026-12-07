@@ -29,6 +29,7 @@ var SchedulerMappings = indices.NewMappings(
 var SchedulerComponentTemplate = indices.NewComponentTemplateRequest(SchedulerIndex.String(),
 	indices.WithIndexSettings(
 		indices.WithMappings(SchedulerMappings),
+		indices.WithDynamicMapping(false),
 	),
 )
 

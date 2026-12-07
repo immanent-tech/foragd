@@ -18,6 +18,7 @@ var FavoritesMappings = indices.NewMappings(
 var FavoritesComponentTemplate = indices.NewComponentTemplateRequest(FavoritesIndex.String(),
 	indices.WithIndexSettings(
 		indices.WithMappings(FavoritesMappings),
+		indices.WithDynamicMapping(false),
 	),
 )
 

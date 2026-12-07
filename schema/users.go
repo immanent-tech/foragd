@@ -59,6 +59,7 @@ var UsersComponentTemplate = indices.NewComponentTemplateRequest(UsersIndex.Stri
 	indices.WithIndexSettings(
 		indices.WithMappings(UsersMappings),
 		indices.WithReplicas("2"),
+		indices.WithDynamicMapping(false),
 	),
 )
 

@@ -147,6 +147,15 @@ func WithNormalizer(normalizer CustomNormalizer) IndexSettingsOption {
 	}
 }
 
+// WithDynamicMapping option specifies whether dynamic mapping is allowed.
+func WithDynamicMapping(value bool) IndexSettingsOption {
+	return func(s *IndexSettings) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.Mappings.Dynamic = new(opensearchapi.NewCommonMappingDynamicFromBool(value))
+	}
+}
+
 // WithMappingProperties option assigns the given mappings definition to the settings.
 func WithMappingProperties(props ...MappingOption) IndexSettingsOption {
 	return func(s *IndexSettings) {

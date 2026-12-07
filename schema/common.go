@@ -168,6 +168,7 @@ var CommonComponentTemplate = indices.NewComponentTemplateRequest("common",
 		indices.WithTokenizer(emailTokenizer),
 		indices.WithNormalizer(lowercaseNormalizer),
 		indices.WithKNN(),
+		indices.WithDynamicMapping(false),
 	),
 )
 

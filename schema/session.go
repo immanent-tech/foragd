@@ -24,6 +24,7 @@ var SessionsComponentTemplate = indices.NewComponentTemplateRequest(SessionsInde
 	indices.WithIndexSettings(
 		indices.WithMappings(SessionsMappings),
 		indices.WithReplicas("2"),
+		indices.WithDynamicMapping(false),
 	),
 )
 

@@ -64,6 +64,7 @@ var ItemsComponentTemplate = func(readAlias string) opensearchapi.ClusterPutComp
 			indices.WithKNN(),
 			// indices.WithDefaultPipeline(ItemsIndex.String()+"-pipeline"),
 			indices.WithAlias(readAlias, nil),
+			indices.WithDynamicMapping(false),
 		),
 	)
 }
