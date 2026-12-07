@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.3.5](https://github.com/immanent-tech/foragd/compare/v1.3.4...v1.3.5) (2026-12-07)
+
+
+### Bug Fixes
+
+* **cli:** 🔧 graceful shutdown of services ([8a56edf](https://github.com/immanent-tech/foragd/commit/8a56edfd18f2ba1a8f44cdd38e8e5d79e94e511e))
+* **service/feeds:** 🔧 fix feed suggestion search on discover page ([1e14424](https://github.com/immanent-tech/foragd/commit/1e14424bbc25703087eb02e155d06bacd1b39a51))
+* **service/items:** 🔧 fix item sorting ([ade2816](https://github.com/immanent-tech/foragd/commit/ade281654b498fab3b6c380de0bc01f0e425400e))
+* **service/items:** 🔧 use a count request when couting results for search subscription ([82ff29d](https://github.com/immanent-tech/foragd/commit/82ff29dad1e50c60e05278044c7ef120ccb4d5c1))
+
 ## [1.3.4](https://github.com/immanent-tech/foragd/compare/v1.3.3...v1.3.4) (2026-12-07)
 
 
