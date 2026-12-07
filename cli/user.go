@@ -51,6 +51,7 @@ func (c *DeleteUserCmd) Run() error {
 	if err != nil {
 		return fmt.Errorf("load services: %w", err)
 	}
+	defer services.close(ctx)
 
 	userMgr, err := auth0.LoadManager()
 	if err != nil {
@@ -87,6 +88,7 @@ func (c *BlockUserCmd) Run() error {
 	if err != nil {
 		return fmt.Errorf("load services: %w", err)
 	}
+	defer services.close(ctx)
 
 	user, err := services.users.GetUser(ctx, c.UserID)
 	if err != nil {
@@ -123,6 +125,7 @@ func (c *ListUserCmd) Run() error {
 	if err != nil {
 		return fmt.Errorf("load services: %w", err)
 	}
+	defer services.close(ctx)
 
 	var users []*models.User
 

@@ -7,6 +7,7 @@ package cli
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 
@@ -24,7 +25,9 @@ type services struct {
 	users         *service.UserService
 	subscriptions *service.SubscriptionService
 	imports       *service.ImportService
+	indexer       *bulk.Indexer
 	httpClient    *resty.Client
+	osc           *opensearch.Client
 }
 
 func loadServices(ctx context.Context) (*services, error) {
@@ -66,5 +69,35 @@ func loadServices(ctx context.Context) (*services, error) {
 		subscriptions: subscriptionsSvc,
 		imports:       importsSvc,
 		httpClient:    httpClient,
+		indexer:       indexer,
+		osc:           osc,
 	}, nil
+}
+
+func (s *services) close(ctx context.Context) error {
+	var errs []error
+
+	if err := s.imports.Close(); err != nil {
+		errs = append(errs, err)
+	}
+	if err := s.subscriptions.Close(); err != nil {
+		errs = append(errs, err)
+	}
+	if err := s.users.Close(); err != nil {
+		errs = append(errs, err)
+	}
+	if err := s.feeds.Close(); err != nil {
+		errs = append(errs, err)
+	}
+	if err := s.items.Close(); err != nil {
+		errs = append(errs, err)
+	}
+	if err := s.indexer.Close(ctx); err != nil {
+		errs = append(errs, err)
+	}
+	if err := s.osc.Close(); err != nil {
+		errs = append(errs, err)
+	}
+
+	return errors.Join(errs...)
 }

@@ -71,6 +71,7 @@ func (c *FetchFeedCmd) Run() error {
 	if err != nil {
 		return fmt.Errorf("load services: %w", err)
 	}
+	defer services.close(ctx)
 
 	var (
 		details *models.Feed
@@ -136,6 +137,7 @@ func (c *ResetFeedUpdatesCmd) Run() error {
 	if err != nil {
 		return fmt.Errorf("load services: %w", err)
 	}
+	defer services.close(ctx)
 
 	feed, err := services.feeds.GetFeed(ctx, c.FeedID)
 	if err != nil {
@@ -185,6 +187,7 @@ func (c *EditFeedCmd) Run() error {
 	if err != nil {
 		return fmt.Errorf("load services: %w", err)
 	}
+	defer services.close(ctx)
 
 	feed, err := services.feeds.GetFeed(ctx, c.FeedID)
 	if err != nil {
@@ -317,6 +320,7 @@ func (c *ClassifyFeedCmd) Run() error {
 	if err != nil {
 		return fmt.Errorf("load services: %w", err)
 	}
+	defer services.close(ctx)
 
 	switch {
 	case c.FeedID != "":
@@ -393,6 +397,7 @@ func (c *AddFeedCmd) Run() error {
 	if err != nil {
 		return fmt.Errorf("load services: %w", err)
 	}
+	defer services.close(ctx)
 
 	// Parse the given URL.
 	feedURL, err := models.NormalizeFeedURL(c.URL)
@@ -460,6 +465,10 @@ func (c *AddFeedCmd) Run() error {
 	// Add the new feed.
 	if err := services.feeds.AddFeed(ctx, feed); err != nil {
 		return fmt.Errorf("add feed: %w", err)
+	}
+
+	if err := bulk.Flush(ctx); err != nil {
+		slogctx.Warn(ctx, "Flush bulk failed", slog.Any("error", err))
 	}
 
 	slogctx.Info(ctx, "Feed added.",

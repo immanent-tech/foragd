@@ -78,6 +78,7 @@ func (c *InitSchedulerCmd) Run() error {
 	if err != nil {
 		return fmt.Errorf("load services: %w", err)
 	}
+	defer services.close(ctx)
 
 	// Set up and create scheduler instance.
 	manager, err := scheduler.New()
