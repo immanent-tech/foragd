@@ -208,7 +208,7 @@ func shutdown(svr *http.Server, services *services, logger *slog.Logger) error {
 	}
 
 	// 6. Close error client.
-	gerror.CloseClient()
+	gerror.Close()
 
 	slogctx.FromCtx(shutdownCtx).Info("Server stopped",
 		slog.Time("stop_time", time.Now().UTC()),

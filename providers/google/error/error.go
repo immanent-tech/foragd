@@ -7,8 +7,8 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"sync"
-	"time"
 
 	"cloud.google.com/go/errorreporting"
 
@@ -17,64 +17,88 @@ import (
 	gcp "github.com/immanent-tech/foragd/providers/google"
 )
 
-var errorClient *errorreporting.Client
+var (
+	clientMu    sync.Mutex
+	errorClient *errorreporting.Client
+)
 
-//nolint:sloglint // no context passed.
-var initClient = sync.OnceValue(func() error {
+// Init creates the error reporting client. Call it once at startup; it is safe to call again after a failure.
+func Init(ctx context.Context) error {
+	_, err := getClient(ctx)
+	return err
+}
+
+func getClient(ctx context.Context) (*errorreporting.Client, error) {
+	clientMu.Lock()
+	defer clientMu.Unlock()
+
+	if errorClient != nil {
+		return errorClient, nil
+	}
+
 	cfg, err := gcp.LoadConfig()
 	if err != nil {
-		return fmt.Errorf("load config: %w", err)
+		return nil, fmt.Errorf("load config: %w", err)
 	}
-
 	appCfg, err := config.LoadAppConfig()
 	if err != nil {
-		return fmt.Errorf("load app config: %w", err)
+		return nil, fmt.Errorf("load app config: %w", err)
 	}
 
-	errorClient, err = errorreporting.NewClient(context.Background(), cfg.ProjectID, errorreporting.Config{
+	c, err := errorreporting.NewClient(ctx, cfg.ProjectID, errorreporting.Config{
 		ServiceName:    cfg.Service,
 		ServiceVersion: appCfg.Version,
 		OnError: func(err error) {
-			slog.Error("Could not report error to cloud console", slog.Any("error", err))
+			slog.ErrorContext(ctx, "Could not report error to cloud console", slog.Any("error", err))
 		},
 	})
 	if err != nil {
-		return fmt.Errorf("load error reporting client: %w", err)
+		return nil, fmt.Errorf("create error reporting client: %w", err)
 	}
 
-	slog.Info("GCP error client created.")
-	return nil
-})
+	errorClient = c
+	slog.InfoContext(ctx, "GCP error client created.")
+	return c, nil
+}
 
-// ReportError reports an error to the Cloud Console. The error client auto populates the error context of the error. For
-// more details about the context see: https://cloud.google.com/error-reporting/reference/rest/v1beta1/ErrorContext.
+// Close flushes buffered reports and releases the client. Call it during graceful shutdown.
+func Close() error {
+	clientMu.Lock()
+	defer clientMu.Unlock()
+	if errorClient == nil {
+		return nil
+	}
+	err := errorClient.Close() // Close flushes first
+	errorClient = nil
+	return err
+}
+
+// ReportError reports an error to the Cloud Console. The error client auto populates the error context of the error.
+// For more details about the context see: https://cloud.google.com/error-reporting/reference/rest/v1beta1/ErrorContext.
 func ReportError(rawErr error) {
-	if err := initClient(); err != nil {
+	c, err := getClient(context.Background())
+	if err != nil {
 		slog.Warn("Unable to report error to google cloud console.",
 			slog.Any("error", err))
 		return
 	}
-	errorClient.Report(errorreporting.Entry{
+	c.Report(errorreporting.Entry{
 		Error: rawErr,
 	})
 }
 
-func CloseClient() {
-	if errorClient == nil {
-		// Not initialised/used.
+// ReportPanic reports a recovered panic to the Cloud Error Reporting console, attaching the request context and the
+// stack of the panicking goroutine.
+func ReportPanic(err error, req *http.Request, stack []byte) {
+	c, err := getClient(context.Background())
+	if err != nil {
+		slog.Warn("Unable to report error to google cloud console.",
+			slog.Any("error", err))
 		return
 	}
-	done := make(chan error, 1)
-	go func() { done <- errorClient.Close() }()
-
-	select {
-	case err := <-done:
-		if err != nil {
-			slog.Error("Error client graceful shutdown failed.", slog.Any("error", err))
-			return
-		}
-		slog.Info("GCP error client shutdown.")
-	case <-time.After(15 * time.Second):
-		slog.Error("Error client shutdown timed out.")
-	}
+	c.Report(errorreporting.Entry{
+		Error: err,
+		Req:   req,
+		Stack: stack,
+	})
 }

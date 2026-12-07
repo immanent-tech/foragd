@@ -140,7 +140,7 @@ func (m *Manager) Shutdown(services *jobs.Services) {
 	})
 
 	shutdownTasks.Go(func() error {
-		gerror.CloseClient()
+		gerror.Close()
 		return nil
 	})
 

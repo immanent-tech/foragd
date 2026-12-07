@@ -4,9 +4,11 @@
 package middlewares
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"runtime/debug"
+	"strings"
 
 	"github.com/go-chi/chi/v5/middleware"
 
@@ -16,38 +18,53 @@ import (
 // Recoverer is a modified version of the standard chi Recoverer middleware that additional logs to the GCP error
 // console.
 func Recoverer(next http.Handler) http.Handler {
-	fn := func(res http.ResponseWriter, req *http.Request) {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ww := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
+
 		defer func() {
-			if rvr := recover(); rvr != nil {
-				if rvr == http.ErrAbortHandler {
-					// we don't recover http.ErrAbortHandler so the response
-					// to the client is aborted, this should not be logged
-					panic(rvr)
-				}
+			rvr := recover()
+			if rvr == nil {
+				return
+			}
 
-				// Log to GCP error console.
-				switch v := rvr.(type) {
-				case error:
-					gerror.ReportError(v)
-				default:
-					gerror.ReportError(fmt.Errorf("panic: %v", v))
-				}
+			if err, ok := rvr.(error); ok && errors.Is(err, http.ErrAbortHandler) {
+				panic(rvr) // let net/http abort the connection
+			}
 
-				logEntry := middleware.GetLogEntry(req)
-				if logEntry != nil {
-					logEntry.Panic(rvr, debug.Stack())
-				} else {
-					middleware.PrintPrettyStack(rvr)
-				}
+			stack := debug.Stack()
 
-				if req.Header.Get("Connection") != "Upgrade" {
-					res.WriteHeader(http.StatusInternalServerError)
-				}
+			err, ok := rvr.(error)
+			if !ok {
+				err = fmt.Errorf("panic: %v", rvr)
+			}
+
+			safely(func() { gerror.ReportPanic(err, r, stack) }) // ideally: ReportError(err, r, stack)
+
+			if logEntry := middleware.GetLogEntry(r); logEntry != nil {
+				logEntry.Panic(rvr, stack)
+			} else {
+				middleware.PrintPrettyStack(rvr)
+			}
+
+			if !isUpgrade(r) && ww.Status() == 0 {
+				ww.WriteHeader(http.StatusInternalServerError)
 			}
 		}()
 
-		next.ServeHTTP(res, req)
-	}
+		next.ServeHTTP(ww, r)
+	})
+}
 
-	return http.HandlerFunc(fn)
+func safely(f func()) {
+	defer func() { _ = recover() }()
+	f()
+}
+
+func isUpgrade(r *http.Request) bool {
+	for v := range strings.SplitSeq(r.Header.Get("Connection"), ",") {
+		if strings.EqualFold(strings.TrimSpace(v), "upgrade") {
+			return true
+		}
+	}
+	return false
 }
