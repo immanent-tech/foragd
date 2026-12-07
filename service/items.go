@@ -208,9 +208,9 @@ type ItemChanges struct {
 	Unchanged models.Items
 }
 
-// SortItemsByState takes a [models.Items] slice and checks for significant changes for the existing items in the
+// sortItemsByState takes a [models.Items] slice and checks for significant changes for the existing items in the
 // slice. It returns an [ItemChanges] which contains slices of the new, updated, and unchanged items.
-func (s *ItemService) SortItemsByState(ctx context.Context, items models.Items) ItemChanges {
+func (s *ItemService) sortItemsByState(ctx context.Context, items models.Items) ItemChanges {
 	oldItems, err := s.GetItems(ctx, items.GetIDs()...)
 	if err != nil {
 		// If we can't fetch existing items, assume all items are new so enrichment takes place.
@@ -760,21 +760,18 @@ func ItemSortCombinations(sort *models.Sort) *search.Sorting {
 	switch *sort {
 	case models.SortNewestFirst:
 		return search.NewSortOptions(
-			search.WithSortField("published", search.WithFieldSortOrder(search.SortOrderDesc)),
-			search.WithSortField("updated", search.WithFieldSortOrder(search.SortOrderDesc)),
+			search.WithSortField("@timestamp", search.WithFieldSortOrder(search.SortOrderDesc)),
 			search.WithSortField("item_id", search.WithFieldSortOrder(search.SortOrderDesc)),
 		)
 	case models.SortOldestFirst:
 		return search.NewSortOptions(
-			search.WithSortField("published", search.WithFieldSortOrder(search.SortOrderAsc)),
-			search.WithSortField("updated", search.WithFieldSortOrder(search.SortOrderAsc)),
+			search.WithSortField("@timestamp", search.WithFieldSortOrder(search.SortOrderAsc)),
 			search.WithSortField("item_id", search.WithFieldSortOrder(search.SortOrderAsc)),
 		)
 	case models.SortMostRelevant:
 		return search.NewSortOptions(
 			search.WithSortField("_score", search.WithFieldSortOrder(search.SortOrderDesc)),
-			search.WithSortField("published", search.WithFieldSortOrder(search.SortOrderDesc)),
-			search.WithSortField("updated", search.WithFieldSortOrder(search.SortOrderDesc)),
+			search.WithSortField("@timestamp", search.WithFieldSortOrder(search.SortOrderDesc)),
 			search.WithSortField("item_id", search.WithFieldSortOrder(search.SortOrderDesc)),
 		)
 	default:
@@ -879,7 +876,7 @@ func fetchItemContentThroughZyte(ctx context.Context, sourceURL *url.URL) ([]byt
 	}
 }
 
-func NewItemsFromZyteArticles(
+func newItemsFromZyteArticles(
 	ctx context.Context,
 	feed *models.Feed,
 	articles *zyte.ArticleList,

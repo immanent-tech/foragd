@@ -365,7 +365,7 @@ func (s *FeedService) UpdateFeedItems(
 	// Add any new items since the last feed update.
 	if newItems := newData.GetItems().FilterSince(oldData.LastFetched); len(newItems) > 0 {
 		// Filter to only items that are new or had significant changes.
-		itemStates := s.itemSvc.SortItemsByState(ctx, newItems)
+		itemStates := s.itemSvc.sortItemsByState(ctx, newItems)
 		updates := slices.Concat(itemStates.New, itemStates.Updated)
 		if len(updates) > 0 {
 			// Enrich new items.
@@ -1550,7 +1550,7 @@ func (s *FeedService) FetchFeedUpdatesAsArticles(
 		}
 
 		// Extract and enrich articles from Zyte response.
-		items, err := NewItemsFromZyteArticles(ctx, feed, resp.ArticleList)
+		items, err := newItemsFromZyteArticles(ctx, feed, resp.ArticleList)
 		if err != nil {
 			if s.osc != nil {
 				logGeneralError(ctx, s.indexer, err, feedURL, details.GetID())
