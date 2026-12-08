@@ -1,5 +1,7 @@
-// Copyright 2025 Joshua Rich <joshua.rich@gmail.com>.
-// SPDX-License-Identifier: 	AGPL-3.0-or-later
+/*
+ * Copyright (c) 2026 Immanent Tech
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
 
 package templates
 
@@ -11,6 +13,7 @@ import (
 	"slices"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/a-h/templ"
 
@@ -126,3 +129,12 @@ func authorNames(authors []models.Author) string {
 }
 
 func articleURL(id string) string { return routeArticles.Join(id).String() }
+
+// extractFirstLetter extracts the first letter from a string, respecting basic unicode points.
+func extractFirstLetter(s string) string {
+	r, size := utf8.DecodeRuneInString(s)
+	if size == 0 {
+		return "?"
+	}
+	return string(r)
+}

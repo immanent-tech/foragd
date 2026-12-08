@@ -1,5 +1,8 @@
-// Copyright 2026 Joshua Rich <joshua.rich@gmail.com>.
-// SPDX-License-Identifier: 	AGPL-3.0-or-later
+/*
+ * Copyright (c) 2026 Immanent Tech
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
 
 package templates
 
@@ -15,6 +18,8 @@ import (
 	"strings"
 	"time"
 )
+
+const viewerBookmarklet = `javascript:(function(){var currentUrl=window.location.href; var targetUrl='https://foragd.app/viewer/url/'+currentUrl; window.open(targetUrl,'_blank','noreferrer');})();`
 
 var ViewerFAQ = []partials.FAQEntry{
 	{
@@ -114,22 +119,34 @@ templ Viewer(feed *models.Feed, errMsg *models.UserMessage) {
 					<form
 						id="viewer-form"
 						hx-post="/viewer"
-						hx-push-url="true"
 						hx-target="#viewer-results"
 						hx-swap="innerMorph"
-						hx-disable="find button[type='submit']"
 						hx-nonce={ templ.GetNonce(ctx) }
-						_="on htmx:before:request set the innerHTML of #viewer-results to ''"
+						_="
+                        on htmx:before:request set the innerHTML of #viewer-results to '' then set @aria-busy to 'true'
+                        on htmx:afterRequest remove @aria-busy
+                        "
 						class="group"
 					>
 						<div class="mt-12">
 							<label for="url" class="block text-sm/6 font-medium text-neutral">Website URL</label>
 							<div class="join mt-2 flex w-full">
-								<input id="url" type="url" name="url" placeholder="https://some.site..." class="input join-item w-full bg-base-300 brightness-95 input-primary"/>
+								<input
+									id="url"
+									type="url"
+									name="url"
+									placeholder="https://some.site…"
+									class="input join-item w-full bg-base-300/90 input-primary"
+									required
+									spellcheck="false"
+									if feed != nil && len(feed.GetSourceURLs()) > 0 {
+										value={ feed.GetSourceURLs()[0] }
+									}
+								/>
 								<button id="search-button" type="submit" class="btn join-item flex shrink-0 items-center gap-x-1.5 px-3 py-2 btn-primary">
 									<span class="hidden items-center group-[.htmx-request]:inline-flex">
-										<span class="loading mr-3 loading-spinner"></span>
-										Searching
+										<span class="loading loading-spinner"></span>
+										Searching…
 									</span>
 									<span class="inline-flex group-[.htmx-request]:hidden">
 										@tabler.Search(templ.Attributes{"aria-hidden": "true"})
@@ -138,7 +155,8 @@ templ Viewer(feed *models.Feed, errMsg *models.UserMessage) {
 								</button>
 							</div>
 						</div>
-						<div class="hidden w-full group-[.htmx-request]:inline-flex sm:max-w-5xl">
+						// Loading skeleton.
+						<div class="hidden w-full group-[.htmx-request]:inline-flex sm:max-w-5xl" role="status">
 							<div class="my-4 w-full">
 								<div class="flex flex-1 p-6">
 									<div class="sm:flex sm:items-center sm:justify-between">
@@ -156,30 +174,20 @@ templ Viewer(feed *models.Feed, errMsg *models.UserMessage) {
 									</div>
 								</div>
 								<div class="grid grid-cols-1 justify-center gap-4 sm:grid-cols-3">
-									<div class="flex w-full flex-col gap-4">
-										<div class="h-32 w-full skeleton"></div>
-										<div class="h-4 w-28 skeleton"></div>
-										<div class="h-4 w-full skeleton"></div>
-										<div class="h-4 w-full skeleton"></div>
-									</div>
-									<div class="flex w-full flex-col gap-4">
-										<div class="h-32 w-full skeleton"></div>
-										<div class="h-4 w-28 skeleton"></div>
-										<div class="h-4 w-full skeleton"></div>
-										<div class="h-4 w-full skeleton"></div>
-									</div>
-									<div class="flex w-full flex-col gap-4">
-										<div class="h-32 w-full skeleton"></div>
-										<div class="h-4 w-28 skeleton"></div>
-										<div class="h-4 w-full skeleton"></div>
-										<div class="h-4 w-full skeleton"></div>
-									</div>
+									for range 3 {
+										<div class="flex w-full flex-col gap-4">
+											<div class="h-32 w-full skeleton"></div>
+											<div class="h-4 w-28 skeleton"></div>
+											<div class="h-4 w-full skeleton"></div>
+											<div class="h-4 w-full skeleton"></div>
+										</div>
+									}
 								</div>
 							</div>
 						</div>
 					</form>
 				</section>
-				<section aria-live="polite" id="viewer-results" class="mx-auto mt-8 mb-24 overflow-y-auto sm:max-w-5xl">
+				<section id="viewer-results" class="mx-auto mt-8 mb-24 sm:max-w-5xl">
 					switch  {
 						case errMsg != nil:
 							@ViewerError(errMsg)
@@ -191,8 +199,8 @@ templ Viewer(feed *models.Feed, errMsg *models.UserMessage) {
 					<button type="button" command="--toggle" commandfor="advanced-usage-info" class="flex w-full items-start justify-between text-left">
 						<h2 class="font-display text-xl/7 font-semibold tracking-tight text-pretty sm:text-2xl">Advanced Usage</h2>
 						<span class="ml-6 flex h-7 items-center">
-							@tabler.Plus(templ.Attributes{"class": "size-6 in-aria-expanded:hidden", "aria-label": "Expand content"})
-							@tabler.Minus(templ.Attributes{"class": "size-6 not-in-aria-expanded:hidden", "aria-label": "Collapse content"})
+							@tabler.Plus(templ.Attributes{"class": "size-6 in-aria-expanded:hidden", "aria-hidden": "true"})
+							@tabler.Minus(templ.Attributes{"class": "size-6 not-in-aria-expanded:hidden", "aria-hidden": "true"})
 						</span>
 					</button>
 					<el-disclosure id="advanced-usage-info" class="contents" hidden>
@@ -209,15 +217,13 @@ templ Viewer(feed *models.Feed, errMsg *models.UserMessage) {
 								class="link font-mono text-sm"
 							>https://foragd.app/viewer/url/https://foragd.app</a>
 							<p class="mt-4">
-								You can also use this
-								<a
-									class="link"
-									href="javascript:(function(){var currentUrl=window.location.href; var targetUrl='https://foragd.app/viewer/url/'+currentUrl; window.open(targetUrl,'_blank','noreferrer');})();"
-									aria-label="Bookmarklet link"
-								>
-									Bookmarklet
-								</a> (drag to your bookmarks then use on any site).
+								You can also use this the following bookmarklet. Click the button below to copy the bookmarklet code. In your browser, create a new bookmark and paste the code as the URL.
 							</p>
+							<el-copyable id="viewer-bookmarklet" class="hidden">{ viewerBookmarklet }</el-copyable>
+							<button command="--copy" commandfor="viewer-bookmarklet" class="btn btn-neutral">
+								<span class="in-data-copied:hidden">Copy bookmarklet code</span>
+								<span class="not-in-data-copied:hidden">Copied!</span>
+							</button>
 						</div>
 					</el-disclosure>
 				</section>
@@ -236,7 +242,7 @@ templ Viewer(feed *models.Feed, errMsg *models.UserMessage) {
 templ ViewerResults(feed *models.Feed) {
 	<div aria-live="polite">
 		@partials.BackToTopButton()
-		<h2 id="profile-overview-title" class="sr-only">Feed Overview</h2>
+		<h2 class="sr-only">Feed Overview</h2>
 		<div class="p-6">
 			<div class="sm:flex sm:items-center sm:justify-between">
 				<div class="sm:flex sm:space-x-5">
@@ -264,42 +270,45 @@ templ ViewerResults(feed *models.Feed) {
 								// Otherwise, take the first letter of the title and create a placeholder avatar.
 								<div class="avatar avatar-placeholder">
 									<div class="mask w-12 bg-neutral mask-squircle text-base-content">
-										<span class="text-3xl capitalize">{ feed.GetTitle()[0:1] }</span>
+										<span class="text-3xl capitalize">{ extractFirstLetter(feed.GetTitle()) }</span>
 									</div>
 								</div>
 							}
 						</div>
 						<div>
-							<h2 class="mt-4 mb-2 scroll-mt-16 text-xl/7 font-semibold tracking-tight sm:mt-8 sm:mb-4 sm:text-2xl">
+							<h3 class="mt-4 mb-2 scroll-mt-16 text-xl/7 font-semibold tracking-tight sm:mt-8 sm:mb-4 sm:text-2xl">
 								{ feed.GetTitle() }
-							</h2>
+							</h3>
 							if feed.GetDescription() != "" {
 								<p>{ feed.GetDescription() }</p>
 							}
 						</div>
 					</div>
 				</div>
-				<div class="mt-5 flex flex-col items-center justify-center gap-2 sm:mt-0">
+				<div class="mt-5 flex flex-col items-center justify-end gap-2 sm:mt-0">
 					// Go to feed website button.
-					<a
-						href={ feed.GetLink() }
-						target="_blank"
-						rel="noopener"
-						role="button"
-						class="btn flex items-center btn-primary"
-					>
-						View Website
-						@tabler.ExternalLink()
-					</a>
+					if feed.GetLink() != "" {
+						<a
+							href={ feed.GetLink() }
+							target="_blank"
+							rel="noopener"
+							class="btn btn-sm flex items-center btn-primary"
+						>
+							View Website
+							@tabler.ExternalLink(templ.Attributes{"aria-hidden": "true"})
+						</a>
+					}
 					// Copy feed URL button.
-					<div>
-						<el-copyable id="feed-url" class="hidden">{ feed.GetSourceURLs()[0] }</el-copyable>
-						<button command="--copy" commandfor="feed-url" class="btn btn-secondary">
-							<span class="in-data-copied:hidden">Copy Feed URL</span>
-							<span class="not-in-data-copied:hidden">Copied!</span>
-							@tabler.Copy()
-						</button>
-					</div>
+					if len(feed.GetSourceURLs()) > 0 {
+						<div>
+							<el-copyable id="feed-url" class="hidden">{ feed.GetSourceURLs()[0] }</el-copyable>
+							<button command="--copy" commandfor="feed-url" class="btn btn-sm btn-secondary">
+								<span class="in-data-copied:hidden">Copy Feed URL</span>
+								<span class="not-in-data-copied:hidden">Copied!</span>
+								@tabler.Copy(templ.Attributes{"aria-hidden": "true"})
+							</button>
+						</div>
+					}
 				</div>
 			</div>
 		</div>
@@ -332,16 +341,15 @@ templ ViewerResults(feed *models.Feed) {
 		</div>
 	</div>
 	if len(feed.GetItems()) > 0 {
-		@partials.Grid(element.WithClasses("items-stretch")) {
+		<div class="grid grid-cols-1 justify-center gap-4 sm:grid-cols-3">
 			for item := range slices.Values(feed.GetItems().SortByTimestamp()) {
 				@viewerItemCard(item)
 			}
-		}
+		</div>
 	} else {
 		<div class="text-center">
-			@tableroutline.QuestionMark(templ.Attributes{"class": "mx-auto size-12 stroke-accent"})
-			<h3 class="mt-2 text-base font-semibold">No items.</h3>
-			<p class="mt-1 text-sm">Feed appears empty?</p>
+			@tableroutline.QuestionMark(templ.Attributes{"class": "mx-auto size-12 stroke-accent", "aria-hidden": "true"})
+			<h3 class="mt-2 text-base font-semibold">This feed appears to have no published items.</h3>
 		</div>
 	}
 	if feed.GetRights() != "" {
@@ -368,8 +376,8 @@ templ viewerItemCard(item *models.Item) {
 		{{ img = item.GetImage() }}
 		if img == nil {
 			{{
-				url, alt, err := htmlx.ExtractImage(item.GetContent(), item.GetLink())
-				if err != nil {
+				url, alt, _ := htmlx.ExtractImage(item.GetContent(), item.GetLink())
+				if url != "" {
 					img = models.NewRemoteImage(url, alt)
 				}
 			}}
@@ -380,15 +388,14 @@ templ viewerItemCard(item *models.Item) {
 					src={ img.GetURL() }
 					alt={ img.GetTitle() }
 					srcset={ imgproxy.GenerateImageProxyURL(ctx, img.GetURL(), "rs:auto:280:280/sh:0.5/el:1/q:80/sm:1/kcr:1/scp:1") + " 280w, " + imgproxy.GenerateImageProxyURL(ctx, img.GetURL(), "rs:auto:600:400/sh:0.5/el:1/q:80/sm:1/kcr:1/scp:1") + " 600w" }
-					sizes="(max-width: 480px) 100vw, 600px"
+					sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
 					decoding="async"
 					loading="lazy"
-					class="card-img"
 				/>
 			</figure>
 		}
 		<div class="card-body">
-			<div class="card-title line-clamp-3 tracking-tight text-balance" title={ item.GetTitle() }>
+			<div class="card-title line-clamp-3 tracking-tight text-balance" title={ extractFirstLetter(item.GetTitle()) }>
 				{ item.GetTitle() }
 			</div>
 			<div class="inline-grid shrink-0">
@@ -401,7 +408,7 @@ templ viewerItemCard(item *models.Item) {
 						}
 					}}
 					<strong class="truncate text-sm/6">
-						{ strings.Join(authors,",") }
+						{ strings.Join(authors, ",") }
 					</strong>
 				}
 				<p class="col-span-full text-sm/6 capitalize">
@@ -422,11 +429,10 @@ templ viewerItemCard(item *models.Item) {
 					href={ item.GetLink() }
 					target="_blank"
 					rel="noopener"
-					role="button"
-					class="btn flex link items-center link-hover btn-primary"
+					class="btn btn-sm flex link items-center btn-primary"
 				>
 					View
-					@tabler.ExternalLink()
+					@tabler.ExternalLink(templ.Attributes{"aria-hidden": "true"})
 				</a>
 			</div>
 		</div>

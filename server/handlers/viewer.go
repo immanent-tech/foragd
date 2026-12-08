@@ -13,6 +13,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	slogctx "github.com/veqryn/slog-context"
 
+	"github.com/immanent-tech/go-base/pkg/htmx"
 	"github.com/immanent-tech/go-base/validation"
 
 	"github.com/immanent-tech/foragd/models"
@@ -65,6 +66,8 @@ func (m *Manager) HandleViewer(feedSvc FeedService) http.HandlerFunc {
 				return
 			}
 
+			res.Header().Add(htmx.HeaderPushURL, "/viewer/url/"+feedURL.String())
+
 			// Parse the URL and find feed content.
 			feed, err := feedSvc.FetchFeed(req.Context(), feedURL.String())
 			if err != nil {
@@ -87,6 +90,8 @@ func (m *Manager) HandleViewer(feedSvc FeedService) http.HandlerFunc {
 				m.NewPartial(templates.ViewerError(fetchErr)).Handle().ServeHTTP(res, req)
 				return
 			}
+
+			res.Header().Add(htmx.HeaderPushURL, "/viewer/url/"+feedURL.String())
 
 			feed, err := feedSvc.FetchFeed(req.Context(), feedURL.String())
 			if err != nil {

@@ -50,15 +50,25 @@ templ Linter() {
 						hx-push-url="true"
 						hx-target="#linter-results"
 						hx-swap="innerMorph"
-						hx-disable="find button[type='submit']"
 						hx-nonce={ templ.GetNonce(ctx) }
-						_="on htmx:before:request set the innerHTML of #linter-results to ''"
+						_="
+                        on htmx:before:request set the innerHTML of #linter-results to '' then set @aria-busy to 'true'
+                        on htmx:afterRequest remove @aria-busy
+                        "
 						class="group"
 					>
 						<div class="mt-12">
 							<label for="url" class="block text-sm/6 font-medium text-neutral">Feed URL</label>
 							<div class="join mt-2 flex w-full">
-								<input id="url" type="url" name="url" placeholder="https://some.site/feed.rss..." class="input join-item w-full bg-base-300 brightness-95 input-primary"/>
+								<input
+									id="url"
+									type="url"
+									name="url"
+									placeholder="https://some.site/feed.rss…"
+									class="input join-item w-full bg-base-300/90 input-primary"
+									required
+									spellcheck="false"
+								/>
 								<button id="lint-button" type="submit" class="btn join-item flex shrink-0 items-center gap-x-1.5 px-3 py-2 btn-primary">
 									<span class="hidden items-center group-[.htmx-request]:inline-flex">
 										<span class="loading mr-3 loading-spinner"></span>
@@ -76,7 +86,7 @@ templ Linter() {
 						</div>
 					</form>
 				</section>
-				<section aria-live="polite" id="linter-results" class="mx-auto mt-8 mb-24 overflow-y-auto sm:max-w-5xl"></section>
+				<section id="linter-results" class="mx-auto mt-8 mb-24 overflow-y-auto sm:max-w-5xl"></section>
 			</div>
 		}
 	}
