@@ -65,6 +65,9 @@ func New(client *opensearch.Client, options ...IndexerOption) (*Indexer, error) 
 		OnUnhandledError: func(ctx context.Context, err error) {
 			slogctx.Warn(ctx, "Unhandled bulk error occurred", slog.Any("error", err))
 		},
+		OnFlushEnd: func(ctx context.Context) {
+			slogctx.Debug(ctx, "Bulk indexer flushed")
+		},
 	}
 	for option := range slices.Values(options) {
 		option(cfg)
