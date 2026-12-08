@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.4.0](https://github.com/immanent-tech/foragd/compare/v1.3.5...v1.4.0) (2026-12-08)
+
+
+### Features
+
+* **providers/google:** ✨ expose GetChannel/Playlist methods ([ba45cc3](https://github.com/immanent-tech/foragd/commit/ba45cc3e6cc2d93f912f7af083d1ea24a18351f5))
+
+
+### Bug Fixes
+
+* **providers/opensearch:** 🔧 remove debug output ([5177cd5](https://github.com/immanent-tech/foragd/commit/5177cd57df5451a3ed917875956edb09fd9372eb))
+* **schema:** 🔧 add token count fields to source exclusions ([b008009](https://github.com/immanent-tech/foragd/commit/b0080095afecb0f667ee7070933d291d4003c1bd))
+* **schema:** 🔧 do not allow dynamic mappings ([99aba8d](https://github.com/immanent-tech/foragd/commit/99aba8deea4fa57541ed32af6f3d9b499dbbc1e5))
+
 ## [1.3.5](https://github.com/immanent-tech/foragd/compare/v1.3.4...v1.3.5) (2026-12-07)
 
 
