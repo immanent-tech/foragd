@@ -67,9 +67,10 @@ func TestManager_CanonicalizeListFilters(t *testing.T) {
 				htmx.HeaderHistoryRestoreRequest: "true",
 			},
 			want: &models.ListFilters{
-				From: 18,
+				From: 0,
 				Sort: models.SortNewestFirst,
 				View: models.ViewAll,
+				Upto: new(27),
 			},
 			sessionMgr: newMoqSessionMap(map[string]any{
 				"listFilters/subscriptions": models.ListFilters{
@@ -88,9 +89,10 @@ func TestManager_CanonicalizeListFilters(t *testing.T) {
 				htmx.HeaderHistoryRestoreRequest: "true",
 			},
 			want: &models.ListFilters{
-				From: 18,
+				From: 0,
 				Sort: models.SortNewestFirst,
 				View: models.ViewAll,
+				Upto: new(27),
 			},
 			sessionMgr: newMoqSessionMap(map[string]any{
 				"listFilters/articles": models.ListFilters{
@@ -207,7 +209,7 @@ func TestManager_CanonicalizeListFilters(t *testing.T) {
 
 				// Check upto set on htmx history restore request.
 				if rec.Header().Get(htmx.HeaderHistoryRestoreRequest) != "" {
-					assert.NotNil(gotCtx.Upto)
+					assert.Equal(*tt.want.Upto, gotCtx.Upto)
 				}
 
 				if middlewares.IsListPage(tt.path) {

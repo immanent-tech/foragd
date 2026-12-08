@@ -112,6 +112,7 @@ func handlerFiltersRestore(req *http.Request, path string, session handlers.Sess
 	)
 	// Set upto to fetch entire result set again.
 	filters.Upto = new(filters.GetFrom() + filters.GetSize())
+	filters.From = 0
 	return filters
 }
 
