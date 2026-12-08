@@ -150,12 +150,15 @@ func loadServices(ctx context.Context, appCfg *config.AppConfig) (*services, err
 
 	// Add services that depend on other services.
 	services.breadcrumbs = breadcrumbs.New(services.session)
-	services.emailReceiver = resend.NewReceiver(
+	services.emailReceiver, err = resend.NewReceiver(
 		services.subscriptions,
 		services.users,
 		services.items,
 		service.NewEmailSubscription,
 	)
+	if err != nil {
+		return nil, fmt.Errorf("load email receiver service: %w", err)
+	}
 
 	return services, nil
 }

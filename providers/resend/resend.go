@@ -6,11 +6,9 @@
 package resend
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"net/http"
-	"slices"
 	"sync"
 
 	"github.com/resend/resend-go/v3"
@@ -110,57 +108,6 @@ func (v *Verifier) Verify(req *http.Request, body []byte) error {
 		WebhookSecret: v.Config.WebHookSecret,
 	}); err != nil {
 		return fmt.Errorf("verfication failed: %w", err)
-	}
-
-	return nil
-}
-
-func GetFullEmail(ctx context.Context, id string) (*ReceivedEmail, error) {
-	client, err := loadClient()
-	if err != nil {
-		return nil, fmt.Errorf("load client: %w", err)
-	}
-
-	// Retrieve the full email content and details.
-	details, err := client.Emails.Receiving.GetWithContext(ctx, id)
-	if err != nil {
-		return nil, fmt.Errorf("get email details: %w", err)
-	}
-
-	return &ReceivedEmail{ReceivedEmail: details}, nil
-}
-
-func IsValidReplyTo(to []string) (bool, error) {
-	cfg, err := loadConfig()
-	if err != nil {
-		return false, fmt.Errorf("load config: %w", err)
-	}
-
-	// Ignore emails not explicitly addressed to our admin/catch-all address.
-	if !slices.Contains(to, cfg.ReplyToEmail) {
-		return false, fmt.Errorf("invalid to address: %v", to)
-	}
-
-	return true, nil
-}
-
-func ForwardAdminEmail(ctx context.Context, received *EmailRecieved) error {
-	cfg, err := loadConfig()
-	if err != nil {
-		return fmt.Errorf("load config: %w", err)
-	}
-
-	// Retrieve the full email content and details.
-	email, err := GetFullEmail(ctx, received.EmailId)
-	if err != nil {
-		return fmt.Errorf("parse email: %w", err)
-	}
-	if err := email.Validate(); err != nil {
-		return fmt.Errorf("validate email: %w", err)
-	}
-
-	if err := email.Forward(ctx, cfg.AdminEmail); err != nil {
-		return fmt.Errorf("forward non-user email: %w", err)
 	}
 
 	return nil

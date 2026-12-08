@@ -186,13 +186,19 @@ type Receiver struct {
 	users  UserService
 	items  ItemService
 	newSub SubscriptionFactory
+	client *Client
 }
 
 func NewReceiver(
 	subs SubscriptionsService, users UserService, items ItemService,
 	newSub SubscriptionFactory,
-) *Receiver {
-	return &Receiver{subs, users, items, newSub}
+) (*Receiver, error) {
+	client, err := loadClient()
+	if err != nil {
+		return nil, fmt.Errorf("load client: %w", err)
+	}
+
+	return &Receiver{subs, users, items, newSub, client}, nil
 }
 
 // Process processes the received email. It forwards admin emails or handles adding articles/creating subscriptions for
@@ -246,7 +252,7 @@ func (p *Receiver) Process(ctx context.Context, details EmailRecieved) error {
 	}
 
 	// Retrieve the full email content and details.
-	email, err := GetFullEmail(ctx, details.EmailId)
+	email, err := p.getFullEmail(ctx, details.EmailId)
 	if err != nil {
 		return fmt.Errorf("parse email: %w", err)
 	}
@@ -263,12 +269,58 @@ func (p *Receiver) Process(ctx context.Context, details EmailRecieved) error {
 }
 
 func (p *Receiver) handleNonUser(ctx context.Context, details *EmailRecieved) error {
-	valid, err := IsValidReplyTo(details.To)
+	valid, err := p.isValidReplyTo(details.To)
 	if !valid {
 		return fmt.Errorf("check valid reply to: %w", err)
 	}
-	if err := ForwardAdminEmail(ctx, details); err != nil {
+	if err := p.forwardAdminEmail(ctx, details); err != nil {
 		return fmt.Errorf("forward admin email: %w", err)
 	}
+	return nil
+}
+
+func (p *Receiver) getFullEmail(ctx context.Context, id string) (*ReceivedEmail, error) {
+	// Retrieve the full email content and details.
+	details, err := p.client.Emails.Receiving.GetWithContext(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("get email details: %w", err)
+	}
+
+	return &ReceivedEmail{ReceivedEmail: details}, nil
+}
+
+func (p *Receiver) isValidReplyTo(to []string) (bool, error) {
+	cfg, err := loadConfig()
+	if err != nil {
+		return false, fmt.Errorf("load config: %w", err)
+	}
+
+	// Ignore emails not explicitly addressed to our admin/catch-all address.
+	if !slices.Contains(to, cfg.ReplyToEmail) {
+		return false, fmt.Errorf("invalid to address: %v", to)
+	}
+
+	return true, nil
+}
+
+func (p *Receiver) forwardAdminEmail(ctx context.Context, received *EmailRecieved) error {
+	cfg, err := loadConfig()
+	if err != nil {
+		return fmt.Errorf("load config: %w", err)
+	}
+
+	// Retrieve the full email content and details.
+	email, err := p.getFullEmail(ctx, received.EmailId)
+	if err != nil {
+		return fmt.Errorf("parse email: %w", err)
+	}
+	if err := email.Validate(); err != nil {
+		return fmt.Errorf("validate email: %w", err)
+	}
+
+	if err := email.Forward(ctx, cfg.AdminEmail); err != nil {
+		return fmt.Errorf("forward non-user email: %w", err)
+	}
+
 	return nil
 }
