@@ -138,7 +138,7 @@ func CreateFeeds(ctx context.Context, results ...SearchResult) (models.Feeds, er
 		for channel := range slices.Values(channels) {
 			ids = append(ids, channel.ID)
 		}
-		channels, err := getChannelDetails(ids)
+		channels, err := GetChannelDetails(ids)
 		if err != nil {
 			return fmt.Errorf("fetch channel details: %w", err)
 		}
@@ -160,7 +160,7 @@ func CreateFeeds(ctx context.Context, results ...SearchResult) (models.Feeds, er
 		for playlist := range slices.Values(playlists) {
 			ids = append(ids, playlist.ID)
 		}
-		playlists, err := getPlaylistDetails(ids)
+		playlists, err := GetPlaylistDetails(ids)
 		if err != nil {
 			return fmt.Errorf("fetch channel details: %w", err)
 		}
@@ -498,8 +498,8 @@ func getVideoDetails(videoIDs []string) ([]*youtube.Video, error) {
 	return videos, nil
 }
 
-// getChannelDetails fetches the details for the given channels.
-func getChannelDetails(channelIDs []string) ([]*youtube.Channel, error) {
+// GetChannelDetails fetches the details for the given channels.
+func GetChannelDetails(channelIDs []string) ([]*youtube.Channel, error) {
 	client, err := initClient()
 	if err != nil {
 		return nil, fmt.Errorf("init client: %w", err)
@@ -524,8 +524,8 @@ func getChannelDetails(channelIDs []string) ([]*youtube.Channel, error) {
 	return channels, nil
 }
 
-// getPlaylistDetails fetches the details for the given playlists.
-func getPlaylistDetails(playlistIDs []string) ([]*youtube.Playlist, error) {
+// GetPlaylistDetails fetches the details for the given playlists.
+func GetPlaylistDetails(playlistIDs []string) ([]*youtube.Playlist, error) {
 	client, err := initClient()
 	if err != nil {
 		return nil, fmt.Errorf("init client: %w", err)
