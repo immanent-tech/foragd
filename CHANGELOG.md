@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.4.1](https://github.com/immanent-tech/foragd/compare/v1.4.0...v1.4.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **middlewares:** 🔧 fix restoring scroll position on back button navigation ([e767763](https://github.com/immanent-tech/foragd/commit/e76776343e1d5c4cfcf1ab487ec6396e8308bddb))
+* **templates/search:** 🔧 search bar tweaks ([8ab9821](https://github.com/immanent-tech/foragd/commit/8ab982118de12ae61d11ee97f4491007d0368f47))
+* **templates:** 🔧 viewer and linter improvements ([90b88cf](https://github.com/immanent-tech/foragd/commit/90b88cf38c367780b64eb28c80370ddf6476f0ce))
+
 ## [1.4.0](https://github.com/immanent-tech/foragd/compare/v1.3.5...v1.4.0) (2026-12-08)
 
 
