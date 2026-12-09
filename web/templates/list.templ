@@ -129,21 +129,6 @@ templ mobileFilterToggle(mobilePanelID string) {
 // desktopSortDropdown renders the desktop sort dropdown.
 templ desktopSortDropdown(path string, currentSort models.Sort, filters models.ListFilters, show bool) {
 	if show {
-		// {{
-		// 	var sortOptions = []*element.ELOption{
-		// 		desktopSortOption(path, models.SortNewestFirst, filters),
-		// 		desktopSortOption(path, models.SortOldestFirst, filters),
-		// 	}
-		// 	if path == routeSubscriptions.String() {
-		// 		sortOptions = append(sortOptions,
-		// 			desktopSortOption(path, models.SortMostUnread, filters),
-		// 			desktopSortOption(path, models.SortLeastUnread, filters),
-		// 		)
-		// 	}
-		// }}
-		// @element.NewELSelect("desktop-sort-filters-new", "sort",
-		// 	element.WithELSelectOptions(sortOptions...),
-		// ).Template()
 		<div
 			id="desktop-sort-filters"
 			class="inline-block"
@@ -201,18 +186,6 @@ func desktopSortOption(path string, sort models.Sort, filters models.ListFilters
 }
 
 templ mobileSortOption(path string, sort models.Sort, filters models.ListFilters) {
-	// {{ isCurrent := isCurrentSort(sort, filters) }}
-	// {{ filters.Sort = sort }}
-	// @element.NewMenuItem(sort.String(),
-	// 	element.WithMenuItemSelected(isCurrent),
-	// 	element.WithMenuItemProperties(
-	// 		element.WithHXMethod(http.MethodGet, path),
-	// 		element.WithHXValues(filters),
-	// 		element.WithHXSwap("innerMorph transition:true"),
-	// 		element.WithHXReplaceURL(true),
-	// 		element.WithHXTarget(ContentID.Target()),
-	// 	),
-	// ).Template()
 	<li class="flex justify-between gap-2">
 		<a
 			hx-get={ path }
@@ -274,36 +247,14 @@ templ desktopLanguageDropdown(path string, filters models.ListFilters, languages
 	</el-dropdown>
 }
 
-// desktopViewFilters renders the desktop view filters.
+// desktopViewFilters renders the desktop view filters using DaisyUI tabs for better accessibility and mobile responsiveness.
 templ desktopViewFilters(path string, filters models.ListFilters) {
-	// <div class="join">
-	// 	{{ active := filters.GetView() }}
-	// 	for view := range slices.Values([]models.View{models.ViewUnread,models.ViewRead,models.ViewAll,models.ViewFavorites}) {
-	// 		{{ filters.View = view }}
-	// 		<input
-	// 			class="join-item btn btn-outline btn-sm border-neutral/15"
-	// 			type="radio"
-	// 			name="options"
-	// 			aria-label={ string(view) }
-	// 			if active == view {
-	// 				checked
-	// 			}
-	// 			hx-get={ path }
-	// 			hx-target={ ContentID.Target() }
-	// 			hx-replace-url="true"
-	// 			hx-swap="innerMorph transition:true"
-	// 			hx-vals={ templ.JSONString(filters) }
-	// 			hx-headers={ templ.JSONString(map[string]string{models.ActionHeader: "update-filters"}) }
-	// 			hx-nonce={ templ.GetNonce(ctx) }
-	// 		/>
-	// 	}
-	// </div>
-	<ul id="desktop-view-filters" class="menu menu-horizontal text-sm">
+	<div class="tabs tabs-boxed join join-horizontal">
 		@viewFilterOption(path, models.ViewUnread, filters)
 		@viewFilterOption(path, models.ViewRead, filters)
 		@viewFilterOption(path, models.ViewAll, filters)
 		@viewFilterOption(path, models.ViewFavorites, filters)
-	</ul>
+	</div>
 }
 
 // customButtonsContainer renders custom button actions.
@@ -323,23 +274,25 @@ templ viewFilterOption(path string, view models.View, filters models.ListFilters
 		}
 		filters.View = view
 	}}
-	<li>
-		<a
-			hx-get={ path }
-			hx-target={ ContentID.Target() }
-			hx-replace-url="true"
-			hx-swap="innerMorph transition:true"
-			hx-vals={ templ.JSONString(filters) }
-			hx-headers={ templ.JSONString(map[string]string{models.ActionHeader: "update-filters"}) }
-			hx-nonce={ templ.GetNonce(ctx) }
-			class="flex justify-between gap-2"
-		>
-			<span class={ "font-normal capitalize text-base-content", templ.KV("font-semibold",active) }>{ string(view) }</span>
-			<span aria-hidden="true" class={ "text-accent", templ.KV("hidden",!active) }>
-				@tableroutline.Check(templ.Attributes{"class": "size-5"})
-			</span>
-		</a>
-	</li>
+	<a
+		hx-get={ path }
+		hx-target={ ContentID.Target() }
+		hx-replace-url="true"
+		hx-swap="innerMorph transition:true"
+		hx-vals={ templ.JSONString(filters) }
+		hx-headers={ templ.JSONString(map[string]string{models.ActionHeader: "update-filters"}) }
+		hx-nonce={ templ.GetNonce(ctx) }
+		role="tab"
+		class={ "tab",  templ.KV("tab-active", active) }
+		if active {
+			aria-selected="true"
+		} else {
+			aria-selected="false"
+		}
+		aria-label={ string(view) }
+	>
+		<span class="capitalize">{ string(view) }</span>
+	</a>
 }
 
 // ListPaginationControl renders a sentinel element for controlling pagination of a list. It should be added as an OOB
