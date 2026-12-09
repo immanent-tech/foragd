@@ -63,13 +63,14 @@ templ Search() {
 				spellcheck="false"
 				autocomplete="off"
 				aria-label="Search"
+				aria-expanded="false"
 				_="
 					on toggle from #search-advanced-popover
-       					if event.newState is 'open'
-       					  set me.disabled to true
-       					else
-       					  set me.disabled to false
-       					end
+						if event.newState is 'open'
+						  set me.disabled to true
+						else
+						  set me.disabled to false
+						end
 					on change set #search-text's value to my value
 					on htmx:after:request
 					  wait 500ms
@@ -78,7 +79,7 @@ templ Search() {
 					  set window._searchSubmitted to true
 					  call #search-suggestions-popover.hidePopover()
 					on keydown from body if the event's key is 'k' and event.altKey then focus me
-  				"
+				"
 			/>
 			// Button to toggle showing search suggestions dropdown.
 			<button
@@ -92,6 +93,7 @@ templ Search() {
 				popovertarget="search-suggestions-popover"
 				type="button"
 				aria-label="Search suggestions"
+				aria-expanded="false"
 				class="focus:outline-primary"
 			>
 				<span class="sr-only">Show/hide suggestions</span>
@@ -103,6 +105,7 @@ templ Search() {
 				anchor="bottom end"
 				popover
 				role="listbox"
+				aria-label="Search suggestions"
 				class="max-h-[90dvh] w-full divide-y divide-primary/80 overflow-y-auto rounded-box bg-base-200 shadow-sm outline-1 -outline-offset-1 outline-base-content/15 [--anchor-gap:22px] sm:max-w-3xl sm:[--anchor-offset:42px]"
 			></el-popover>
 			// Button to toggle advanced search form.
@@ -137,6 +140,7 @@ templ SearchSuggestions(suggestions *models.SearchResults) {
 			hx-include="#search-filters,[id='timezone']"
 			hx-sync="#search-suggestions-popover:drop"
 			hx-nonce={ templ.GetNonce(ctx) }
+			role="option"
 			_="on htmx:before:request set #global-search.value to #suggestion-text.value then call document.getElementById('search-suggestions-popover').hidePopover()"
 			class="group flex cursor-default items-center rounded-md px-3 py-2 select-none hover:bg-primary hover:text-primary-content focus:bg-primary focus:text-primary-content focus:outline-hidden"
 		>
@@ -170,6 +174,7 @@ templ subscriptionSuggestions(subscriptions models.Subscriptions) {
 				hx-sync="#global-search:drop"
 				_="on htmx:before:request call document.getElementById('search-suggestions-popover').hidePopover()"
 				class="group flex cursor-default items-center rounded-md px-3 py-2 select-none hover:bg-primary hover:text-primary-content focus:bg-primary focus:text-primary-content focus:outline-hidden"
+				role="option"
 				{ generateSubscriptionViewAttributes(ctx,subscription)... }
 			>
 				if img := subscription.GetImage(); img != "" {
@@ -205,6 +210,7 @@ templ articleSuggestions(articles models.Articles) {
 				hx-nonce={ templ.GetNonce(ctx) }
 				_="on htmx:before:request call document.getElementById('search-suggestions-popover').hidePopover()"
 				class="group flex cursor-default items-center rounded-md px-3 py-2 select-none hover:bg-primary hover:text-primary-content focus:bg-primary focus:text-primary-content focus:outline-hidden"
+				role="option"
 			>
 				if img := article.GetImage(); img != nil {
 					@partials.Thumbnail(img, article.GetTitle(), "size-6")
@@ -257,6 +263,7 @@ templ suggestAddFeedSubscription() {
 		hx-nonce={ templ.GetNonce(ctx) }
 		_="on htmx:before:request call document.getElementById('search-suggestions-popover').hidePopover()"
 		class="group flex cursor-default items-center rounded-md px-3 py-2 select-none hover:bg-primary hover:text-primary-content focus:bg-primary focus:text-primary-content focus:outline-hidden"
+		role="option"
 	>
 		@tableroutline.CirclePlus(templ.Attributes{
 			"class":       " size-6 flex-none text-base-content group-aria-selected:text-primary-content forced-colors:group-aria-selected:text-[Highlight]",
@@ -274,6 +281,7 @@ templ suggestAddGroupSubscription() {
 		hx-nonce={ templ.GetNonce(ctx) }
 		_="on htxm:before:request call document.getElementById('search-suggestions-popover').hidePopover()"
 		class="group flex cursor-default items-center rounded-md px-3 py-2 select-none hover:bg-primary hover:text-primary-content focus:bg-primary focus:text-primary-content focus:outline-hidden"
+		role="option"
 	>
 		@tableroutline.CirclePlus(templ.Attributes{
 			"class":       " size-6 flex-none text-base-content group-aria-selected:text-primary-content forced-colors:group-aria-selected:text-[Highlight]",
@@ -291,6 +299,7 @@ templ suggestAddSearchSubscription() {
 		hx-nonce={ templ.GetNonce(ctx) }
 		_="on htmx:before:request call document.getElementById('search-suggestions-popover').hidePopover()"
 		class="group flex cursor-default items-center rounded-md px-3 py-2 select-none hover:bg-primary hover:text-primary-content focus:bg-primary focus:text-primary-content focus:outline-hidden"
+		role="option"
 	>
 		@tableroutline.CirclePlus(templ.Attributes{
 			"class":       " size-6 flex-none text-base-content group-aria-selected:text-primary-content forced-colors:group-aria-selected:text-[Highlight]",
@@ -308,6 +317,7 @@ templ suggestDiscover() {
 		hx-nonce={ templ.GetNonce(ctx) }
 		_="on htmx:before:request call document.getElementById('search-suggestions-popover').hidePopover()"
 		class="group flex cursor-default items-center rounded-md px-3 py-2 select-none hover:bg-primary hover:text-primary-content focus:bg-primary focus:text-primary-content focus:outline-hidden"
+		role="option"
 	>
 		@tableroutline.WorldSearch(templ.Attributes{
 			"class":       " size-6 flex-none text-base-content group-aria-selected:text-primary-content forced-colors:group-aria-selected:text-[Highlight]",
@@ -341,16 +351,16 @@ templ SearchResults(results *models.SearchResults) {
 						</div>
 					</div>
 				} else {
-					// Watch for updates.
-					// <div
-					// 	id="updates"
-					// 	class="toast toast-center"
-					// 	hx-post="/search/updates"
-					// 	hx-vals={ templ.JSONString(results.Search) }
-					// 	hx-trigger="every 5m"
-					// 	hx-target="#updates"
-					// 	hx-nonce={ templ.GetNonce(ctx) }
-					// ></div>
+					Watch for updates.
+					<div
+						id="updates"
+						class="toast toast-center"
+						hx-post="/search/updates"
+						hx-vals={ templ.JSONString(results.Search) }
+						hx-trigger="every 5m"
+						hx-target="#updates"
+						hx-nonce={ templ.GetNonce(ctx) }
+					></div>
 					@SearchControls(results)
 					if len(results.Articles) > 1 {
 						<div class="m-2 flex justify-center gap-2 p-2">
