@@ -27,7 +27,12 @@ templ SubscriptionCard(idx int, sub *models.Subscription) {
 			"transition-opacity",
 			"animate-fadeinup",
 			"animation-delay-[calc(min(var(--i),15)*80ms)]",
-			"masonry-item"),
+			"masonry-item",
+			"card",
+			"w-full",
+			"bg-base-100",
+			"shadow-xl",
+		),
 		element.WithHXIndicator("this"),
 		element.WithHXNonce(templ.GetNonce(ctx)),
 	) {

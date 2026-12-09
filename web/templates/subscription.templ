@@ -27,34 +27,32 @@ templ SubscriptionFavoriteToggle(subscription *models.Subscription, options ...e
 	{{
 		props := element.NewProperties(options...)
 		var label string
+		var iconClass string
 		if subscription.IsFavorite() {
 			label = "Remove favorite"
+			iconClass = "size-5 fill-primary"
 		} else {
 			label = "Add favorite"
+			iconClass = "size-5 stroke-primary"
 		}
 	}}
-	<div
-		id={ subscription.GetID() + "-toggle-favorite" }
+	<button
+		aria-label={ label }
+		class="btn btn-square btn-ghost btn-md tooltip tooltip-top tooltip-end"
 		data-tip={ label }
-		class="tooltip tooltip-top tooltip-end"
 		{ props.GetAllAttributes()... }
+		hx-post={ "/subscriptions/" + subscription.GetID() + "/favorite" }
+		hx-swap="none"
+		hx-trigger="click consume"
+		hx-nonce={ templ.GetNonce(ctx) }
 	>
-		<button
-			aria-label={ label }
-			class="btn btn-square btn-ghost btn-md htmx-request:animate-bounce"
-			hx-post={ "/subscriptions/" + subscription.GetID() + "/favorite" }
-			hx-swap="none"
-			hx-trigger="click consume"
-			hx-nonce={ templ.GetNonce(ctx) }
-		>
-			switch subscription.IsFavorite() {
-				case true:
-					@tablerfilled.Heart(templ.Attributes{"class": "size-5 fill-primary"})
-				case false:
-					@tableroutline.Heart(templ.Attributes{"class": "size-5 stroke-primary"})
-			}
-		</button>
-	</div>
+		switch subscription.IsFavorite() {
+			case true:
+				@tablerfilled.Heart(templ.Attributes{"class": iconClass})
+			case false:
+				@tableroutline.Heart(templ.Attributes{"class": iconClass})
+		}
+	</button>
 }
 
 // SubscriptionMarkToggle renders an icon-only button to toggle the subscription mark status.
@@ -64,35 +62,36 @@ templ SubscriptionMarkToggle(subscription *models.Subscription, options ...eleme
 			return
 		}
 		var mark models.Mark
+		var label string
+		var iconClass string
 		if subscription.IsUnread() {
 			mark = models.MarkRead
+			label = "Mark as read"
+			iconClass = "size-5 stroke-primary group-[.htmx-request]:animate-pulse"
 		} else {
 			mark = models.MarkUnread
+			label = "Mark as unread"
+			iconClass = "size-5 stroke-primary group-[.htmx-request]:animate-pulse"
 		}
 		props := element.NewProperties(options...)
 	}}
-	<div
-		id={ subscription.GetID() + "-toggle-mark" }
-		class="tooltip tooltip-top tooltip-end"
-		data-tip={ "Mark " + string(mark) }
+	<button
+		aria-label={ label }
+		class="btn btn-square btn-ghost btn-md tooltip tooltip-top tooltip-end"
+		data-tip={ label }
 		{ props.GetAllAttributes()... }
+		hx-post={ "/subscriptions/" + subscription.GetID() + "/" + string(mark) }
+		hx-swap="none"
+		hx-trigger="click consume"
+		hx-nonce={ templ.GetNonce(ctx) }
 	>
-		<button
-			aria-label={ "Toggle mark status for " + subscription.GetTitle() }
-			class="group btn btn-square btn-ghost btn-md"
-			hx-post={ "/subscriptions/" + subscription.GetID() + "/" + string(mark) }
-			hx-swap="none"
-			hx-trigger="click consume"
-			hx-nonce={ templ.GetNonce(ctx) }
-		>
-			switch mark {
-				case models.MarkRead:
-					@tableroutline.MailOpened(templ.Attributes{"class": "size-5 stroke-primary group-[.htmx-request]:animate-pulse"})
-				case models.MarkUnread:
-					@tableroutline.Mail(templ.Attributes{"class": "size-5 stroke-primary group-[.htmx-request]:animate-pulse"})
-			}
-		</button>
-	</div>
+		switch mark {
+			case models.MarkRead:
+				@tableroutline.MailOpened(templ.Attributes{"class": iconClass})
+			case models.MarkUnread:
+				@tableroutline.Mail(templ.Attributes{"class": iconClass})
+		}
+	</button>
 }
 
 // ListSubscriptions renders the list of subscriptions in a grid layout with filtering controls and an actions menu.
@@ -192,30 +191,31 @@ templ latestItemSummary(item *models.Item) {
 
 templ ListMarkAllSubscriptionsButton(a MarkAction) {
 	<button
-		class="group btn border-neutral/15 btn-outline"
+		class="group btn border-neutral/15 btn-outline btn-sm"
 		hx-post={ a.Path }
 		hx-target={ ModalContainerID.Target() }
-		hx-include="article > input"
+		hx-include=".card > input"
 		hx-nonce={ templ.GetNonce(ctx) }
 	>
 		<span class="hidden items-center group-[.htmx-request]:inline-flex">
 			<span class="loading mr-3 loading-spinner"></span>
 			<span class="text-sm/6">Loading</span>
 		</span>
-		<span class="inline-flex items-center group-[.htmx-request]:hidden">
+		<span class="inline-flex items-center gap-1 group-[.htmx-request]:hidden">
 			if a.Read {
-				@tableroutline.MailOpened(templ.Attributes{"class": "mr-3 size-5 stroke-base-content/80", "aria-hidden": "true"})
+				@tableroutline.MailOpened(templ.Attributes{"class": "size-5 stroke-base-content/80", "aria-hidden": "true"})
+				<span class="text-sm/6">{ a.Label }</span>
 			} else {
-				@tableroutline.Mail(templ.Attributes{"class": "mr-3 size-5 stroke-base-content/80", "aria-hidden": "true"})
+				@tableroutline.Mail(templ.Attributes{"class": "size-5 stroke-base-content/80", "aria-hidden": "true"})
+				<span class="text-sm/6">{ a.Label }</span>
 			}
-			<span class="text-sm/6">{ a.Label }</span>
 		</span>
 	</button>
 }
 
 templ ListMarkSubscriptionButton(a MarkAction) {
 	<button
-		class="group btn border-neutral/15 btn-outline"
+		class="group btn border-neutral/15 btn-outline btn-sm"
 		hx-post={ a.Path }
 		hx-target={ ModalContainerID.Target() }
 		hx-nonce={ templ.GetNonce(ctx) }
@@ -239,10 +239,16 @@ templ ListMarkSubscriptionButton(a MarkAction) {
 templ listSubscriptionsButtons(response *models.ListSubscriptionsResponse) {
 	{{
 		var mark models.Mark
+		var label string
+		var iconClass string
 		if response.Filters.GetView() == models.ViewUnread {
 			mark = models.MarkRead
+			label = "Mark shown as Read"
+			iconClass = "size-5 stroke-base-content/80"
 		} else {
 			mark = models.MarkUnread
+			label = "Mark shown as Unread"
+			iconClass = "size-5 stroke-base-content/80"
 		}
 	}}
 	<button
@@ -253,11 +259,11 @@ templ listSubscriptionsButtons(response *models.ListSubscriptionsResponse) {
 		class="btn border-neutral/15 btn-outline btn-sm"
 	>
 		if response.Filters.GetView() == models.ViewUnread {
-			@tableroutline.MailOpened(templ.Attributes{"class": "size-5 stroke-base-content/80", "aria-hidden": "true"})
-			Mark shown as Read
+			@tableroutline.MailOpened(templ.Attributes{"class": iconClass, "aria-hidden": "true"})
+			{ label }
 		} else {
-			@tableroutline.Mail(templ.Attributes{"class": "size-5 stroke-base-content/80", "aria-hidden": "true"})
-			Mark shown as Unread
+			@tableroutline.Mail(templ.Attributes{"class": iconClass, "aria-hidden": "true"})
+			{ label }
 		}
 	</button>
 	<button
@@ -273,31 +279,59 @@ templ listSubscriptionsButtons(response *models.ListSubscriptionsResponse) {
 }
 
 templ listSubscriptionsActions(response *models.ListSubscriptionsResponse) {
-	<li class="menu-title">Actions</li>
-	<ul>
-		<li>
-			<a
-				hx-get="/subscriptions/add"
-				hx-target={ ContentID.Target() }
-				hx-nonce={ templ.GetNonce(ctx) }
-				class="flex items-center gap-1"
-			>
-				@tableroutline.Plus(templ.Attributes{"class": " size-5 stroke-base-content/80", "aria-hidden": "true"})
-				Add a subscription
-			</a>
-		</li>
-		<li>
-			<a
-				hx-get="/discover"
-				hx-target={ ContentID.Target() }
-				hx-nonce={ templ.GetNonce(ctx) }
-				class="flex items-center gap-1"
-			>
-				@tableroutline.WorldSearch(templ.Attributes{"class": " size-5 stroke-base-content/80", "aria-hidden": "true"})
-				Discover feeds
-			</a>
-		</li>
-	</ul>
+	<div class="dropdown dropdown-end">
+		<button
+			role="button"
+			class="btn btn-ghost btn-md"
+			aria-label="Subscription actions"
+			aria-haspopup="true"
+			aria-expanded="false"
+		>
+			@tableroutline.DotsVertical(templ.Attributes{"class": "size-5 stroke-base-content/80", "aria-hidden": "true"})
+		</button>
+		<ul
+			role="menu"
+			class="menu menu-md dropdown-content z-[1] mt-2 w-52 rounded-box bg-base-100 p-2 shadow"
+			aria-label="Subscription actions menu"
+		>
+			<li>
+				<button
+					hx-get="/subscriptions/add"
+					hx-target={ ContentID.Target() }
+					hx-swap="innerMorph show:top transition:true"
+					hx-nonce={ templ.GetNonce(ctx) }
+					class="btn btn-outline"
+				>
+					@tableroutline.Plus(templ.Attributes{"class": "size-5 stroke-base-content/80", "aria-hidden": "true"})
+					Add a subscription
+				</button>
+			</li>
+			<li>
+				<button
+					hx-post={ "/subscriptions/" + string(models.MarkRead) }
+					hx-target={ ModalContainerID.Target() }
+					hx-include=".card > input"
+					hx-nonce={ templ.GetNonce(ctx) }
+					class="btn btn-outline"
+				>
+					@tableroutline.MailOpened(templ.Attributes{"class": "size-5 stroke-base-content/80", "aria-hidden": "true"})
+					Mark all as Read
+				</button>
+			</li>
+			<li>
+				<button
+					hx-post={ "/subscriptions/" + string(models.MarkUnread) }
+					hx-target={ ModalContainerID.Target() }
+					hx-include=".card > input"
+					hx-nonce={ templ.GetNonce(ctx) }
+					class="btn btn-outline"
+				>
+					@tableroutline.Mail(templ.Attributes{"class": "size-5 stroke-base-content/80", "aria-hidden": "true"})
+					Mark all as Unread
+				</button>
+			</li>
+		</ul>
+	</div>
 }
 
 // AddFeedSubscription is a page for adding a new subscription to a feed.
