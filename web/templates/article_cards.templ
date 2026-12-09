@@ -47,6 +47,7 @@ templ ArticleCard(idx int, article Article, options ...func(*articleCardOptions)
 			"self-start",
 			"cursor-pointer",
 			"touch-manipulation",
+			"w-full",
 			"masonry-item"),
 		element.WithHXMethod(http.MethodGet, "/articles/"+article.GetID()),
 		element.WithHXTarget(ContentID.Target()),

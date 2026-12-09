@@ -26,35 +26,35 @@ import (
 templ ArticleFavoriteToggle(article Article, options ...element.PropertiesOption) {
 	{{
 		props := element.NewProperties(options...)
-		var label string
+		var (
+			label     string
+			iconClass string
+		)
 		if article.IsFavorite() {
 			label = "Remove favorite"
+			iconClass = "size-5 fill-primary group-[.htmx-request]:animate-pulse"
 		} else {
 			label = "Add favorite"
+			iconClass = "size-5 stroke-primary group-[.htmx-request]:animate-pulse"
 		}
 	}}
-	<div
-		id={ article.GetID() + "-toggle-favorite" }
-		class="tooltip tooltip-top tooltip-end"
+	<button
+		aria-label={ label }
+		class="group btn btn-square btn-ghost btn-sm tooltip tooltip-top tooltip-end"
+		hx-post={ "/articles/" + article.GetID() + "/favorite" }
+		hx-swap="none"
+		hx-trigger="click consume"
+		hx-nonce={ templ.GetNonce(ctx) }
 		data-tip={ label }
 		{ props.GetAllAttributes()... }
 	>
-		<button
-			aria-label={ label }
-			class="group btn btn-square btn-ghost btn-sm"
-			hx-post={ "/articles/" + article.GetID() + "/favorite" }
-			hx-swap="none"
-			hx-trigger="click consume"
-			hx-nonce={ templ.GetNonce(ctx) }
-		>
-			switch article.IsFavorite() {
-				case true:
-					@tablerfilled.Heart(templ.Attributes{"class": "size-5 fill-primary group-[.htmx-request]:animate-pulse"})
-				case false:
-					@tableroutline.Heart(templ.Attributes{"class": "size-5 stroke-primary group-[.htmx-request]:animate-pulse"})
-			}
-		</button>
-	</div>
+		switch article.IsFavorite() {
+			case true:
+				@tablerfilled.Heart(templ.Attributes{"class": iconClass})
+			case false:
+				@tableroutline.Heart(templ.Attributes{"class": iconClass})
+		}
+	</button>
 }
 
 func markValueID(article Article) htmx.ID {
@@ -64,36 +64,32 @@ func markValueID(article Article) htmx.ID {
 // articleMarkToggle renders a button toggle for toggling the read status of an article.
 templ articleMarkToggle(article Article) {
 	{{
-		var mark models.Mark
-		if article.IsUnread() {
+		var (
+			mark      models.Mark
+			iconClass string
+			label     string
+		)
+		switch article.IsUnread() {
+		case true:
 			mark = models.MarkRead
-		} else {
+			iconClass = "swap-on size-5 stroke-primary group-[.htmx-request]:animate-pulse"
+			label = "Mark as read"
+		case false:
 			mark = models.MarkUnread
+			iconClass = "swap-off size-5 stroke-primary group-[.htmx-request]:animate-pulse"
+			label = "Mark as unread"
 		}
 		attrs := htmx.NewAttributes(
 			htmx.WithHXMethod(http.MethodPost, "/articles/"+article.GetID()+"/"+string(mark)),
 			htmx.WithHXSwap("none"),
 			htmx.WithHXTrigger("click consume"),
-			// htmx.WithHXInclude("[id='"+markValueID(article).String()+"']"),
-			// htmx.WithHXVals(map[string]string{
-			// 	"subscription_id": article.GetSubscriptionID(),
-			// 	"item_id":         article.GetID(),
-			// 	"view":            string(view),
-			// }),
 		).GetAttributes()
 	}}
-	<div
-		class="tooltip tooltip-top tooltip-end"
-		if article.IsUnread() {
-			data-tip="Mark unread"
-		} else {
-			data-tip="Mark read"
-		}
-	>
-		<label
-			id={ article.GetID() + "-mark-toggle" }
-			class="group btn swap btn-square btn-ghost btn-sm"
-			_="
+	<label
+		id={ article.GetID() + "-mark-toggle" }
+		class="group btn swap btn-square btn-ghost btn-sm tooltip tooltip-top tooltip-end"
+		data-tip={ label }
+		_="
 			  on htmx:after:request
 			  	if event.detail.successful
 					halt the event's bubbling
@@ -110,18 +106,18 @@ templ articleMarkToggle(article Article) {
     			  toggle @checked on next <input[type='checkbox']/> in me
 				end
 				"
-			hx-nonce={ templ.GetNonce(ctx) }
-			{ attrs... }
-		>
-			<input
-				id={ markValueID(article).String() }
-				type="hidden"
-				name="mark"
-				value={ string(mark) }
-			/>
-			<input
-				type="checkbox"
-				_="
+		hx-nonce={ templ.GetNonce(ctx) }
+		{ attrs... }
+	>
+		<input
+			id={ markValueID(article).String() }
+			type="hidden"
+			name="mark"
+			value={ string(mark) }
+		/>
+		<input
+			type="checkbox"
+			_="
 					on click halt the event's bubbling
 					on change
 						if my.checked
@@ -132,17 +128,12 @@ templ articleMarkToggle(article Article) {
 							set @data-tip of closest .tooltip to 'Mark read'
 						end
 				"
-				if article.IsUnread() {
-					checked
-					aria-label="Mark read"
-				} else {
-					aria-label="Mark unread"
-				}
-			/>
-			@tableroutline.MailOpened(templ.Attributes{"class": "swap-on size-5 stroke-primary group-[.htmx-request]:animate-pulse"})
-			@tableroutline.Mail(templ.Attributes{"class": "swap-off size-5 stroke-primary group-[.htmx-request]:animate-pulse"})
-		</label>
-	</div>
+			aria-label={ label }
+			checked?={ article.IsUnread() }
+		/>
+		@tableroutline.MailOpened(templ.Attributes{"class": iconClass})
+		@tableroutline.Mail(templ.Attributes{"class": iconClass})
+	</label>
 }
 
 // articleGoToToggle shows a toggle that when clicked, will take the user to the original article page.
@@ -584,11 +575,10 @@ templ listArticlesGrid(response *models.ListArticlesResponse) {
 
 templ ListMarkAllArticlesButton(a MarkAction) {
 	<button
-		role="button"
-		class="group rounded-field border border-neutral/15 text-sm"
+		class="group rounded-field border border-neutral/15 text-sm btn btn-outline btn-sm"
 		hx-post={ a.Path }
 		hx-target={ ModalContainerID.Target() }
-		hx-include="article > input"
+		hx-include=".card > input"
 		hx-nonce={ templ.GetNonce(ctx) }
 	>
 		<span class="hidden items-center group-[.htmx-request]:inline-flex">
@@ -597,10 +587,10 @@ templ ListMarkAllArticlesButton(a MarkAction) {
 		</span>
 		<span class="inline-flex items-center gap-1 group-[.htmx-request]:hidden">
 			if a.Read {
-				@tableroutline.MailOpened(templ.Attributes{"class": "size-5", "aria-hidden": "true"})
+				@tableroutline.MailOpened(templ.Attributes{"class": "mr-3 size-5 stroke-base-content", "aria-hidden": "true"})
 				<span class="text-sm/6">{ a.Label }</span>
 			} else {
-				@tableroutline.Mail(templ.Attributes{"class": "size-5", "aria-hidden": "true"})
+				@tableroutline.Mail(templ.Attributes{"class": "mr-3 size-5 stroke-base-content", "aria-hidden": "true"})
 				<span class="text-sm/6">{ a.Label }</span>
 			}
 		</span>
