@@ -142,37 +142,35 @@ templ subscriptionCardFooter(sub *models.Subscription) {
 		<div class="mt-2 flex items-center justify-center">
 			// Add an icon to indicate whether article filtering is being applied.
 			if articleFilters := sub.GetArticleFilters(); !articleFilters.IsEmpty() {
-				<div class="tooltip tooltip-top tooltip-start" data-tip="Article filtering applied">
-					<button
-						hx-get={ "/subscriptions/" + sub.GetID() + "/edit#article-filtering" }
-						hx-target={ ContentID.Target() }
-						hx-swap="innerMorph show:top transition:true"
-						hx-trigger="click consume"
-						hx-nonce={ templ.GetNonce(ctx) }
-						class="btn btn-square btn-ghost btn-sm"
-					>
-						<span class="sr-only">Article filtering applied</span>
-						@tableroutline.Filter(templ.Attributes{"class": "size-4 stroke-primary", "aria-hidden": "true"})
-					</button>
-				</div>
+				<button
+					hx-get={ "/subscriptions/" + sub.GetID() + "/edit#article-filtering" }
+					hx-target={ ContentID.Target() }
+					hx-swap="innerMorph show:top transition:true"
+					hx-trigger="click consume"
+					hx-nonce={ templ.GetNonce(ctx) }
+					class="btn btn-square btn-ghost btn-sm tooltip tooltip-top tooltip-start"
+					data-tip="Article filtering applied"
+				>
+					<span class="sr-only">Article filtering applied</span>
+					@tableroutline.Filter(templ.Attributes{"class": "size-4 stroke-primary", "aria-hidden": "true"})
+				</button>
 			}
 			// Add an icon to map articles if the subscription has articles with geo info.
 			if sub.HasGeoInfo() {
-				<div class="tooltip tooltip-top tooltip-start" data-tip="Map articles">
-					<button
-						hx-get="/map"
-						hx-target={ ContentID.Target() }
-						hx-swap="innerMorph show:top transition:true"
-						hx-trigger="click consume"
-						hx-vals={ templ.JSONString(map[string]string{"subscriptions": sub.GetID()}) }
-						hx-push-url="true"
-						hx-nonce={ templ.GetNonce(ctx) }
-						class="btn btn-square btn-ghost btn-sm"
-					>
-						<span class="sr-only">Show articles on map</span>
-						@tableroutline.Map2(templ.Attributes{"class": "size-4 stroke-primary", "aria-hidden": "true"})
-					</button>
-				</div>
+				<button
+					hx-get="/map"
+					hx-target={ ContentID.Target() }
+					hx-swap="innerMorph show:top transition:true"
+					hx-trigger="click consume"
+					hx-vals={ templ.JSONString(map[string]string{"subscriptions": sub.GetID()}) }
+					hx-push-url="true"
+					hx-nonce={ templ.GetNonce(ctx) }
+					class="btn btn-square btn-ghost btn-sm tooltip tooltip-top tooltip-start"
+					data-tip="Map articles"
+				>
+					<span class="sr-only">Show articles on map</span>
+					@tableroutline.Map2(templ.Attributes{"class": "size-4 stroke-primary", "aria-hidden": "true"})
+				</button>
 			}
 			// Additional metadata from the feed if available.
 			@subscriptionCardFeedMetadata(sub)
@@ -204,87 +202,86 @@ templ subscriptionCardActions(sub *models.Subscription) {
 // subscriptionActionsMenu contains miscellaneous actions to perform on a subscription in a drop-down menu.
 templ subscriptionCardMiscActionsMenu(sub *models.Subscription) {
 	// Context menu actions.
-	<div class="tooltip tooltip-top tooltip-end" data-tip="Subscription actions">
-		<el-dropdown class="relative touch-manipulation" _="on click halt the event's bubbling">
-			<button
-				id={ "btn-" + sub.GetID() + "-actions" }
-				class="btn btn-ghost btn-sm"
-			>
-				<span class="sr-only">{ sub.GetTitle() + " Actions" }</span>
-				@tableroutline.Menu2(templ.Attributes{"class": "size-5 stroke-primary", "aria-hidden": "true"})
-			</button>
-			@partials.Menu(element.WithAttribute("id", "menu-"+sub.GetID()+"-actions")) {
-				// View action.
-				if sub.GetSubscriptionType() == models.SubscriptionTypeFeed && sub.GetLink() != "" {
-					@partials.MenuItem() {
-						<a
-							href={ sub.GetLink() }
-							rel="noopener"
-							target="_blank"
-							_="on click halt the event's bubbling"
-						>
-							@tableroutline.ExternalLink(templ.Attributes{"class": "size-5 stroke-base-content", "aria-hidden": "true"})
-							Feed Website
-						</a>
-					}
-				}
-				if sub.HasGeoInfo() {
-					@partials.MenuItem() {
-						<a
-							hx-get="/map"
-							hx-target={ ContentID.Target() }
-							hx-swap="innerMorph show:top transition:true"
-							hx-trigger="click consume"
-							hx-vals={ templ.JSONString(map[string]string{"subscriptions": sub.GetID()}) }
-							hx-push-url="true"
-							hx-nonce={ templ.GetNonce(ctx) }
-						>
-							@tableroutline.Map2(templ.Attributes{"class": "size-5 stroke-base-content", "aria-hidden": "true"})
-							Map articles
-						</a>
-					}
-				}
-				// Edit action.
+	<el-dropdown _="on click halt the event's bubbling">
+		<button
+			id={ "btn-" + sub.GetID() + "-actions" }
+			class="btn btn-ghost btn-sm tooltip tooltip-top tooltip-end"
+			data-tip="Subscription actions"
+		>
+			<span class="sr-only">{ sub.GetTitle() + " Actions" }</span>
+			@tableroutline.Menu2(templ.Attributes{"class": "size-5 stroke-primary", "aria-hidden": "true"})
+		</button>
+		@partials.Menu(element.WithAttribute("id", "menu-"+sub.GetID()+"-actions")) {
+			// View action.
+			if sub.GetSubscriptionType() == models.SubscriptionTypeFeed && sub.GetLink() != "" {
 				@partials.MenuItem() {
 					<a
-						hx-get={ "/subscriptions/" + sub.GetID() + "/edit" }
-						hx-target={ ContentID.Target() }
-						hx-swap="innerMorph show:top transition:true"
-						hx-trigger="click consume"
-						hx-nonce={ templ.GetNonce(ctx) }
+						href={ sub.GetLink() }
+						rel="noopener"
+						target="_blank"
+						_="on click halt the event's bubbling"
 					>
-						@tableroutline.Edit(templ.Attributes{"class": " size-5 stroke-base-content", "aria-hidden": "true"})
-						Edit Subscription
-					</a>
-				}
-				// Unsubscribe action.
-				@partials.MenuItem() {
-					<a
-						hx-get={ "/subscriptions/" + sub.GetID() + "/remove" }
-						hx-target={ ModalContainerID.Target() }
-						hx-vals={ templ.JSONString(map[string]string{"confirmed": "false"}) }
-						hx-trigger="click consume"
-						hx-nonce={ templ.GetNonce(ctx) }
-					>
-						@tableroutline.Trash(templ.Attributes{"class": " size-5 stroke-base-content", "aria-hidden": "true"})
-						Remove Subscription
-					</a>
-				}
-				// Report issue action.
-				@partials.MenuItem() {
-					<a
-						hx-get="/issue"
-						hx-target={ ContentID.Target() }
-						hx-replace-url="true"
-						hx-vals={ templ.JSONString(map[string]string{"object_id": sub.GetID()}) }
-						hx-trigger="click consume"
-						hx-nonce={ templ.GetNonce(ctx) }
-					>
-						@tableroutline.Flag2(templ.Attributes{"class": " size-5 stroke-base-content", "aria-hidden": "true"})
-						Report an Issue
+						@tableroutline.ExternalLink(templ.Attributes{"class": "size-5 stroke-base-content", "aria-hidden": "true"})
+						Feed Website
 					</a>
 				}
 			}
-		</el-dropdown>
-	</div>
+			if sub.HasGeoInfo() {
+				@partials.MenuItem() {
+					<a
+						hx-get="/map"
+						hx-target={ ContentID.Target() }
+						hx-swap="innerMorph show:top transition:true"
+						hx-trigger="click consume"
+						hx-vals={ templ.JSONString(map[string]string{"subscriptions": sub.GetID()}) }
+						hx-push-url="true"
+						hx-nonce={ templ.GetNonce(ctx) }
+					>
+						@tableroutline.Map2(templ.Attributes{"class": "size-5 stroke-base-content", "aria-hidden": "true"})
+						Map articles
+					</a>
+				}
+			}
+			// Edit action.
+			@partials.MenuItem() {
+				<a
+					hx-get={ "/subscriptions/" + sub.GetID() + "/edit" }
+					hx-target={ ContentID.Target() }
+					hx-swap="innerMorph show:top transition:true"
+					hx-trigger="click consume"
+					hx-nonce={ templ.GetNonce(ctx) }
+				>
+					@tableroutline.Edit(templ.Attributes{"class": " size-5 stroke-base-content", "aria-hidden": "true"})
+					Edit Subscription
+				</a>
+			}
+			// Unsubscribe action.
+			@partials.MenuItem() {
+				<a
+					hx-get={ "/subscriptions/" + sub.GetID() + "/remove" }
+					hx-target={ ModalContainerID.Target() }
+					hx-vals={ templ.JSONString(map[string]string{"confirmed": "false"}) }
+					hx-trigger="click consume"
+					hx-nonce={ templ.GetNonce(ctx) }
+				>
+					@tableroutline.Trash(templ.Attributes{"class": " size-5 stroke-base-content", "aria-hidden": "true"})
+					Remove Subscription
+				</a>
+			}
+			// Report issue action.
+			@partials.MenuItem() {
+				<a
+					hx-get="/issue"
+					hx-target={ ContentID.Target() }
+					hx-replace-url="true"
+					hx-vals={ templ.JSONString(map[string]string{"object_id": sub.GetID()}) }
+					hx-trigger="click consume"
+					hx-nonce={ templ.GetNonce(ctx) }
+				>
+					@tableroutline.Flag2(templ.Attributes{"class": " size-5 stroke-base-content", "aria-hidden": "true"})
+					Report an Issue
+				</a>
+			}
+		}
+	</el-dropdown>
 }

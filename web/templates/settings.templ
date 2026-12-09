@@ -1118,41 +1118,38 @@ templ subscriptionsTable(subscriptions models.Subscriptions) {
 				<td>
 					<div class="flex shrink-0 items-center gap-1">
 						// Mark all read action.
-						<div class="tooltip" data-tip="Mark selected read">
-							<button
-								class="btn btn-square btn-ghost btn-md"
-								hx-post={ "/subscriptions/" + string(models.MarkRead) }
-								hx-target={ ContentID.Target() }
-								hx-include="[name='selected_subscriptions']"
-								hx-nonce={ templ.GetNonce(ctx) }
-							>
-								@tableroutline.MailOpened(templ.Attributes{"class": "stroke-primary", "aria-hidden": "true"})
-							</button>
-						</div>
+						<button
+							class="btn btn-square btn-ghost btn-md tooltip"
+							hx-post={ "/subscriptions/" + string(models.MarkRead) }
+							hx-target={ ContentID.Target() }
+							hx-include="[name='selected_subscriptions']"
+							hx-nonce={ templ.GetNonce(ctx) }
+							data-tip="Mark selected read"
+						>
+							@tableroutline.MailOpened(templ.Attributes{"class": "stroke-primary", "aria-hidden": "true"})
+						</button>
 						// Mark all unread action.
-						<div class="tooltip" data-tip="Mark selected unread">
-							<button
-								class="btn btn-square btn-ghost btn-md"
-								hx-post={ "/subscriptions/" + string(models.MarkUnread) }
-								hx-target={ ContentID.Target() }
-								hx-include="[name='selected_subscriptions']"
-								hx-nonce={ templ.GetNonce(ctx) }
-							>
-								@tableroutline.Mail(templ.Attributes{"class": "stroke-primary", "aria-hidden": "true"})
-							</button>
-						</div>
+						<button
+							class="btn btn-square btn-ghost btn-md tooltip"
+							hx-post={ "/subscriptions/" + string(models.MarkUnread) }
+							hx-target={ ContentID.Target() }
+							hx-include="[name='selected_subscriptions']"
+							hx-nonce={ templ.GetNonce(ctx) }
+							data-tip="Mark selected unread"
+						>
+							@tableroutline.Mail(templ.Attributes{"class": "stroke-primary", "aria-hidden": "true"})
+						</button>
 						// Unsubscribe all action.
-						<div class="tooltip" data-tip="Unsubscribe from selected">
-							<button
-								class="btn btn-square btn-ghost btn-md"
-								hx-post="/subscriptions/remove"
-								hx-target={ ModalContainerID.Target() }
-								hx-include="[name='selected_subscriptions']"
-								hx-nonce={ templ.GetNonce(ctx) }
-							>
-								@tableroutline.Trash(templ.Attributes{"class": "stroke-primary", "aria-hidden": "true"})
-							</button>
-						</div>
+						<button
+							class="btn btn-square btn-ghost btn-md tooltip"
+							hx-post="/subscriptions/remove"
+							hx-target={ ModalContainerID.Target() }
+							hx-include="[name='selected_subscriptions']"
+							hx-nonce={ templ.GetNonce(ctx) }
+							data-tip="Unsubscribe from selected"
+						>
+							@tableroutline.Trash(templ.Attributes{"class": "stroke-primary", "aria-hidden": "true"})
+						</button>
 					</div>
 				</td>
 				<td></td>
@@ -1207,33 +1204,31 @@ templ subscriptionsTable(subscriptions models.Subscriptions) {
 							// Mark action.
 							@SubscriptionMarkToggle(subscription)
 							// Edit action.
-							<div class="tooltip" data-tip="Edit subscription">
-								<button
-									hx-get={ "/subscriptions/" + subscription.GetID() + "/edit" }
-									hx-target={ ContentID.Target() }
-									hx-swap="innerMorph show:top transition:true"
-									hx-trigger="click consume"
-									hx-nonce={ templ.GetNonce(ctx) }
-									class="btn btn-square btn-ghost btn-md"
-								>
-									<span class="sr-only">{ "Edit "+subscription.GetTitle() }</span>
-									@tableroutline.Edit(templ.Attributes{"class": "size-5 stroke-primary", "aria-hidden": "true"})
-								</button>
-							</div>
+							<button
+								hx-get={ "/subscriptions/" + subscription.GetID() + "/edit" }
+								hx-target={ ContentID.Target() }
+								hx-swap="innerMorph show:top transition:true"
+								hx-trigger="click consume"
+								hx-nonce={ templ.GetNonce(ctx) }
+								class="btn btn-square btn-ghost btn-md tooltip"
+								data-tip="Edit"
+							>
+								<span class="sr-only">{ "Edit "+subscription.GetTitle() }</span>
+								@tableroutline.Edit(templ.Attributes{"class": "size-5 stroke-primary", "aria-hidden": "true"})
+							</button>
 							// Unsubscribe action.
-							<div class="tooltip" data-tip="Unsubscribe">
-								<button
-									class="btn btn-square btn-ghost btn-md"
-									hx-get={ "/subscriptions/" + subscription.GetID() + "/remove" }
-									hx-target={ ModalContainerID.Target() }
-									hx-vals={ templ.JSONString(map[string]string{"confirmed": "false"}) }
-									hx-trigger="click consume"
-									hx-nonce={ templ.GetNonce(ctx) }
-								>
-									<span class="sr-only">{ "Unsubscribe from "+subscription.GetTitle() }</span>
-									@tableroutline.Trash(templ.Attributes{"class": "size-5 stroke-primary", "aria-hidden": "true"})
-								</button>
-							</div>
+							<button
+								class="btn btn-square btn-ghost btn-md tooltip"
+								data-tip="Unsubscribe"
+								hx-get={ "/subscriptions/" + subscription.GetID() + "/remove" }
+								hx-target={ ModalContainerID.Target() }
+								hx-vals={ templ.JSONString(map[string]string{"confirmed": "false"}) }
+								hx-trigger="click consume"
+								hx-nonce={ templ.GetNonce(ctx) }
+							>
+								<span class="sr-only">{ "Unsubscribe from "+subscription.GetTitle() }</span>
+								@tableroutline.Trash(templ.Attributes{"class": "size-5 stroke-primary", "aria-hidden": "true"})
+							</button>
 						</div>
 					</td>
 				</tr>

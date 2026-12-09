@@ -170,22 +170,22 @@ templ SubscriptionLatestArticles(articles []*models.Article) {
 // latestArticleSummary renders details about a latest article for a subscription.
 templ latestItemSummary(item *models.Item) {
 	<li class="my-1 border-l-2 border-accent/40 pl-3 text-base">
-		<div class="tooltip tooltip-bottom" data-tip={ item.GetTitle() }>
-			<a
-				hx-get={ articleURL(item.GetID()) }
-				hx-target={ ContentID.Target() }
-				hx-swap="innerMorph show:top transition:true"
-				hx-trigger="click"
-				hx-push-url="true"
-				hx-nonce={ templ.GetNonce(ctx) }
-				_="on click halt the event's bubbling"
-			>
-				<span class="line-clamp-2 font-serif text-base/7 font-semibold">
-					{ item.GetTitle() }
-				</span>
-				@partials.RelativeTime(item.GetTimestamp(), "shrink-0 text-sm/6 text-base-content")
-			</a>
-		</div>
+		<a
+			hx-get={ articleURL(item.GetID()) }
+			hx-target={ ContentID.Target() }
+			hx-swap="innerMorph show:top transition:true"
+			hx-trigger="click"
+			hx-push-url="true"
+			hx-nonce={ templ.GetNonce(ctx) }
+			data-tip={ item.GetTitle() }
+			_="on click halt the event's bubbling"
+			class="tooltip tooltip-bottom"
+		>
+			<span class="line-clamp-2 font-serif text-base/7 font-semibold">
+				{ item.GetTitle() }
+			</span>
+			@partials.RelativeTime(item.GetTimestamp(), "shrink-0 text-sm/6 text-base-content")
+		</a>
 	</li>
 }
 
