@@ -18,6 +18,7 @@ import (
 	"github.com/immanent-tech/foragd/models"
 	gerror "github.com/immanent-tech/foragd/providers/google/error"
 	"github.com/immanent-tech/foragd/web/templates"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 	"github.com/immanent-tech/foragd/web/templates/partials"
 )
 
@@ -95,7 +96,7 @@ func (m *Manager) HandleInternalError(status int, err error, options ...ErrorOpt
 		// Don't cache errors.
 		res.Header().Set("Cache-Control", "no-store")
 		if req.Method == http.MethodGet {
-			res.Header().Set(htmx.HeaderRetarget, templates.ContentID.Target())
+			res.Header().Set(htmx.HeaderRetarget, layout.ContentID.Target())
 			page.template = templates.InternalError(
 				models.UserFromCtx(req.Context()),
 				page.referer,

@@ -3,13 +3,16 @@
 
 package templates
 
-import "github.com/immanent-tech/foragd/models"
+import (
+	"github.com/immanent-tech/foragd/web/templates/layout"
+	"github.com/immanent-tech/foragd/web/templates/partials"
+)
 
 // ExportSubscriptions renders a form for exporting all subscriptions as an OPML file.
 templ ExportSubscriptions(breadcrumbs Breadcrumbs) {
-	@LayoutInternal("", &InternalLayoutProps{User: models.UserFromCtx(ctx)}) {
-		@templ.Fragment(ContentFragment) {
-			@container() {
+	@layout.PageLayout(layout.WithStyle(layout.Internal)) {
+		@templ.Fragment(layout.ContentFragment) {
+			@partials.Container() {
 				<h1 class="sr-only">Export Subscriptions</h1>
 				<div class="mt-8 md:flex md:items-center md:justify-between">
 					<div class="min-w-0 flex-1">
@@ -32,7 +35,7 @@ templ ExportSubscriptions(breadcrumbs Breadcrumbs) {
 							} else {
 								hx-get={ prev.Path + prev.Fragment }
 							}
-							hx-target={ ContentID.Target() }
+							hx-target={ layout.ContentID.Target() }
 							hx-swap="innerMorph transition:true"
 							hx-push-url="true"
 							hx-nonce={ templ.GetNonce(ctx) }

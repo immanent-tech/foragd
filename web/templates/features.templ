@@ -11,6 +11,7 @@ import (
 	tableroutline "github.com/dimmerz92/go-icons/tabler-outline"
 	"github.com/immanent-tech/foragd/web/templates/components"
 	"github.com/immanent-tech/foragd/web/templates/element"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 	"github.com/immanent-tech/foragd/web/templates/partials"
 	"github.com/indaco/teseo/schemaorg"
 	"golang.org/x/text/cases"
@@ -179,7 +180,7 @@ templ featuresLists() {
 }
 
 templ Features() {
-	@LayoutExternal() {
+	@layout.PageLayout(layout.WithStyle(layout.External)) {
 		<section class="hero h-dvh">
 			<div class="hero-content flex-col text-center sm:flex-row">
 				<div class="isolate">
@@ -212,7 +213,7 @@ templ Features() {
 }
 
 templ FeaturesPageCollect(baseURL *url.URL) {
-	@LayoutExternal() {
+	@layout.PageLayout(layout.WithStyle(layout.External)) {
 		<section class="hero h-dvh">
 			<div class="hero-content flex-col text-center sm:flex-row">
 				<div class="max-w-md">
@@ -456,7 +457,7 @@ templ FeaturesPageCollect(baseURL *url.URL) {
 }
 
 templ FeaturesPageCurate(baseURL *url.URL) {
-	@LayoutExternal() {
+	@layout.PageLayout(layout.WithStyle(layout.External)) {
 		<section class="hero h-dvh">
 			<div class="hero-content flex-col text-center sm:flex-row">
 				<div class="max-w-md">
@@ -667,7 +668,7 @@ templ FeaturesPageCurate(baseURL *url.URL) {
 }
 
 templ FeaturesPageConsume(baseURL *url.URL) {
-	@LayoutExternal() {
+	@layout.PageLayout(layout.WithStyle(layout.External)) {
 		<section class="hero h-dvh">
 			<div class="hero-content flex-col text-center sm:flex-row">
 				<div class="max-w-md">

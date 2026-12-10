@@ -8,8 +8,8 @@ package handlers
 import (
 	"net/http"
 
-	"github.com/immanent-tech/foragd/web/templates"
 	"github.com/immanent-tech/foragd/web/templates/element"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 	"github.com/immanent-tech/foragd/web/templates/partials"
 )
 
@@ -17,7 +17,7 @@ import (
 func (m *Manager) HandleUpdatesToast(res http.ResponseWriter, req *http.Request, path string, values any) {
 	toast := partials.UpdatesToast(
 		element.WithHXMethod(http.MethodGet, path),
-		element.WithHXTarget(templates.ContentID.Target()),
+		element.WithHXTarget(layout.ContentID.Target()),
 		element.WithHXSwap("innerMorph scroll:top transition:true"),
 		element.WithHXValues(values),
 	)

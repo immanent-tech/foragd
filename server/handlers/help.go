@@ -15,6 +15,7 @@ import (
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/web"
 	"github.com/immanent-tech/foragd/web/templates"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 )
 
 type Help struct {
@@ -54,14 +55,14 @@ func (m *Manager) DocumentationHandler(path string) http.HandlerFunc {
 		}
 
 		if user := models.UserFromCtx(req.Context()); user != nil {
-			page.template = templates.LayoutInternal(
-				"",
-				&templates.InternalLayoutProps{User: user},
-				templates.Document(mdHTML),
+			page.template = layout.PageLayout(
+				layout.WithStyle(layout.Internal),
+				layout.WithContent(templates.Document(mdHTML)),
 			)
 		} else {
-			page.template = templates.LayoutExternal(
-				templates.Document(mdHTML),
+			page.template = layout.PageLayout(
+				layout.WithStyle(layout.External),
+				layout.WithContent(templates.Document(mdHTML)),
 			)
 		}
 		page.Handle().ServeHTTP(res, req.WithContext(req.Context()))

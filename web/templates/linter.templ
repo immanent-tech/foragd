@@ -4,6 +4,7 @@ import (
 	tableroutline "github.com/dimmerz92/go-icons/tabler-outline"
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/web/templates/element"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 	"github.com/immanent-tech/foragd/web/templates/partials"
 	"github.com/immanent-tech/go-base/pkg/htmlx"
 	"github.com/immanent-tech/go-syndication/linter"
@@ -12,8 +13,8 @@ import (
 )
 
 templ Linter() {
-	@LayoutExternal() {
-		@container() {
+	@layout.PageLayout(layout.WithStyle(layout.External)) {
+		@partials.Container() {
 			<div class="isolate">
 				@pageHeading(element.WithClasses("mt-12")) {
 					@pageTitle("Free RSS and Atom Feed Linter")

@@ -17,6 +17,7 @@ import (
 
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/web/templates"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 )
 
 type Favorites struct {
@@ -29,7 +30,7 @@ func (m *Manager) HandleListFavorites(subSvc SubscriptionsService, itemSvc ItemS
 		Page: m.NewPage("/favorites",
 			WithSummary("Favorites"),
 			WithDescription("View your favorite subscriptions and articles"),
-			WithNavigation(templates.NavFavorites),
+			WithNavigation(layout.NavFavorites),
 		),
 	}
 	return func(res http.ResponseWriter, req *http.Request) {

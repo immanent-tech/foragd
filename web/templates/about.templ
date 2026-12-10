@@ -5,9 +5,10 @@ package templates
 
 import "github.com/dimmerz92/go-icons/tabler-outline"
 import "github.com/immanent-tech/foragd/web/templates/partials"
+import "github.com/immanent-tech/foragd/web/templates/layout"
 
 templ About() {
-	@LayoutExternal() {
+	@layout.PageLayout(layout.WithStyle(layout.External)) {
 		<div class="min-h-dvh snap-y snap-mandatory overflow-y-scroll md:snap-none">
 			// Main Hero Section.
 			<section class="hero h-dvh snap-start md:snap-align-none">

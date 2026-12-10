@@ -8,6 +8,7 @@ package templates
 import (
 	"fmt"
 	"github.com/immanent-tech/foragd/web/templates/components"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 	"github.com/immanent-tech/go-base/pkg/htmx"
 	"github.com/immanent-tech/go-base/server/handlers/assets"
 	"go.opentelemetry.io/otel"
@@ -15,24 +16,6 @@ import (
 )
 
 var tracer = otel.Tracer("github.com/immanent-tech/foragd/web/templates")
-
-var (
-	// ContentID is the ID attribute value of the main content of the page.
-	ContentID = htmx.ID("content")
-	// ModalContainerID is the ID attribute value of element that can show modals.
-	ModalContainerID = htmx.ID("modals")
-)
-
-type FragmentKey string
-
-const (
-	// BodyFragment is a fragment key pointing to tbe body section of a page.
-	BodyFragment FragmentKey = "body"
-	// ContentFragment is a fragment key pointing to the main content of a page.
-	ContentFragment FragmentKey = "content"
-	// PaginateFragment is a fragment key pointing to the content to render when paginating.
-	PaginateFragment FragmentKey = "paginate"
-)
 
 const (
 	HeaderSlot = "Header"
@@ -135,9 +118,9 @@ templ CreatePage(appCfg AppConfig, session SessionManager, page Page) {
 			// Hidden input to get and store user timezone from browser.
 			<input id="timezone" type="hidden" name="timezone" _="init set my value to Intl.DateTimeFormat().resolvedOptions().timeZone"/>
 			// Container for modals.
-			<div id={ ModalContainerID.String() }></div>
+			<div id={ layout.ModalContainerID.String() }></div>
 			// Main page content.
-			@templ.Fragment(BodyFragment) {
+			@templ.Fragment(layout.BodyFragment) {
 				@page.GetTemplate()
 			}
 			// Notifications.

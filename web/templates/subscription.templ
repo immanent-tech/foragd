@@ -15,6 +15,7 @@ import (
 	"github.com/immanent-tech/foragd/providers/ollama"
 	"github.com/immanent-tech/foragd/web/templates/components"
 	"github.com/immanent-tech/foragd/web/templates/element"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 	"github.com/immanent-tech/foragd/web/templates/partials"
 	"github.com/immanent-tech/go-base/pkg/htmx"
 	"net/http"
@@ -96,11 +97,11 @@ templ SubscriptionMarkToggle(subscription *models.Subscription, options ...eleme
 
 // ListSubscriptions renders the list of subscriptions in a grid layout with filtering controls and an actions menu.
 templ ListSubscriptions(response *models.ListSubscriptionsResponse) {
-	@LayoutInternal(NavSubscriptions, &InternalLayoutProps{User: models.UserFromCtx(ctx)}) {
-		@templ.Fragment(ContentFragment) {
+	@layout.PageLayout(layout.WithStyle(layout.Internal)) {
+		@templ.Fragment(layout.ContentFragment) {
 			@partials.BackToTopButton()
 			@components.PullToRefreshSentinel()
-			@container(element.WithClasses("pt-4 ptr-scroll"), element.WithAttribute("_", "install PullToRefresh(threshold: 70)")) {
+			@partials.Container(element.WithClasses("pt-4 ptr-scroll"), element.WithAttribute("_", "install PullToRefresh(threshold: 70)")) {
 				// Show a page header.
 				@pageHeading() {
 					@pageTitle("Subscriptions")
@@ -136,11 +137,11 @@ templ ListSubscriptions(response *models.ListSubscriptionsResponse) {
 templ listSubscriptionsGrid(response *models.ListSubscriptionsResponse) {
 	<div>
 		@partials.Grid(element.WithHXMethod(http.MethodGet, string(routeSubscriptions)),
-			element.WithHXTarget(ContentID.Target()),
+			element.WithHXTarget(layout.ContentID.Target()),
 			element.WithHXTrigger("refresh"),
 			element.WithHXIndicator("#refreshing"),
 		) {
-			@templ.Fragment(PaginateFragment) {
+			@templ.Fragment(layout.PaginateFragment) {
 				for idx, sub := range response.Subscriptions {
 					@SubscriptionCard(idx, sub) {
 						@SubscriptionLatestArticles(sub.Articles)
@@ -172,7 +173,7 @@ templ latestItemSummary(item *models.Item) {
 	<li class="my-1 border-l-2 border-accent/40 pl-3 text-base">
 		<a
 			hx-get={ articleURL(item.GetID()) }
-			hx-target={ ContentID.Target() }
+			hx-target={ layout.ContentID.Target() }
 			hx-swap="innerMorph show:top transition:true"
 			hx-trigger="click"
 			hx-push-url="true"
@@ -193,7 +194,7 @@ templ ListMarkAllSubscriptionsButton(a MarkAction) {
 	<button
 		class="group btn border-neutral/15 btn-outline btn-sm"
 		hx-post={ a.Path }
-		hx-target={ ModalContainerID.Target() }
+		hx-target={ layout.ModalContainerID.Target() }
 		hx-include=".card > input"
 		hx-nonce={ templ.GetNonce(ctx) }
 	>
@@ -217,7 +218,7 @@ templ ListMarkSubscriptionButton(a MarkAction) {
 	<button
 		class="group btn border-neutral/15 btn-outline btn-sm"
 		hx-post={ a.Path }
-		hx-target={ ModalContainerID.Target() }
+		hx-target={ layout.ModalContainerID.Target() }
 		hx-nonce={ templ.GetNonce(ctx) }
 	>
 		<span class="hidden items-center group-[.htmx-request]:inline-flex">
@@ -253,7 +254,7 @@ templ listSubscriptionsButtons(response *models.ListSubscriptionsResponse) {
 	}}
 	<button
 		hx-post={ "/subscriptions/" + string(mark) }
-		hx-target={ ModalContainerID.Target() }
+		hx-target={ layout.ModalContainerID.Target() }
 		hx-include=".card > input"
 		hx-nonce={ templ.GetNonce(ctx) }
 		class="btn border-neutral/15 btn-outline btn-sm"
@@ -268,7 +269,7 @@ templ listSubscriptionsButtons(response *models.ListSubscriptionsResponse) {
 	</button>
 	<button
 		hx-get="/subscriptions/add"
-		hx-target={ ContentID.Target() }
+		hx-target={ layout.ContentID.Target() }
 		hx-swap="innerMorph show:top transition:true"
 		hx-nonce={ templ.GetNonce(ctx) }
 		class="btn hidden border-neutral/15 btn-outline btn-sm sm:flex"
@@ -291,13 +292,13 @@ templ listSubscriptionsActions(response *models.ListSubscriptionsResponse) {
 		</button>
 		<ul
 			role="menu"
-			class="menu menu-md dropdown-content z-[1] mt-2 w-52 rounded-box bg-base-100 p-2 shadow"
+			class="menu menu-md dropdown-content z-1 mt-2 w-52 rounded-box bg-base-100 p-2 shadow"
 			aria-label="Subscription actions menu"
 		>
 			<li>
 				<button
 					hx-get="/subscriptions/add"
-					hx-target={ ContentID.Target() }
+					hx-target={ layout.ContentID.Target() }
 					hx-swap="innerMorph show:top transition:true"
 					hx-nonce={ templ.GetNonce(ctx) }
 					class="btn btn-outline"
@@ -309,7 +310,7 @@ templ listSubscriptionsActions(response *models.ListSubscriptionsResponse) {
 			<li>
 				<button
 					hx-post={ "/subscriptions/" + string(models.MarkRead) }
-					hx-target={ ModalContainerID.Target() }
+					hx-target={ layout.ModalContainerID.Target() }
 					hx-include=".card > input"
 					hx-nonce={ templ.GetNonce(ctx) }
 					class="btn btn-outline"
@@ -321,7 +322,7 @@ templ listSubscriptionsActions(response *models.ListSubscriptionsResponse) {
 			<li>
 				<button
 					hx-post={ "/subscriptions/" + string(models.MarkUnread) }
-					hx-target={ ModalContainerID.Target() }
+					hx-target={ layout.ModalContainerID.Target() }
 					hx-include=".card > input"
 					hx-nonce={ templ.GetNonce(ctx) }
 					class="btn btn-outline"
@@ -336,9 +337,9 @@ templ listSubscriptionsActions(response *models.ListSubscriptionsResponse) {
 
 // AddFeedSubscription is a page for adding a new subscription to a feed.
 templ AddFeedSubscription(request *models.FeedSubscriptionRequest) {
-	@LayoutInternal(NavSubscriptions, &InternalLayoutProps{User: models.UserFromCtx(ctx)}) {
-		@templ.Fragment(ContentFragment) {
-			@container(element.WithClasses("pt-4")) {
+	@layout.PageLayout(layout.WithStyle(layout.Internal)) {
+		@templ.Fragment(layout.ContentFragment) {
+			@partials.Container(element.WithClasses("pt-4")) {
 				@pageHeading() {
 					@pageTitle("Add a subscription")
 				}
@@ -439,7 +440,7 @@ templ AddFeedSubscription(request *models.FeedSubscriptionRequest) {
 						<div
 							class="card-body cursor-pointer touch-manipulation rounded-box bg-base-200 hover:border hover:border-secondary hover:shadow-md active:scale-[0.98]"
 							hx-get="/subscriptions/add/group"
-							hx-target={ ContentID.Target() }
+							hx-target={ layout.ContentID.Target() }
 							hx-push-url="true"
 							hx-nonce={ templ.GetNonce(ctx) }
 						>
@@ -452,7 +453,7 @@ templ AddFeedSubscription(request *models.FeedSubscriptionRequest) {
 						<div
 							class="card-body cursor-pointer touch-manipulation rounded-box bg-base-200 hover:border hover:border-secondary hover:shadow-md active:scale-[0.98]"
 							hx-get="/subscriptions/add/search"
-							hx-target={ ContentID.Target() }
+							hx-target={ layout.ContentID.Target() }
 							hx-include="#search-filters"
 							hx-push-url="true"
 							hx-nonce={ templ.GetNonce(ctx) }
@@ -501,9 +502,9 @@ templ AddFeedSubscription(request *models.FeedSubscriptionRequest) {
 
 // EditFeedSubscription is a page for editing an existing feed subscription.
 templ EditFeedSubscription(request *models.FeedSubscriptionRequest, breadcrumbs Breadcrumbs) {
-	@LayoutInternal(NavSubscriptions, &InternalLayoutProps{User: models.UserFromCtx(ctx)}) {
-		@templ.Fragment(ContentFragment) {
-			@narrowContainer(element.WithClasses("pt-4")) {
+	@layout.PageLayout(layout.WithStyle(layout.Internal)) {
+		@templ.Fragment(layout.ContentFragment) {
+			@partials.NarrowContainer(element.WithClasses("pt-4")) {
 				@manageFeedSubscription("edit", request, breadcrumbs)
 			}
 		}
@@ -627,9 +628,9 @@ templ EditSearchSubscription(request *models.SearchSubscriptionRequest, breadcru
 
 // manageSearchSubscription generates the appropriate form layout for either adding or editing a search subscription.
 templ manageSearchSubscription(action string, request *models.SearchSubscriptionRequest, breadcrumbs Breadcrumbs) {
-	@LayoutInternal(NavSubscriptions, &InternalLayoutProps{User: models.UserFromCtx(ctx)}) {
-		@templ.Fragment(ContentFragment) {
-			@narrowContainer(element.WithClasses("pt-4")) {
+	@layout.PageLayout(layout.WithStyle(layout.Internal)) {
+		@templ.Fragment(layout.ContentFragment) {
+			@partials.NarrowContainer(element.WithClasses("pt-4")) {
 				@pageHeading() {
 					{{ var title string }}
 					switch action {
@@ -798,9 +799,9 @@ templ EditGroupSubscription(request *models.GroupSubscriptionRequest, breadcrumb
 
 // manageGroupSubscription generates the appropriate form layout for either adding or editing a group subscription.
 templ manageGroupSubscription(action string, request *models.GroupSubscriptionRequest, breadcrumbs Breadcrumbs) {
-	@LayoutInternal(NavSubscriptions, &InternalLayoutProps{User: models.UserFromCtx(ctx)}) {
-		@templ.Fragment(ContentFragment) {
-			@narrowContainer(element.WithClasses("pt-4")) {
+	@layout.PageLayout(layout.WithStyle(layout.Internal)) {
+		@templ.Fragment(layout.ContentFragment) {
+			@partials.NarrowContainer(element.WithClasses("pt-4")) {
 				@pageHeading() {
 					{{ var title string }}
 					switch action {
@@ -926,9 +927,9 @@ templ AddSubscriptionToGroup(id, name string) {
 }
 
 templ EditEmailSubscription(request *models.EditEmailSubscriptionRequest, breadcrumbs Breadcrumbs) {
-	@LayoutInternal(NavSubscriptions, &InternalLayoutProps{User: models.UserFromCtx(ctx)}) {
-		@templ.Fragment(ContentFragment) {
-			@container(element.WithClasses("pt-4")) {
+	@layout.PageLayout(layout.WithStyle(layout.Internal)) {
+		@templ.Fragment(layout.ContentFragment) {
+			@partials.Container(element.WithClasses("pt-4")) {
 				@pageHeading() {
 					@pageTitle("Editing " + request.Customisation.GetNickname())
 				}
@@ -1156,7 +1157,7 @@ templ editSubscriptionFormButtons(action string, breadcrumbs Breadcrumbs) {
 			} else {
 				hx-get={ prev.String() }
 			}
-			hx-target={ ContentID.Target() }
+			hx-target={ layout.ContentID.Target() }
 			hx-swap="innerMorph transition:true"
 			hx-push-url="true"
 			hx-nonce={ templ.GetNonce(ctx) }
@@ -1348,7 +1349,7 @@ func generateSubscriptionViewAttributes(ctx context.Context, s *models.Subscript
 	}
 	return htmx.NewAttributes(
 		htmx.WithHXMethod(http.MethodGet, path),
-		htmx.WithHXTarget(ContentID.Target()),
+		htmx.WithHXTarget(layout.ContentID.Target()),
 		htmx.WithHXSwap("innerMorph show:top transition:true"),
 		htmx.WithHXPushURL(path),
 		htmx.WithHXTrigger("click consume"),
@@ -1375,7 +1376,7 @@ templ subscriptionCategoryBadges(subscription *models.Subscription) {
 				}}
 				@CategoryBadge(category,
 					element.WithHXMethod(http.MethodGet, "/subscriptions"),
-					element.WithHXTarget(ContentID.Target()),
+					element.WithHXTarget(layout.ContentID.Target()),
 					element.WithHXValues(filters),
 					element.WithClasses(extraClasses),
 					element.WithHXTrigger("click consume"),
@@ -1431,4 +1432,36 @@ templ thumbnail(img *models.RemoteImage, altText string) {
 			</span>
 		}
 	</div>
+}
+
+templ ActionSuggestionSubscriptions(subscriptions models.Subscriptions) {
+	<div id="subscriptions-group-label" class="px-3 py-4 font-semibold text-base-content/80">Subscriptions</div>
+	for subscription := range slices.Values(subscriptions) {
+		<a
+			class="group flex cursor-default items-center rounded-md px-3 py-2 select-none focus:outline-hidden aria-selected:bg-primary aria-selected:text-primary-content"
+			_="on htmx:after:request call document.getElementById('commands').close()"
+			{ generateSubscriptionViewAttributes(ctx,subscription)... }
+		>
+			<div class="flex-none">
+				if img := subscription.GetImage(); img == "" {
+					@tableroutline.Rss(templ.Attributes{"class": "", "aria-hidden": "true"})
+				} else {
+					@partials.Thumbnail(
+						&models.RemoteImage{
+							URL:   img,
+							Title: new(subscription.GetTitle()),
+						},
+						subscription.GetTitle(),
+						"size-6",
+					)
+				}
+			</div>
+			<div class="ml-3 line-clamp-1 flex-auto tracking-tight text-pretty" title={ subscription.GetTitle() }>
+				{ subscription.GetTitle() }
+			</div>
+			<span aria-hidden="true" class="ml-3 hidden flex-none text-primary-content/50 group-aria-selected:inline">
+				Go to...
+			</span>
+		</a>
+	}
 }

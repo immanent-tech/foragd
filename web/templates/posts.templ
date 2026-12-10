@@ -6,6 +6,7 @@ package templates
 import (
 	"encoding/json"
 	"github.com/immanent-tech/foragd/web/templates/element"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 	"github.com/immanent-tech/foragd/web/templates/partials"
 	"github.com/immanent-tech/go-base/pkg/markdownx"
 	"github.com/immanent-tech/go-base/pkg/textx"
@@ -21,8 +22,8 @@ type PostsData struct {
 }
 
 templ PostsIndex(posts PostsData) {
-	@LayoutExternal() {
-		@container(element.WithClasses("pt-4")) {
+	@layout.PageLayout(layout.WithStyle(layout.External)) {
+		@partials.Container(element.WithClasses("pt-4")) {
 			@partials.BackToTopButton()
 			@pageHeading() {
 				@pageTitle("The Foragd Blog. RSS Feed Reader Guides, Tips and Comparisons")
@@ -136,7 +137,7 @@ templ PostsIndex(posts PostsData) {
 //
 // See also: https://developers.google.com/search/docs/appearance/structured-data/article#microdata
 templ Post(post *markdownx.File) {
-	@LayoutExternal() {
+	@layout.PageLayout(layout.WithStyle(layout.External)) {
 		// Show a subtle reading progress bar across the top of the article.
 		<div
 			id="progress-bar"
@@ -152,7 +153,7 @@ templ Post(post *markdownx.File) {
         end"
 		></div>
 		@partials.BackToTopButton()
-		@narrowContainer() {
+		@partials.NarrowContainer() {
 			// <div class="breadcrumbs text-sm">
 			// 	<ul>
 			// 		<li><a href="/blog">Blog</a></li>

@@ -503,7 +503,7 @@ func newClient(blockInternal bool) *resty.Client {
 		SetRedirectPolicy(resty.FlexibleRedirectPolicy(5)).
 		SetHeader("Accept", "image/*").
 		SetRetryCount(1).
-		SetRetryWaitTime(500 * time.Millisecond).
+		SetRetryWaitTime(250 * time.Millisecond).
 		SetRetryMaxWaitTime(2 * time.Second).
 		AddRetryCondition(shouldRetry)
 }

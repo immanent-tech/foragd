@@ -3,7 +3,11 @@
 
 package templates
 
-import "github.com/dimmerz92/go-icons/tabler-outline"
+import (
+	"github.com/dimmerz92/go-icons/tabler-outline"
+	"github.com/immanent-tech/foragd/web/templates/layout"
+	"github.com/immanent-tech/foragd/web/templates/partials"
+)
 
 // ChangeType represents the type of change in a release
 type ChangeType string
@@ -106,8 +110,8 @@ func versionBadgeLabel(t VersionType) string {
 
 // ChangelogPage renders a full changelog page
 templ ChangelogPage(releases []Release) {
-	@templ.Fragment(ContentFragment) {
-		@narrowContainer() {
+	@templ.Fragment(layout.ContentFragment) {
+		@partials.NarrowContainer() {
 			// Header
 			<div class="mb-8">
 				<h1 id="page-title" class="mt-4 mb-2 scroll-mt-16 font-display text-2xl/7 font-bold tracking-tight text-balance sm:mt-8 sm:mb-4 sm:text-3xl">Changelog</h1>

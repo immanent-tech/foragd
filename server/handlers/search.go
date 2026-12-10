@@ -21,6 +21,7 @@ import (
 	"github.com/immanent-tech/foragd/service"
 	"github.com/immanent-tech/foragd/web/templates"
 	"github.com/immanent-tech/foragd/web/templates/element"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 )
 
 const (
@@ -130,18 +131,19 @@ func (p *SearchResults) PartialResponse(res http.ResponseWriter, req *http.Reque
 			// Also update the search filters element.
 			template = templ.Join(
 				template,
-				templates.AdvancedSearch(&p.results.Search, templ.Attributes{"hx-swap-oob": "outerMorph"}),
+				layout.AdvancedSearch(&p.results.Search, templ.Attributes{"hx-swap-oob": "outerMorph"}),
 			)
 		}
-		templ.Handler(template, templ.WithFragments(templates.ContentFragment)).ServeHTTP(res, req)
+		templ.Handler(template, templ.WithFragments(layout.ContentFragment)).ServeHTTP(res, req)
 		templ.Handler(templates.Title(p.GetTitle())).ServeHTTP(res, req)
-		templ.Handler(templates.SideBar("", element.WithHXSwapOOB("outerMorph transition:true"))).ServeHTTP(res, req)
-		templ.Handler(templates.Dock("", element.WithHXSwapOOB("outerMorph transition:true"))).ServeHTTP(res, req)
+		templ.Handler(layout.InternalPageSideBar(element.WithHXSwapOOB("outerMorph transition:true"))).
+			ServeHTTP(res, req)
+		templ.Handler(layout.InternalPageDock(element.WithHXSwapOOB("outerMorph transition:true"))).ServeHTTP(res, req)
 	case "/search/paginate":
 		if len(p.results.Articles) == 0 {
 			res.WriteHeader(http.StatusNoContent)
 		} else {
-			templ.Handler(templates.SearchResults(p.results), templ.WithFragments(templates.PaginateFragment)).
+			templ.Handler(templates.SearchResults(p.results), templ.WithFragments(layout.PaginateFragment)).
 				ServeHTTP(res, req)
 		}
 	}
@@ -254,7 +256,7 @@ func (m *Manager) HandleSearchResults(itemSvc ItemService) http.HandlerFunc {
 		}
 
 		if strings.HasSuffix(req.URL.Path, "/paginate") {
-			page.fragment = templates.PaginateFragment
+			page.fragment = layout.PaginateFragment
 			page.PartialResponse(res, req)
 		} else {
 			page.Handle().ServeHTTP(res, req)
@@ -305,7 +307,7 @@ func (m *Manager) AddSubscriptionFilter() http.HandlerFunc {
 			m.HandleInternalError(http.StatusUnprocessableEntity, err).ServeHTTP(res, req)
 			return
 		}
-		m.NewPartial(templates.AddSearchSubscriptionFilter(subscription)).Handle().ServeHTTP(res, req)
+		m.NewPartial(layout.AddSearchSubscriptionFilter(subscription)).Handle().ServeHTTP(res, req)
 	}
 }
 
@@ -338,6 +340,6 @@ func (m *Manager) GetSubscriptionFilterSuggestions(svc SubscriptionsService) htt
 			res.WriteHeader(http.StatusNoContent)
 			return
 		}
-		m.NewPartial(templates.SearchSubscriptionFilterSuggestions(subscriptions)).Handle().ServeHTTP(res, req)
+		m.NewPartial(layout.SearchSubscriptionFilterSuggestions(subscriptions)).Handle().ServeHTTP(res, req)
 	}
 }

@@ -32,6 +32,7 @@ import (
 	"github.com/immanent-tech/foragd/scheduler"
 	"github.com/immanent-tech/foragd/scheduler/jobs"
 	"github.com/immanent-tech/foragd/web/templates"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 )
 
 type Login struct {
@@ -43,7 +44,7 @@ func (p *Login) FullResponse(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *Login) PartialResponse(w http.ResponseWriter, r *http.Request) {
-	templ.Handler(p.template, templ.WithFragments(templates.BodyFragment)).ServeHTTP(w, r)
+	templ.Handler(p.template, templ.WithFragments(layout.BodyFragment)).ServeHTTP(w, r)
 }
 
 // HandleLogin handles user login or sign-up requests.

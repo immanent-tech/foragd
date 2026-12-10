@@ -23,6 +23,7 @@ import (
 	"github.com/zeebo/xxh3"
 
 	"github.com/immanent-tech/go-base/pkg/htmx"
+	"github.com/immanent-tech/go-base/pkg/templx"
 	"github.com/immanent-tech/go-base/server/forms"
 
 	"github.com/immanent-tech/go-base/validation"
@@ -32,6 +33,7 @@ import (
 	"github.com/immanent-tech/foragd/service"
 	"github.com/immanent-tech/foragd/web/templates"
 	"github.com/immanent-tech/foragd/web/templates/element"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 	"github.com/immanent-tech/foragd/web/templates/partials"
 )
 
@@ -151,10 +153,10 @@ func (m *Manager) HandleListSubscriptions(subSvc SubscriptionsService) http.Hand
 		// Choose rendering method based on method (get = page, post = partial).
 		switch req.Method {
 		case http.MethodGet:
-			page.nav = templates.NavSubscriptions
+			page.nav = layout.NavSubscriptions
 			page.Handle().ServeHTTP(res, req)
 		case http.MethodPost:
-			page.fragment = templates.PaginateFragment
+			page.fragment = layout.PaginateFragment
 			// Render new subscription cards.
 			page.PartialResponse(res, req)
 		}
@@ -296,7 +298,7 @@ func postMarkSubscriptionArticles(session SessionManager) PostHandlerHook {
 		}
 		htmx.LocationResponse(
 			htmx.WithLocationPath("/subscriptions"),
-			htmx.WithLocationTarget(templates.ContentID.Target()),
+			htmx.WithLocationTarget(layout.ContentID.Target()),
 			htmx.WithLocationSwap("innerMorph transition:true"),
 			htmx.WithLocationHeaders(map[string]string{
 				models.ActionHeader: "mark-subscription",
@@ -329,7 +331,7 @@ func (m *Manager) HandleBulkMarkSubscriptions(svc SubscriptionsService, mark mod
 			ctx := req.Context()
 			switch {
 			case strings.Contains(req.Referer(), "/settings"):
-				ctx = templates.FragmentKeysToCtx(req.Context(), templates.SubscriptionsTable)
+				ctx = templx.FragmentKeysToCtx(req.Context(), templates.SubscriptionsTable)
 				res.Header().Set(htmx.HeaderRefresh, "true")
 			default:
 				res.Header().Set(htmx.HeaderRefresh, "true")
@@ -457,7 +459,7 @@ func (m *Manager) HandleBulkRemoveSubscriptions(svc SubscriptionsService) http.H
 			ctx := req.Context()
 			switch {
 			case strings.Contains(req.Referer(), "/settings"):
-				ctx = templates.FragmentKeysToCtx(req.Context(), templates.SubscriptionsTable)
+				ctx = templx.FragmentKeysToCtx(req.Context(), templates.SubscriptionsTable)
 				res.Header().Set(htmx.HeaderRefresh, "true")
 			default:
 				res.Header().Set(htmx.HeaderRefresh, "true")
@@ -1041,7 +1043,7 @@ func (m *Manager) HandleAddSubscriptionToSearch() http.HandlerFunc {
 		}
 		for key, value := range request.SuggestedSubscriptions {
 			if value == request.SelectedSubscription {
-				m.NewPartial(templates.AddSearchSubscriptionFilter(&models.AddSubscriptionSearchFilterRequest{
+				m.NewPartial(layout.AddSearchSubscriptionFilter(&models.AddSubscriptionSearchFilterRequest{
 					InputName:        "search.subscriptions",
 					SubscriptionID:   key,
 					SubscriptionName: value,

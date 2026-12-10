@@ -10,14 +10,15 @@ import (
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/providers/ollama"
 	"github.com/immanent-tech/foragd/web/templates/element"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 	"github.com/immanent-tech/foragd/web/templates/partials"
 	"slices"
 )
 
 templ Discover(request *models.SuggestFeedsRequest) {
-	@LayoutInternal(NavDiscover, &InternalLayoutProps{User: models.UserFromCtx(ctx)}) {
-		@templ.Fragment(ContentFragment) {
-			@container(element.WithClasses("pt-4")) {
+	@layout.PageLayout(layout.WithStyle(layout.Internal)) {
+		@templ.Fragment(layout.ContentFragment) {
+			@partials.Container(element.WithClasses("pt-4")) {
 				@pageHeading() {
 					@pageTitle("Discover Feeds")
 				}

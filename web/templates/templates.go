@@ -27,19 +27,6 @@ const (
 type contextKey string
 
 const (
-	NavHome          Navigation = "home"
-	NavSubscriptions Navigation = "subscriptions"
-	NavArticles      Navigation = "articles"
-	NavMap           Navigation = "map"
-	NavFavorites     Navigation = "favorites"
-	NavDiscover      Navigation = "discover"
-	NavSettings      Navigation = "settings"
-)
-
-// Navigation reflects what navigation marker the current page should be placed under.
-type Navigation string
-
-const (
 	routeSubscriptions         Route = "/subscriptions"
 	routeSubscriptionsPaginate Route = "/subscriptions/paginate"
 	routeSubscriptionsUpdates  Route = "/subscriptions/updates"
@@ -83,21 +70,6 @@ type Page interface {
 	ToMetaTags() templ.Component
 	ToJsonLd() templ.Component
 	GetTemplate() templ.Component
-}
-
-func FragmentKeysToCtx(ctx context.Context, keys ...FragmentKey) context.Context {
-	if len(keys) > 0 {
-		return context.WithValue(ctx, fragmentsCtxKey, keys)
-	}
-	return ctx
-}
-
-func FragmentKeysFromCtx(ctx context.Context) []FragmentKey {
-	keys, found := ctx.Value(fragmentsCtxKey).([]FragmentKey)
-	if !found {
-		return nil
-	}
-	return keys
 }
 
 // / initialLetter is the letter shown on the placeholder thumbnail.

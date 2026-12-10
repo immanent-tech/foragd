@@ -8,6 +8,7 @@ import (
 
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/web/templates"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 )
 
 type Discover struct {
@@ -23,7 +24,7 @@ func (m *Manager) HandleDiscover(
 		Page: m.NewPage("/discover",
 			WithSummary("Discover feeds"),
 			WithDescription("Browse by category or search feeds from the Foragd database"),
-			WithNavigation(templates.NavDiscover),
+			WithNavigation(layout.NavDiscover),
 		),
 	}
 	return m.ValidateSubscriptionLimits(userSvc, subSvc, emailSender)(

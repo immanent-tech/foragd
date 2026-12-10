@@ -10,6 +10,7 @@ import (
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/web/templates/components"
 	"github.com/immanent-tech/foragd/web/templates/element"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 	"github.com/immanent-tech/foragd/web/templates/partials"
 	"github.com/immanent-tech/go-base/pkg/textx"
 	"net/http"
@@ -21,13 +22,13 @@ import (
 // ArticleContent renders the complete content of an article.
 templ ArticleContent(a *models.ShowArticleResponse) {
 	{{ article := &a.Article }}
-	@LayoutInternal(NavArticles, &InternalLayoutProps{User: models.UserFromCtx(ctx)}) {
-		@templ.Fragment(ContentFragment) {
+	@layout.PageLayout(layout.WithStyle(layout.Internal)) {
+		@templ.Fragment(layout.ContentFragment) {
 			// Show a subtle reading progress bar across the top of the article.
 			@components.ReadingProgress()
 			// Show a button to scroll back to top of article when user scrolls down page.
 			@partials.BackToTopButton()
-			@container() {
+			@partials.Container() {
 				// Add the subscription ID as a hidden input that htmx can use for actions.
 				<input type="hidden" name="subscriptions" value={ article.GetSubscriptionID() }/>
 				<article id={ article.GetID() } class="w-full sm:mx-auto sm:max-w-prose">
@@ -35,7 +36,7 @@ templ ArticleContent(a *models.ShowArticleResponse) {
 					<div class="my-4 flex items-center text-sm/6 text-neutral">
 						<a
 							hx-get={ routeArticles.String() }
-							hx-target={ ContentID.Target() }
+							hx-target={ layout.ContentID.Target() }
 							hx-swap="innerMorph show:top transition:true"
 							hx-vals={ templ.JSONString(a.Filters) }
 							hx-nonce={ templ.GetNonce(ctx) }
@@ -58,7 +59,7 @@ templ ArticleContent(a *models.ShowArticleResponse) {
 								}}
 								@CategoryBadge(category,
 									element.WithHXMethod(http.MethodGet, routeArticles.String()),
-									element.WithHXTarget(ContentID.Target()),
+									element.WithHXTarget(layout.ContentID.Target()),
 									element.WithHXValues(a.Filters),
 									element.WithHXParams("not subscription_id"),
 									element.WithAttribute("_", "on click halt the event's bubbling"),
@@ -220,7 +221,7 @@ templ showNextPrevActions(resp *models.ShowArticleResponse) {
 		<button
 			class="btn btn-square btn-ghost tooltip tooltip-right"
 			hx-get={ "/articles/" + resp.Article.GetID() + "/prev" }
-			hx-target={ ContentID.Target() }
+			hx-target={ layout.ContentID.Target() }
 			hx-swap="innerMorph transition:true show:top"
 			hx-push-url={ "/articles/" + resp.Article.GetID() }
 			hx-nonce={ templ.GetNonce(ctx) }
@@ -232,7 +233,7 @@ templ showNextPrevActions(resp *models.ShowArticleResponse) {
 		<button
 			class="btn btn-square btn-ghost tooltip tooltip-left"
 			hx-get={ "/articles/" + resp.Article.GetID() + "/next" }
-			hx-target={ ContentID.Target() }
+			hx-target={ layout.ContentID.Target() }
 			hx-swap="innerMorph transition:true show:top"
 			hx-push-url={ "/articles/" + resp.Article.GetID() }
 			hx-nonce={ templ.GetNonce(ctx) }

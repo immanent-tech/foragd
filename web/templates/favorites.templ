@@ -9,15 +9,16 @@ import (
 	"github.com/dimmerz92/go-icons/tabler-outline"
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/web/templates/element"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 	"github.com/immanent-tech/foragd/web/templates/partials"
 	"slices"
 )
 
 // ListFavorites renders subscription and article favorites in a grid layout.
 templ ListFavorites(response *models.ListFavoritesResponse) {
-	@LayoutInternal(NavFavorites, &InternalLayoutProps{User: models.UserFromCtx(ctx)}) {
-		@templ.Fragment(ContentFragment) {
-			@container(element.WithClasses("pt-4")) {
+	@layout.PageLayout(layout.WithStyle(layout.Internal)) {
+		@templ.Fragment(layout.ContentFragment) {
+			@partials.Container(element.WithClasses("pt-4")) {
 				<el-tab-group
 					id="favorites-tabs"
 					_="
@@ -100,7 +101,7 @@ templ ListFavorites(response *models.ListFavoritesResponse) {
 															<li class="my-1 border-l-2 border-accent/40 pl-3 text-base">
 																<a
 																	hx-get={ "/articles/" + item.GetID() }
-																	hx-target={ ContentID.Target() }
+																	hx-target={ layout.ContentID.Target() }
 																	hx-swap="innerMorph show:top transition:true"
 																	hx-trigger="click"
 																	hx-push-url="true"
@@ -129,7 +130,7 @@ templ ListFavorites(response *models.ListFavoritesResponse) {
 									<button
 										type="button"
 										hx-get="/subscriptions"
-										hx-target={ ContentID.Target() }
+										hx-target={ layout.ContentID.Target() }
 										hx-swap="innerMorph show:top transition:true"
 										hx-nonce={ templ.GetNonce(ctx) }
 										class="btn mt-6 btn-primary"
@@ -159,7 +160,7 @@ templ ListFavorites(response *models.ListFavoritesResponse) {
 									<button
 										type="button"
 										hx-get={ routeArticles.String() }
-										hx-target={ ContentID.Target() }
+										hx-target={ layout.ContentID.Target() }
 										hx-swap="innerMorph show:top transition:true"
 										hx-nonce={ templ.GetNonce(ctx) }
 										class="btn mt-6 btn-primary"

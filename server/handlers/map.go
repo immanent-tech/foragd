@@ -21,9 +21,7 @@ type MapArticles struct {
 
 func (m *Manager) HandleMap(itemSvc ItemService) http.HandlerFunc {
 	page := &MapArticles{
-		Page: m.NewPage("/map",
-			WithNavigation(templates.NavMap),
-		),
+		Page: m.NewPage("/map"),
 	}
 	return func(res http.ResponseWriter, req *http.Request) {
 		filters := ListFiltersFromCtx(req.Context())

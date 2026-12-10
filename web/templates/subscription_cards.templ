@@ -10,6 +10,7 @@ import (
 	tableroutline "github.com/dimmerz92/go-icons/tabler-outline"
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/web/templates/element"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 	"github.com/immanent-tech/foragd/web/templates/partials"
 )
 
@@ -144,7 +145,7 @@ templ subscriptionCardFooter(sub *models.Subscription) {
 			if articleFilters := sub.GetArticleFilters(); !articleFilters.IsEmpty() {
 				<button
 					hx-get={ "/subscriptions/" + sub.GetID() + "/edit#article-filtering" }
-					hx-target={ ContentID.Target() }
+					hx-target={ layout.ContentID.Target() }
 					hx-swap="innerMorph show:top transition:true"
 					hx-trigger="click consume"
 					hx-nonce={ templ.GetNonce(ctx) }
@@ -159,7 +160,7 @@ templ subscriptionCardFooter(sub *models.Subscription) {
 			if sub.HasGeoInfo() {
 				<button
 					hx-get="/map"
-					hx-target={ ContentID.Target() }
+					hx-target={ layout.ContentID.Target() }
 					hx-swap="innerMorph show:top transition:true"
 					hx-trigger="click consume"
 					hx-vals={ templ.JSONString(map[string]string{"subscriptions": sub.GetID()}) }
@@ -230,7 +231,7 @@ templ subscriptionCardMiscActionsMenu(sub *models.Subscription) {
 				@partials.MenuItem() {
 					<a
 						hx-get="/map"
-						hx-target={ ContentID.Target() }
+						hx-target={ layout.ContentID.Target() }
 						hx-swap="innerMorph show:top transition:true"
 						hx-trigger="click consume"
 						hx-vals={ templ.JSONString(map[string]string{"subscriptions": sub.GetID()}) }
@@ -246,7 +247,7 @@ templ subscriptionCardMiscActionsMenu(sub *models.Subscription) {
 			@partials.MenuItem() {
 				<a
 					hx-get={ "/subscriptions/" + sub.GetID() + "/edit" }
-					hx-target={ ContentID.Target() }
+					hx-target={ layout.ContentID.Target() }
 					hx-swap="innerMorph show:top transition:true"
 					hx-trigger="click consume"
 					hx-nonce={ templ.GetNonce(ctx) }
@@ -259,7 +260,7 @@ templ subscriptionCardMiscActionsMenu(sub *models.Subscription) {
 			@partials.MenuItem() {
 				<a
 					hx-get={ "/subscriptions/" + sub.GetID() + "/remove" }
-					hx-target={ ModalContainerID.Target() }
+					hx-target={ layout.ModalContainerID.Target() }
 					hx-vals={ templ.JSONString(map[string]string{"confirmed": "false"}) }
 					hx-trigger="click consume"
 					hx-nonce={ templ.GetNonce(ctx) }
@@ -272,7 +273,7 @@ templ subscriptionCardMiscActionsMenu(sub *models.Subscription) {
 			@partials.MenuItem() {
 				<a
 					hx-get="/issue"
-					hx-target={ ContentID.Target() }
+					hx-target={ layout.ContentID.Target() }
 					hx-replace-url="true"
 					hx-vals={ templ.JSONString(map[string]string{"object_id": sub.GetID()}) }
 					hx-trigger="click consume"

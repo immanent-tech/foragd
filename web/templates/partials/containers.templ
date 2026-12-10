@@ -1,12 +1,15 @@
-// Copyright 2025 Joshua Rich <joshua.rich@gmail.com>.
-// SPDX-License-Identifier: 	AGPL-3.0-or-later
+/*
+ * Copyright (c) 2026 Immanent Tech
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
 
-package templates
+
+package partials
 
 import "github.com/immanent-tech/foragd/web/templates/element"
 
-// container constrained to breakpoint with padded content.
-templ container(options ...element.PropertiesOption) {
+// Container constrained to breakpoint with padded content.
+templ Container(options ...element.PropertiesOption) {
 	{{ props := element.NewProperties(options...) }}
 	<div
 		class={ "container mx-auto px-4 sm:px-6 pt-6 sm:pt-8 lg:px-8", props.GetClasses() }
@@ -16,8 +19,8 @@ templ container(options ...element.PropertiesOption) {
 	</div>
 }
 
-// narrowContainer constrained on larger screens with padded content
-templ narrowContainer(options ...element.PropertiesOption) {
+// NarrowContainer constrained on larger screens with padded content
+templ NarrowContainer(options ...element.PropertiesOption) {
 	{{ props := element.NewProperties(options...) }}
 	<div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
 		<div class={ "mx-auto max-w-3xl", props.GetClasses() } { props.GetAllAttributes()... }>

@@ -5,6 +5,7 @@ package templates
 
 import (
 	"github.com/immanent-tech/foragd/models"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 	"github.com/immanent-tech/foragd/web/templates/partials"
 	"slices"
 )
@@ -166,9 +167,9 @@ templ showSubscriptionPlans(request *models.CheckoutRequest) {
 // redirects the user to Paddle for payment.
 templ Checkout(request *models.CheckoutRequest) {
 	{{ user := models.UserFromCtx(ctx) }}
-	@LayoutInternal("", &InternalLayoutProps{User: user}) {
-		@templ.Fragment(ContentFragment) {
-			@container() {
+	@layout.PageLayout(layout.WithStyle(layout.Internal)) {
+		@templ.Fragment(layout.ContentFragment) {
+			@partials.Container() {
 				<div class="flex min-h-svh-safe flex-col">
 					if !user.InTrial() && user.HasValidSubscription() {
 						// User has an active plan, show them an action to manage it.
@@ -211,10 +212,9 @@ templ Checkout(request *models.CheckoutRequest) {
 }
 
 templ PurchaseSubscriptionSuccess(transactionID string) {
-	{{ user := models.UserFromCtx(ctx) }}
-	@LayoutInternal("", &InternalLayoutProps{User: user}) {
-		@templ.Fragment(ContentFragment) {
-			@container() {
+	@layout.PageLayout(layout.WithStyle(layout.Internal)) {
+		@templ.Fragment(layout.ContentFragment) {
+			@partials.Container() {
 				<div class="flex min-h-svh-safe flex-col">
 					<div class="success-icon">🎉</div>
 					<h1>You're all set!</h1>
@@ -249,7 +249,7 @@ templ PurchaseSubscriptionSuccess(transactionID string) {
 							role="button"
 							class="btn btn-primary"
 							hx-get="/home"
-							hx-target={ ContentID.Target() }
+							hx-target={ layout.ContentID.Target() }
 							hx-swap="innerMorph transition:true"
 							hx-trigger="load delay:10s"
 							hx-push-url="true"

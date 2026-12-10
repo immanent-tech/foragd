@@ -14,6 +14,7 @@ import (
 
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/web/templates"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 )
 
 // Home contains data for generating a user home page.
@@ -37,7 +38,7 @@ func (m *Manager) HandleHome(homepageSvc HomePageService) http.HandlerFunc {
 		Page: m.NewPage("/home",
 			WithSummary("Your Home"),
 			WithDescription("Latest Articles and Subscription Updates"),
-			WithNavigation(templates.NavHome),
+			WithNavigation(layout.NavHome),
 		),
 	}
 	return func(res http.ResponseWriter, req *http.Request) {

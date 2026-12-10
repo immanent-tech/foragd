@@ -4,7 +4,7 @@
  */
 
 
-package templates
+package layout
 
 import (
 	"github.com/dimmerz92/go-icons/tabler-filled"
@@ -12,53 +12,56 @@ import (
 	"github.com/immanent-tech/foragd/web/templates/element"
 )
 
-templ Dock(nav Navigation, options ...element.PropertiesOption) {
-	{{ props := element.NewProperties(options...) }}
+templ InternalPageDock(options ...element.PropertiesOption) {
+	{{
+		currentNav := NavFromCtx(ctx)
+		props := element.NewProperties(options...)
+	}}
 	<footer
 		aria-label="Footer Navigation"
 		id="page-dock"
 		class="dock border-t border-neutral/20 bg-base-200 px-safe text-base-content shadow-sm lg:hidden"
 		{ props.GetAllAttributes()... }
 	>
-		@DockItem("/home",
+		@dockItem("/home",
 			"Home",
 			tablerfilled.Home(templ.Attributes{
 				"class":       "size-6 shrink-0 fill-base-content transition-transform duration-150 ease-in-out group-hover:scale-[1.05] group-active:scale-[0.9]",
 				"aria-hidden": "true"}),
-			nav == NavHome,
+			currentNav == NavHome,
 		)
-		@DockItem("/subscriptions",
+		@dockItem("/subscriptions",
 			"Subscriptions",
 			tableroutline.Rss(templ.Attributes{
 				"class":       "size-6 shrink-0 text-base-content transition-transform duration-150 ease-in-out group-hover:scale-[1.05] group-active:scale-[0.9]",
 				"aria-hidden": "true"}),
-			nav == NavSubscriptions,
+			currentNav == NavSubscriptions,
 		)
-		@DockItem("/articles",
+		@dockItem("/articles",
 			"Articles",
 			tablerfilled.FileRss(templ.Attributes{
 				"class":       "size-6 shrink-0 fill-base-content transition-transform duration-150 ease-in-out group-hover:scale-[1.05] group-active:scale-[0.9]",
 				"aria-hidden": "true"}),
-			nav == NavArticles,
+			currentNav == NavArticles,
 		)
-		@DockItem("/favorites",
+		@dockItem("/favorites",
 			"Favorites",
 			tablerfilled.Heart(templ.Attributes{
 				"class":       "size-6 shrink-0 fill-base-content transition-transform duration-150 ease-in-out group-hover:scale-[1.05] group-active:scale-[0.9]",
 				"aria-hidden": "true"}),
-			nav == NavFavorites,
+			currentNav == NavFavorites,
 		)
-		@DockItem("/discover",
+		@dockItem("/discover",
 			"Discover",
 			tableroutline.WorldSearch(templ.Attributes{
 				"class":       "size-6 shrink-0 text-base-content transition-transform duration-150 ease-in-out group-hover:scale-[1.05] group-active:scale-[0.9]",
 				"aria-hidden": "true"}),
-			nav == NavDiscover,
+			currentNav == NavDiscover,
 		)
 	</footer>
 }
 
-templ DockItem(link, label string, icon templ.Component, highlighted bool) {
+templ dockItem(link, label string, icon templ.Component, highlighted bool) {
 	<a
 		hx-get={ link }
 		hx-target={ ContentID.Target() }

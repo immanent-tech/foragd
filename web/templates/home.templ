@@ -12,6 +12,7 @@ import (
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/web/templates/components"
 	"github.com/immanent-tech/foragd/web/templates/element"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 	"github.com/immanent-tech/foragd/web/templates/partials"
 	"go.opentelemetry.io/otel/trace"
 	"net/http"
@@ -33,11 +34,11 @@ templ UserHome(data *HomeData) {
 		ctx, span = tracer.Start(ctx, "render")
 		defer span.End()
 	}}
-	@LayoutInternal(NavHome, &InternalLayoutProps{User: models.UserFromCtx(ctx)}) {
-		@templ.Fragment(ContentFragment) {
+	@layout.PageLayout(layout.WithStyle(layout.Internal)) {
+		@templ.Fragment(layout.ContentFragment) {
 			@partials.BackToTopButton()
 			@components.PullToRefreshSentinel()
-			@container(element.WithClasses("pt-4 ptr-scroll"),
+			@partials.Container(element.WithClasses("pt-4 ptr-scroll"),
 				element.WithAttribute("_", "install PullToRefresh(threshold: 70)")) {
 				if len(data.LatestArticles) == 0 {
 					// User has no unread content, show a message and link to favorites.
@@ -58,7 +59,7 @@ templ UserHome(data *HomeData) {
 					<div
 						class="ptr-content grid grid-cols-1 items-start gap-6 px-2 pt-4 sm:gap-8 xl:grid-cols-3"
 						hx-get="/home"
-						hx-target={ ContentID.Target() }
+						hx-target={ layout.ContentID.Target() }
 						hx-trigger="refresh"
 						hx-indicator="#refreshing"
 						hx-nonce={ templ.GetNonce(ctx) }
@@ -100,7 +101,7 @@ templ homeArticles(articles models.Articles) {
 			@sectionActions() {
 				<a
 					hx-get={ routeArticles.String() }
-					hx-target={ ContentID.Target() }
+					hx-target={ layout.ContentID.Target() }
 					hx-swap="innerMorph show:top transition:true"
 					hx-nonce={ templ.GetNonce(ctx) }
 					class="link text-sm text-secondary link-hover"
@@ -125,7 +126,7 @@ templ homeSubscriptions(subscriptions models.Subscriptions) {
 				<a
 					class="link text-sm text-secondary link-hover"
 					hx-get="/subscriptions"
-					hx-target={ ContentID.Target() }
+					hx-target={ layout.ContentID.Target() }
 					hx-nonce={ templ.GetNonce(ctx) }
 				>All</a>
 			}
@@ -154,7 +155,7 @@ templ homeSubscriptions(subscriptions models.Subscriptions) {
 				class="btn flex w-full items-center justify-center gap-1.5 btn-ghost text-secondary btn-sm"
 				aria-label="Add a new feed"
 				hx-get="/subscriptions/add"
-				hx-target={ ContentID.Target() }
+				hx-target={ layout.ContentID.Target() }
 				hx-push-url="true"
 				hx-indicator="this"
 				hx-nonce={ templ.GetNonce(ctx) }
@@ -166,7 +167,7 @@ templ homeSubscriptions(subscriptions models.Subscriptions) {
 				class="btn flex w-full items-center justify-center gap-1.5 btn-ghost text-secondary btn-sm"
 				aria-label="Discover new feeds"
 				hx-get="/discover"
-				hx-target={ ContentID.Target() }
+				hx-target={ layout.ContentID.Target() }
 				hx-push-url="true"
 				hx-indicator="this"
 				hx-nonce={ templ.GetNonce(ctx) }
@@ -192,7 +193,7 @@ templ homeCategories(categories models.CategoryCounts) {
 					}}
 					@CategoryBadge(category.Category,
 						element.WithHXMethod(http.MethodGet, routeArticles.String()),
-						element.WithHXTarget(ContentID.Target()),
+						element.WithHXTarget(layout.ContentID.Target()),
 						element.WithHXValues(filters),
 						element.WithHXIndicator("this"),
 						element.WithAttribute("_", "on click halt the event's bubbling"),
@@ -205,9 +206,9 @@ templ homeCategories(categories models.CategoryCounts) {
 
 // NewUserHome is a home page displayed for new users, with some instructions and actions to help them set up the app.
 templ NewUserHome() {
-	@LayoutInternal(NavHome, &InternalLayoutProps{User: models.UserFromCtx(ctx)}) {
-		@templ.Fragment(ContentFragment) {
-			@container() {
+	@layout.PageLayout(layout.WithStyle(layout.Internal)) {
+		@templ.Fragment(layout.ContentFragment) {
+			@partials.Container() {
 				<div class="mt-16 animate-fadeinup transition-transform duration-300 ease-in-out animation-delay-[calc(min(var(--i),15)*80ms)]" style="--i: 0">
 					<p class="text-base text-balance text-accent uppercase">Welcome to Foragd</p>
 					<h1 class="my-4 text-2xl/7 font-bold tracking-tight text-balance sm:text-3xl">Your feed reader,<br/>your way.</h1>
@@ -233,7 +234,7 @@ templ newHomeAddFeeds() {
 			<a
 				class="card-body rounded-box bg-base-200 hover:border hover:border-secondary hover:shadow-md active:scale-[0.98]"
 				hx-get="/subscriptions/add"
-				hx-target={ ContentID.Target() }
+				hx-target={ layout.ContentID.Target() }
 				hx-swap="innerMorph show:top transition:true"
 				hx-push-url="true"
 				hx-nonce={ templ.GetNonce(ctx) }
@@ -248,7 +249,7 @@ templ newHomeAddFeeds() {
 			<a
 				class="card-body rounded-box bg-base-200 hover:border hover:border-secondary hover:shadow-md active:scale-[0.98]"
 				hx-get="/import"
-				hx-target={ ContentID.Target() }
+				hx-target={ layout.ContentID.Target() }
 				hx-swap="innerMorph show:top transition:true"
 				hx-push-url="true"
 				hx-nonce={ templ.GetNonce(ctx) }

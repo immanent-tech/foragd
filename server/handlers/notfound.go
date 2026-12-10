@@ -8,6 +8,7 @@ import (
 
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/web/templates"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 )
 
 type NotFoundPage struct {
@@ -23,16 +24,18 @@ func (m *Manager) HandleNotFound() http.HandlerFunc {
 				WithDescription("Could not find the requested page"),
 			),
 		}
-		user := models.UserFromCtx(req.Context())
-		if user == nil {
-			page.template = templates.LayoutExternal(templates.NotFound())
-		} else {
-			page.template = templates.LayoutInternal(
-				"",
-				&templates.InternalLayoutProps{User: user},
-				templates.NotFound(),
-			)
+
+		var layoutStyle layout.Style
+		switch {
+		case models.UserFromCtx(req.Context()) != nil:
+			layoutStyle = layout.Internal
+		default:
+			layoutStyle = layout.External
 		}
+		page.template = layout.PageLayout(
+			layout.WithStyle(layoutStyle),
+			layout.WithContent(templates.NotFound()),
+		)
 		res.Header().Set("Cache-Control", "no-store")
 		res.WriteHeader(http.StatusNotFound)
 		page.Handle().ServeHTTP(res, req)

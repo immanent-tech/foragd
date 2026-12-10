@@ -14,6 +14,7 @@ import (
 
 	"github.com/a-h/templ"
 	"github.com/immanent-tech/go-base/pkg/htmx"
+	"github.com/immanent-tech/go-base/pkg/templx"
 	"github.com/indaco/teseo/opengraph"
 	"github.com/indaco/teseo/schemaorg"
 	slogctx "github.com/veqryn/slog-context"
@@ -21,6 +22,7 @@ import (
 	"github.com/immanent-tech/foragd/web/templates"
 	"github.com/immanent-tech/foragd/web/templates/components"
 	"github.com/immanent-tech/foragd/web/templates/element"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 )
 
 type pageMetadata struct {
@@ -97,8 +99,8 @@ type Page struct {
 	pageMetadata
 	pageServices
 
-	fragment templates.FragmentKey
-	nav      templates.Navigation
+	fragment templx.FragmentKey
+	nav      layout.Navigation
 	template templ.Component
 }
 
@@ -112,7 +114,7 @@ func (m *Manager) NewPage(path string, options ...PageOption) *Page {
 			ImagePath: "/images/logo-vertical-light.webp",
 		},
 		pageServices: m.NewPageServices(),
-		fragment:     templates.ContentFragment,
+		fragment:     layout.ContentFragment,
 	}
 	for option := range slices.Values(options) {
 		option(page)
@@ -138,6 +140,7 @@ func (p Page) GetTemplate() templ.Component {
 
 func (p Page) FullResponse(res http.ResponseWriter, req *http.Request) {
 	ctx := slogctx.With(req.Context(), slog.String("render", "full"))
+	ctx = layout.NavToCtx(ctx, p.nav)
 	if p.template != nil {
 		// Render a default full response.
 		templ.Handler(templates.CreatePage(p.appCfg, p.sessionMgr, p)).ServeHTTP(res, req.WithContext(ctx))
@@ -149,13 +152,14 @@ func (p Page) FullResponse(res http.ResponseWriter, req *http.Request) {
 
 func (p Page) PartialResponse(res http.ResponseWriter, req *http.Request) {
 	ctx := slogctx.With(req.Context(), slog.String("render", "partial"))
+	ctx = layout.NavToCtx(ctx, p.nav)
 	if p.template != nil {
 		templ.Handler(templates.UpdateHead(p)).ServeHTTP(res, req.WithContext(ctx))
 		templ.Handler(p.template, templ.WithFragments(p.fragment)).ServeHTTP(res, req.WithContext(ctx))
 		if p.nav != "" {
-			templ.Handler(templates.SideBar(p.nav, element.WithHXSwapOOB("outerMorph transition:true"))).
+			templ.Handler(layout.InternalPageSideBar(element.WithHXSwapOOB("outerMorph"))).
 				ServeHTTP(res, req.WithContext(ctx))
-			templ.Handler(templates.Dock(p.nav, element.WithHXSwapOOB("outerMorph transition:true"))).
+			templ.Handler(layout.InternalPageDock(element.WithHXSwapOOB("outerMorph"))).
 				ServeHTTP(res, req.WithContext(ctx))
 		}
 		return
@@ -221,7 +225,7 @@ func WithMetadataDescription(description string) PageOption {
 	}
 }
 
-func WithNavigation(nav templates.Navigation) PageOption {
+func WithNavigation(nav layout.Navigation) PageOption {
 	return func(p *Page) {
 		p.nav = nav
 	}
@@ -274,7 +278,7 @@ func (p Partial) Handle() http.HandlerFunc {
 			return
 		default: // HTMX request renders partial content.
 			if len(p.fragments) > 0 {
-				templ.Handler(p.template, templ.WithFragments(templates.ContentFragment)).
+				templ.Handler(p.template, templ.WithFragments(layout.ContentFragment)).
 					ServeHTTP(res, req.WithContext(ctx))
 			} else {
 				templ.Handler(p.template).ServeHTTP(res, req.WithContext(ctx))

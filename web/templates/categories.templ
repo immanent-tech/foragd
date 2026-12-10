@@ -7,6 +7,7 @@ import (
 	tableroutline "github.com/dimmerz92/go-icons/tabler-outline"
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/web/templates/element"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 	"github.com/immanent-tech/foragd/web/templates/partials"
 	gonanoid "github.com/matoous/go-nanoid/v2"
 	"html"
@@ -68,7 +69,7 @@ templ categoryOption(path string, category models.Category, filters models.ListF
 			aria-label={ category }
 			class="group relative flex items-center"
 			hx-get={ path }
-			hx-target={ ContentID.Target() }
+			hx-target={ layout.ContentID.Target() }
 			hx-replace-url="true"
 			hx-swap="innerMorph transition:true"
 			hx-vals={ templ.JSONString(filters) }
@@ -92,7 +93,7 @@ templ clearCategoryFiltersOption(path string, filters models.ListFilters) {
 		<button
 			class="group relative flex items-center"
 			hx-get={ path }
-			hx-target={ ContentID.Target() }
+			hx-target={ layout.ContentID.Target() }
 			hx-replace-url="true"
 			hx-swap="innerMorph transition:true"
 			hx-vals={ templ.JSONString(filters) }

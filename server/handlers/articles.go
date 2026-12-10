@@ -22,6 +22,7 @@ import (
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/web/templates"
 	"github.com/immanent-tech/foragd/web/templates/element"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 )
 
 // ArticleCtx retrieves the article matching the URL param and stores it in the context.
@@ -107,11 +108,11 @@ func (m *Manager) HandleListArticles(itemSvc ItemService) http.HandlerFunc {
 		switch req.Method {
 		case http.MethodGet:
 			// GET: render full page.
-			listArticles.nav = templates.NavArticles
+			listArticles.nav = layout.NavArticles
 			listArticles.Handle().ServeHTTP(res, req)
 		case http.MethodPost:
 			// POST: render cards only.
-			listArticles.fragment = templates.PaginateFragment
+			listArticles.fragment = layout.PaginateFragment
 			listArticles.PartialResponse(res, req)
 		}
 	}
@@ -441,7 +442,7 @@ func (m *Manager) HandleBulkMarkArticles(
 			if currentURL, found := htmx.GetCurrentURL(req); !found {
 				htmx.LocationResponse(
 					htmx.WithLocationPath("/home"),
-					htmx.WithLocationTarget(templates.ContentID.Target()),
+					htmx.WithLocationTarget(layout.ContentID.Target()),
 					htmx.WithLocationSwap("innerMorph transition:true show:top"),
 					htmx.WithLocationHeaders(map[string]string{
 						models.ActionHeader: "mark-articles",
@@ -451,7 +452,7 @@ func (m *Manager) HandleBulkMarkArticles(
 			} else {
 				htmx.LocationResponse(
 					htmx.WithLocationPath(currentURL),
-					htmx.WithLocationTarget(templates.ContentID.Target()),
+					htmx.WithLocationTarget(layout.ContentID.Target()),
 					htmx.WithLocationSwap("innerMorph transition:true show:top"),
 					htmx.WithLocationHeaders(map[string]string{
 						models.ActionHeader: "mark-articles",

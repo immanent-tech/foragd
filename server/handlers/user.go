@@ -31,6 +31,8 @@ import (
 	"github.com/immanent-tech/foragd/providers/resend"
 	"github.com/immanent-tech/foragd/service"
 	"github.com/immanent-tech/foragd/web/templates"
+	"github.com/immanent-tech/foragd/web/templates/layout"
+	"github.com/immanent-tech/foragd/web/templates/partials"
 )
 
 // CheckUserLimits checks that the user has not breached their account limits. If they have, this middleware will break
@@ -95,7 +97,6 @@ func (m *Manager) ShowSettings() http.HandlerFunc {
 			WithSummary("Settings"),
 			WithDescription("Configure account, display and subscription settings"),
 			WithTemplate(templates.UserSettings()),
-			WithNavigation(templates.NavSettings),
 		),
 	}
 	return page.Handle()
@@ -334,7 +335,7 @@ func (m *Manager) HandleSaveAccountSettings(
 		// Report success.
 		m.HandleNotification(res, req, models.NewSuccessMessage("Account edits saved!", ""))
 		// Update the avatar (in case it changed).
-		m.NewPartial(templates.UserAvatar(user, templ.Attributes{"hx-swap-oob": "true"})).Handle().ServeHTTP(res, req)
+		m.NewPartial(partials.UserAvatar(user, templ.Attributes{"hx-swap-oob": "true"})).Handle().ServeHTTP(res, req)
 	}
 }
 
@@ -586,7 +587,7 @@ func (m *Manager) HandleDeactivateAccount(
 					}
 					timeLeft = userSubscription.CurrentPeriodEnd
 					res.Header().Set(htmx.HeaderReswap, "innerMorph transition:true")
-					res.Header().Set(htmx.HeaderRetarget, templates.ContentID.Target())
+					res.Header().Set(htmx.HeaderRetarget, layout.ContentID.Target())
 					m.NewPartial(templates.DeactivateResult(user, timeLeft)).Handle().ServeHTTP(res, req)
 
 					slogctx.FromCtx(req.Context()).Info("Cancelled paid user subscription.")

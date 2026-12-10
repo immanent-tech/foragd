@@ -1,11 +1,15 @@
-// Copyright 2025 Joshua Rich <joshua.rich@gmail.com>.
-// SPDX-License-Identifier: 	AGPL-3.0-or-later
+/*
+ * Copyright (c) 2026 Immanent Tech
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
 
-package templates
+
+package layout
 
 import (
 	"github.com/dimmerz92/go-icons/tabler-outline"
 	tabler "github.com/dimmerz92/go-icons/tabler-outline"
+	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/web/templates/element"
 	"github.com/immanent-tech/foragd/web/templates/partials"
 	"github.com/immanent-tech/go-base/config"
@@ -14,7 +18,7 @@ import (
 	"log/slog"
 )
 
-templ HeaderExternal() {
+templ ExternalPageHeader() {
 	{{
 		appCfg, err := config.LoadAppConfig()
 		if err != nil {
@@ -136,7 +140,8 @@ templ HeaderExternal() {
 	</header>
 }
 
-templ HeaderInternal(props *InternalLayoutProps) {
+templ InternalPageHeader() {
+	{{ user := models.UserFromCtx(ctx) }}
 	<div aria-hidden="true" class="fixed top-0 inset-x-safe-or-0 z-40 h-20 bg-base-100 pt-safe"></div>
 	<header
 		id="page-header"
@@ -159,14 +164,14 @@ templ HeaderInternal(props *InternalLayoutProps) {
 			</a>
 			// Global search bar.
 			<div class="flex flex-1 justify-center">
-				@Search()
+				@GlobalSearch()
 			</div>
 			// User settings menu.
 			<div class="mx-2 flex items-center justify-end space-x-2 sm:mr-4">
 				<div aria-hidden="true" class="hidden lg:block lg:h-6 lg:w-px lg:bg-base-content/10"></div>
 				<el-popover-group class="flex items-center gap-x-2">
 					// Display a clickable warning popover to indicate the user's trial has expired and they need to purchase a subscription.
-					if !props.User.InTrial() && props.User.InTrialGracePeriod() {
+					if !user.InTrial() && user.InTrialGracePeriod() {
 						<button popovertarget="trial-grace-period" type="button" class="btn btn-square btn-warning">
 							@tabler.AlertTriangle(templ.Attributes{"class": "icon text-warning-content"})
 						</button>
@@ -191,7 +196,7 @@ templ HeaderInternal(props *InternalLayoutProps) {
 					<el-dropdown id="header-user-menu" class="flex">
 						<button class="inline-flex btn-square w-full btn-ghost">
 							<span class="sr-only">Open settings menu</span>
-							@UserAvatar(props.User, templ.Attributes{
+							@partials.UserAvatar(user, templ.Attributes{
 								"loading": "eager",
 							})
 						</button>

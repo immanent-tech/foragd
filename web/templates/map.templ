@@ -9,16 +9,17 @@ import (
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/web/templates/components"
 	"github.com/immanent-tech/foragd/web/templates/element"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 	"github.com/immanent-tech/foragd/web/templates/partials"
 	"slices"
 )
 
 // ListArticles renders the list of articles in a grid layout with filtering controls and an actions menu.
 templ MapArticles(response *models.ListArticlesResponse) {
-	@LayoutInternal(NavMap, &InternalLayoutProps{User: models.UserFromCtx(ctx)}) {
-		@templ.Fragment(ContentFragment) {
+	@layout.PageLayout(layout.WithStyle(layout.Internal)) {
+		@templ.Fragment(layout.ContentFragment) {
 			@partials.BackToTopButton()
-			@container(element.WithClasses("pt-4")) {
+			@partials.Container(element.WithClasses("pt-4")) {
 				// Show a page header.
 				@pageHeading() {
 					{{ var title string }}

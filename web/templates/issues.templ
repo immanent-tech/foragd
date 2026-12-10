@@ -7,14 +7,16 @@ import (
 	"github.com/dimmerz92/go-icons/tabler-outline"
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/web/templates/element"
+	"github.com/immanent-tech/foragd/web/templates/layout"
+	"github.com/immanent-tech/foragd/web/templates/partials"
 	"github.com/immanent-tech/go-base/pkg/htmlx"
 )
 
 // ReportIssue renders a form for reporting issues with the app.
 templ ReportIssue(details *models.ReportIssueRequest, breadcrumbs Breadcrumbs) {
-	@LayoutInternal("", &InternalLayoutProps{User: models.UserFromCtx(ctx)}) {
-		@templ.Fragment(ContentFragment) {
-			@narrowContainer(element.WithClasses("pt-4")) {
+	@layout.PageLayout(layout.WithStyle(layout.Internal)) {
+		@templ.Fragment(layout.ContentFragment) {
+			@partials.NarrowContainer(element.WithClasses("pt-4")) {
 				@pageHeading() {
 					@pageTitle("Report an Issue")
 				}
@@ -34,8 +36,8 @@ templ ReportIssue(details *models.ReportIssueRequest, breadcrumbs Breadcrumbs) {
 				<form
 					id="report-app-issue"
 					hx-post={ "/issue" }
-					hx-target={ ContentID.Target() }
-					hx-target-error={ ContentID.Target() }
+					hx-target={ layout.ContentID.Target() }
+					hx-target-error={ layout.ContentID.Target() }
 					hx-encoding="multipart/form-data"
 					hx-swap="none"
 					hx-disable="find button[type='submit']"
@@ -135,7 +137,7 @@ templ ReportIssue(details *models.ReportIssueRequest, breadcrumbs Breadcrumbs) {
 								} else {
 									hx-get={ prev.Path + prev.Fragment }
 								}
-								hx-target={ ContentID.Target() }
+								hx-target={ layout.ContentID.Target() }
 								hx-swap="innerMorph transition:true"
 								hx-push-url="true"
 								hx-nonce={ templ.GetNonce(ctx) }

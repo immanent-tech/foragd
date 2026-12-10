@@ -24,6 +24,7 @@ import (
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/web"
 	"github.com/immanent-tech/foragd/web/templates"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 )
 
 type Changelog struct {
@@ -59,15 +60,18 @@ func (m *Manager) HandleChangelog() http.HandlerFunc {
 			res.WriteHeader(http.StatusNoContent)
 		}
 
-		if user := models.UserFromCtx(req.Context()); user != nil {
-			changelog.template = templates.LayoutInternal(
-				"",
-				&templates.InternalLayoutProps{User: user},
-				templates.ChangelogPage(changelog.Releases),
-			)
-		} else {
-			changelog.template = templates.LayoutExternal(templates.ChangelogPage(changelog.Releases))
+		var layoutStyle layout.Style
+		switch {
+		case models.UserFromCtx(req.Context()) != nil:
+			layoutStyle = layout.Internal
+		default:
+			layoutStyle = layout.External
 		}
+
+		changelog.template = layout.PageLayout(
+			layout.WithStyle(layoutStyle),
+			layout.WithContent(templates.ChangelogPage(changelog.Releases)),
+		)
 
 		changelog.Handle().ServeHTTP(res, req)
 	}

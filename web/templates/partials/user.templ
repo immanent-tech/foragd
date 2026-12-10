@@ -1,0 +1,21 @@
+/*
+ * Copyright (c) 2026 Immanent Tech
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package partials
+
+import (
+	"github.com/immanent-tech/foragd/models"
+	"github.com/immanent-tech/foragd/web/templates/element"
+)
+
+templ UserAvatar(user *models.User, attributes templ.Attributes) {
+	@NewProxiedImage(models.NewRemoteImage(user.GetAvatar(), "Avatar for user "+user.GetNickname()),
+		"rs:auto:32:32/sh:0.5/ext:webp",
+		element.WithClasses("mask mask-squircle inset-ring-1 inset-ring-neutral"),
+		element.WithAttribute("width", "32"),
+		element.WithAttribute("height", "32"),
+		element.WithAttributes(attributes),
+	)
+}

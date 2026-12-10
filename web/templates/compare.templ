@@ -5,14 +5,15 @@ package templates
 
 import (
 	"github.com/immanent-tech/foragd/web/templates/element"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 	"github.com/immanent-tech/foragd/web/templates/partials"
 	"github.com/immanent-tech/go-base/pkg/markdownx"
 )
 
 templ Comparison(text *markdownx.File) {
-	@LayoutExternal() {
+	@layout.PageLayout(layout.WithStyle(layout.External)) {
 		@partials.BackToTopButton()
-		@narrowContainer() {
+		@partials.NarrowContainer() {
 			@pageHeading(element.WithClasses("mt-12")) {
 				@pageTitle(text.Frontmatter.PageTitle)
 			}

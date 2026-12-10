@@ -13,6 +13,7 @@ import (
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/web/templates/components"
 	"github.com/immanent-tech/foragd/web/templates/element"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 	"github.com/immanent-tech/foragd/web/templates/partials"
 	"github.com/immanent-tech/go-base/pkg/htmx"
 	"go.opentelemetry.io/otel/trace"
@@ -159,7 +160,7 @@ templ articleViewToggle(article Article) {
 			class="btn btn-square btn-ghost btn-sm"
 			_="on click halt the event's bubbling"
 			hx-get={ "/articles/" + article.GetID() }
-			hx-target={ ContentID.Target() }
+			hx-target={ layout.ContentID.Target() }
 			hx-push-url="true"
 			hx-swap="innerMorph show:top transition:true"
 			hx-nonce={ templ.GetNonce(ctx) }
@@ -195,7 +196,7 @@ templ articleShareButton(article Article) {
 		class="btn hidden border-neutral/15 btn-outline"
 		_="init if not navigator.share remove .hidden from me"
 		hx-post={ "/articles/" + article.GetID() + "/share" }
-		hx-target={ ModalContainerID.Target() }
+		hx-target={ layout.ModalContainerID.Target() }
 		hx-trigger="click consume"
 		hx-nonce={ templ.GetNonce(ctx) }
 	>
@@ -230,7 +231,7 @@ templ articleShowRemoteContentButton(article Article) {
 		id="show-remote-content-button"
 		class="group btn border-neutral/15 btn-outline"
 		hx-get={ "/articles/" + article.GetID() }
-		hx-target={ ContentID.Target() }
+		hx-target={ layout.ContentID.Target() }
 		hx-swap="innerMorph transition:true show:top"
 		hx-trigger="click consume"
 		hx-replace-url={ "/articles/" + article.GetID() + "?show_full_content=true" }
@@ -257,7 +258,7 @@ templ articleShowFeedContentButton(article Article) {
 		id="show-feed-content-button"
 		class="group btn border-neutral/15 btn-outline"
 		hx-get={ "/articles/" + article.GetID() }
-		hx-target={ ContentID.Target() }
+		hx-target={ layout.ContentID.Target() }
 		hx-swap="innerMorph transition:true show:top"
 		hx-trigger="click consume"
 		hx-replace-url={ "/articles/" + article.GetID() + "?show_full_content=false" }
@@ -297,7 +298,7 @@ templ articleActionsMenu(article Article) {
 				@partials.MenuItem() {
 					<a
 						hx-get={ "/articles/" + article.GetID() + "/similar" }
-						hx-target={ ContentID.Target() }
+						hx-target={ layout.ContentID.Target() }
 						hx-swap="innerMorph transition:true"
 						hx-trigger="click consume"
 						hx-push-url="true"
@@ -327,7 +328,7 @@ templ articleActionsMenu(article Article) {
 				@partials.MenuItem(element.WithAttribute("_", "init if navigator.share then hide me")) {
 					<a
 						hx-post={ "/articles/" + article.GetID() + "/share" }
-						hx-target={ ModalContainerID.Target() }
+						hx-target={ layout.ModalContainerID.Target() }
 						hx-trigger="click consume"
 						hx-nonce={ templ.GetNonce(ctx) }
 					>
@@ -340,7 +341,7 @@ templ articleActionsMenu(article Article) {
 					<a
 						href="/issue"
 						hx-get="/issue"
-						hx-target={ ContentID.Target() }
+						hx-target={ layout.ContentID.Target() }
 						hx-replace-url="true"
 						hx-vals={ templ.JSONString(map[string]string{"object_id": article.GetID()}) }
 						hx-trigger="click consume"
@@ -430,7 +431,7 @@ templ ArticleMapPopup(article Article) {
 	<div class="border-t border-neutral/20 pt-3">
 		<a
 			hx-get={ routeArticles.String() }
-			hx-target={ ContentID.Target() }
+			hx-target={ layout.ContentID.Target() }
 			hx-values={ templ.JSONString(map[string]string{"subscriptions": article.GetSubscriptionID()}) }
 			hx-nonce={ templ.GetNonce(ctx) }
 			class="line-clamp-1 link truncate link-hover"
@@ -445,11 +446,11 @@ templ ListArticles(response *models.ListArticlesResponse) {
 		ctx, span = tracer.Start(ctx, "render")
 		defer span.End()
 	}}
-	@LayoutInternal(NavArticles, &InternalLayoutProps{User: models.UserFromCtx(ctx)}) {
-		@templ.Fragment(ContentFragment) {
+	@layout.PageLayout(layout.WithStyle(layout.Internal)) {
+		@templ.Fragment(layout.ContentFragment) {
 			@partials.BackToTopButton()
 			@components.PullToRefreshSentinel()
-			@container(element.WithClasses("pt-4 ptr-scroll"),
+			@partials.Container(element.WithClasses("pt-4 ptr-scroll"),
 				element.WithAttribute("_", "install PullToRefresh(threshold: 70)")) {
 				// Show a page header.
 				@pageHeading() {
@@ -476,7 +477,7 @@ templ ListArticles(response *models.ListArticlesResponse) {
 							if articleFilters := response.Subscription.GetArticleFilters(); !articleFilters.IsEmpty() {
 								<button
 									hx-get={ "/subscriptions/" + response.Subscription.GetID() + "/edit#article-filtering" }
-									hx-target={ ContentID.Target() }
+									hx-target={ layout.ContentID.Target() }
 									hx-swap="innerMorph show:top transition:true"
 									hx-trigger="click consume"
 									hx-nonce={ templ.GetNonce(ctx) }
@@ -492,7 +493,7 @@ templ ListArticles(response *models.ListArticlesResponse) {
 						if response.Subscription != nil && response.Subscription.HasGeoInfo() {
 							<button
 								hx-get="/map"
-								hx-target={ ContentID.Target() }
+								hx-target={ layout.ContentID.Target() }
 								hx-swap="innerMorph show:top transition:true"
 								hx-trigger="click consume"
 								hx-vals={ templ.JSONString(map[string]string{"subscriptions": response.Subscription.GetID()}) }
@@ -551,11 +552,11 @@ templ ListArticles(response *models.ListArticlesResponse) {
 templ listArticlesGrid(response *models.ListArticlesResponse) {
 	<div>
 		@partials.Grid(element.WithHXMethod(http.MethodGet, string(routeArticles)),
-			element.WithHXTarget(ContentID.Target()),
+			element.WithHXTarget(layout.ContentID.Target()),
 			element.WithHXTrigger("refresh"),
 			element.WithHXIndicator("#refreshing"),
 		) {
-			@templ.Fragment(PaginateFragment) {
+			@templ.Fragment(layout.PaginateFragment) {
 				{{
 					var showSubscription bool
 					if len(response.Filters.GetSubscriptions()) == 0 {
@@ -575,7 +576,7 @@ templ ListMarkAllArticlesButton(a MarkAction) {
 	<button
 		class="group rounded-field border border-neutral/15 text-sm btn btn-outline btn-sm"
 		hx-post={ a.Path }
-		hx-target={ ModalContainerID.Target() }
+		hx-target={ layout.ModalContainerID.Target() }
 		hx-include=".card > input"
 		hx-nonce={ templ.GetNonce(ctx) }
 	>
@@ -602,7 +603,7 @@ templ listArticlesActions(response *models.ListArticlesResponse) {
 			<li>
 				<a
 					hx-get={ "/subscriptions/" + response.Subscription.GetID() + "/edit" }
-					hx-target={ ContentID.Target() }
+					hx-target={ layout.ContentID.Target() }
 					hx-swap="innerMorph show:top transition:true"
 					hx-trigger="click consume"
 					hx-nonce={ templ.GetNonce(ctx) }
@@ -634,7 +635,7 @@ templ listArticlesButtons(response *models.ListArticlesResponse) {
 				hx-post="/articles/unread"
 			}
 			hx-include=".card > input"
-			hx-target={ ModalContainerID.Target() }
+			hx-target={ layout.ModalContainerID.Target() }
 			hx-vals={ templ.JSONString(map[string]string{"confirmed": "false"}) }
 			hx-nonce={ templ.GetNonce(ctx) }
 			class="group btn border-neutral/15 btn-outline btn-sm"
@@ -657,7 +658,7 @@ templ listArticlesButtons(response *models.ListArticlesResponse) {
 		// Edit subscription button. Only shown on desktop screens (in mobile dialog on smaller screens).
 		<button
 			hx-get={ "/subscriptions/" + response.Subscription.GetID() + "/edit" }
-			hx-target={ ContentID.Target() }
+			hx-target={ layout.ContentID.Target() }
 			hx-swap="innerMorph show:top transition:true"
 			hx-trigger="click consume"
 			hx-nonce={ templ.GetNonce(ctx) }
@@ -790,5 +791,46 @@ templ BulkMarkArticlesModal(mark models.Mark, options ...element.PropertiesOptio
 				class="btn btn-secondary hover:btn-error"
 			>No</button>
 		</div>
+	}
+}
+
+// SimilarArticles renders a page of articles that are the result of a search for similar articles to a given input set.
+templ SimilarArticles(articles models.Articles) {
+	@layout.PageLayout(layout.WithStyle(layout.Internal)) {
+		@partials.BackToTopButton()
+		@templ.Fragment(layout.ContentFragment) {
+			@partials.Container() {
+				// Show a page header.
+				<div class="md:flex md:items-center md:justify-between">
+					<div class="min-w-0 flex-1">
+						<h1 class="mt-4 mb-2 scroll-mt-16 text-2xl/7 font-bold tracking-tight text-balance sm:mt-8 sm:mb-4 sm:text-3xl">
+							Similar Articles
+						</h1>
+					</div>
+				</div>
+				if len(articles) == 0 {
+					<div class="grid min-h-full place-items-center px-6 py-24 sm:py-32 lg:px-8">
+						<div class="text-center">
+							@tableroutline.ZoomQuestion(templ.Attributes{"class": "mx-auto size-12 text-accent"})
+							<h1 class="mt-4 text-5xl font-semibold tracking-tight text-balance sm:text-7xl">
+								Nothing found
+							</h1>
+							<p class="mt-6 text-lg font-medium text-pretty sm:text-xl/8">
+								Looks like there are no matches for that search.
+							</p>
+						</div>
+					</div>
+				} else {
+					// Show results.
+					<section class="mt-4">
+						@partials.Grid() {
+							for idx, article := range articles {
+								@ArticleCard(idx, article)
+							}
+						}
+					</section>
+				}
+			}
+		}
 	}
 }

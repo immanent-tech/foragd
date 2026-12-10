@@ -1,0 +1,42 @@
+/*
+ * Copyright (c) 2026 Immanent Tech
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package layout
+
+import "slices"
+
+templ PageLayout(options ...func(*Options)) {
+	{{
+		opts := &Options{}
+		for option := range slices.Values(options) {
+			option(opts)
+		}
+	}}
+	<a class="sr-only" href={ ContentID.Target() }>Skip to content</a>
+	// Header.
+	switch opts.Style {
+		case Internal:
+			@InternalPageHeader()
+			@InternalPageSideBar()
+		case External:
+			@ExternalPageHeader()
+	}
+	// Main content.
+	<main
+		aria-label="Main Content"
+		id={ ContentID.String() }
+		class={ "flex-1 scroll-mt-16 scroll-mb-20 overflow-y-scroll pt-16 px-safe pb-20", templ.KV("lg:pl-36",opts.Style == Internal) }
+	>
+		if opts.Content != nil {
+			@opts.Content
+		}
+		{ children... }
+	</main>
+	// Footer.
+	switch opts.Style {
+		case Internal:
+			@InternalPageDock()
+	}
+}

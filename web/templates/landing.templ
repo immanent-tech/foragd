@@ -5,12 +5,13 @@ package templates
 
 import (
 	"github.com/immanent-tech/foragd/web/templates/components"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 	"github.com/immanent-tech/foragd/web/templates/partials"
 	"slices"
 )
 
 templ Landing() {
-	@LayoutExternal() {
+	@layout.PageLayout(layout.WithStyle(layout.External)) {
 		<div class="min-h-dvh snap-y snap-mandatory md:snap-none">
 			// Main Hero Section.
 			<section class="hero h-dvh snap-start md:snap-align-none">

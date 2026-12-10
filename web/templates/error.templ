@@ -3,15 +3,20 @@
 
 package templates
 
-import "github.com/immanent-tech/foragd/models"
-import "github.com/dimmerz92/go-icons/tabler-outline"
+import (
+	"github.com/dimmerz92/go-icons/tabler-outline"
+	"github.com/immanent-tech/foragd/models"
+	"github.com/immanent-tech/foragd/web/templates/layout"
+	"github.com/immanent-tech/foragd/web/templates/partials"
+	"github.com/immanent-tech/go-base/pkg/templx"
+)
 
-const ErrorFragment FragmentKey = "error"
+const ErrorFragment templx.FragmentKey = "error"
 
 templ InternalError(user *models.User, referer string, msg *models.UserMessage) {
-	@LayoutInternal("", &InternalLayoutProps{User: user}) {
+	@layout.PageLayout(layout.WithStyle(layout.Internal)) {
 		@templ.Fragment(ErrorFragment) {
-			@container() {
+			@partials.Container() {
 				<div class="mt-12 text-center">
 					@tableroutline.MoodConfuzed(templ.Attributes{"class": "mx-auto size-12 text-accent"})
 					if msg != nil {
@@ -46,11 +51,11 @@ templ InternalError(user *models.User, referer string, msg *models.UserMessage) 
 }
 
 templ ExternalError(user *models.User, msg *models.UserMessage) {
-	@LayoutExternal() {
+	@layout.PageLayout(layout.WithStyle(layout.External)) {
 		@templ.Fragment(ErrorFragment) {
-			@container() {
+			@partials.Container() {
 				<div class="my-auto py-24 sm:pt-12 sm:pb-32">
-					@container() {
+					@partials.Container() {
 						<div class="text-center">
 							@tableroutline.MoodConfuzed(templ.Attributes{"class": "mx-auto size-12 text-accent"})
 							if msg != nil {
@@ -80,7 +85,7 @@ templ ExternalError(user *models.User, msg *models.UserMessage) {
 
 templ NotFound() {
 	@templ.Fragment(ErrorFragment) {
-		@container() {
+		@partials.Container() {
 			<div class="my-auto py-24 sm:pt-12 sm:pb-32">
 				<div class="text-center">
 					@tableroutline.FileUnknown(templ.Attributes{"class": "mx-auto size-12 text-accent"})

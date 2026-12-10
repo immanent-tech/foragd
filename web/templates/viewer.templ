@@ -12,6 +12,7 @@ import (
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/server/imgproxy"
 	"github.com/immanent-tech/foragd/web/templates/element"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 	"github.com/immanent-tech/foragd/web/templates/partials"
 	"github.com/immanent-tech/go-base/pkg/htmlx"
 	"slices"
@@ -93,8 +94,8 @@ var ViewerFAQ = []partials.FAQEntry{
 }
 
 templ Viewer(feed *models.Feed, errMsg *models.UserMessage) {
-	@LayoutExternal() {
-		@container() {
+	@layout.PageLayout(layout.WithStyle(layout.External)) {
+		@partials.Container() {
 			<div class="isolate">
 				@pageHeading(element.WithClasses("mt-12")) {
 					@pageTitle("Free RSS and Atom Feed Viewer")

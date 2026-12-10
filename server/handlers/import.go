@@ -19,6 +19,7 @@ import (
 
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/web/templates"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 )
 
 // ImportSubscriptions contains the data for rendering a page for importing subscriptions.
@@ -88,7 +89,7 @@ func (m *Manager) HandleStartImport(importSvc Importer) http.HandlerFunc {
 		// Redirect to the status page.
 		htmx.LocationResponse(
 			htmx.WithLocationPath("/import/status/"+jobID),
-			htmx.WithLocationTarget(templates.ContentID.Target()),
+			htmx.WithLocationTarget(layout.ContentID.Target()),
 			htmx.WithLocationSwap("innerMorph transition:true"),
 			htmx.WithLocationHeaders(map[string]string{
 				models.ActionHeader: "import-started",

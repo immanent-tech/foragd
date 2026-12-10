@@ -9,6 +9,7 @@ import (
 	"github.com/dimmerz92/go-icons/tabler-outline"
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/web/templates/element"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 	"html"
 	"net/http"
 	"slices"
@@ -180,7 +181,7 @@ func desktopSortOption(path string, sort models.Sort, filters models.ListFilters
 			element.WithHXValues(filters),
 			element.WithHXSwap("innerMorph transition:true"),
 			element.WithHXReplaceURL(true),
-			element.WithHXTarget(ContentID.Target()),
+			element.WithHXTarget(layout.ContentID.Target()),
 		),
 	)
 }
@@ -189,7 +190,7 @@ templ mobileSortOption(path string, sort models.Sort, filters models.ListFilters
 	<li class="flex justify-between gap-2">
 		<a
 			hx-get={ path }
-			hx-target={ ContentID.Target() }
+			hx-target={ layout.ContentID.Target() }
 			hx-replace-url="true"
 			hx-swap="innerMorph transition:true"
 			hx-vals={ templ.JSONString(filters) }
@@ -276,7 +277,7 @@ templ viewFilterOption(path string, view models.View, filters models.ListFilters
 	}}
 	<a
 		hx-get={ path }
-		hx-target={ ContentID.Target() }
+		hx-target={ layout.ContentID.Target() }
 		hx-replace-url="true"
 		hx-swap="innerMorph transition:true"
 		hx-vals={ templ.JSONString(filters) }
@@ -346,7 +347,7 @@ templ categoryFilterOption(category models.Category, path string, filters models
 	<li class="flex justify-between gap-2">
 		<a
 			hx-get={ path }
-			hx-target={ ContentID.Target() }
+			hx-target={ layout.ContentID.Target() }
 			hx-replace-url="true"
 			hx-swap="innerMorph transition:true"
 			hx-vals={ templ.JSONString(filters) }
@@ -368,7 +369,7 @@ templ clearCategoryFilterOption(path string, filters models.ListFilters) {
 	<li class="flex justify-between gap-2">
 		<a
 			hx-get={ path }
-			hx-target={ ContentID.Target() }
+			hx-target={ layout.ContentID.Target() }
 			hx-replace-url="true"
 			hx-swap="innerMorph transition:true"
 			hx-vals={ templ.JSONString(filters) }
@@ -418,7 +419,7 @@ templ languageFilterOption(lang models.Language, path string, filters models.Lis
 	<li class="flex justify-between gap-2">
 		<a
 			hx-get={ path }
-			hx-target={ ContentID.Target() }
+			hx-target={ layout.ContentID.Target() }
 			hx-replace-url="true"
 			hx-swap="innerMorph transition:true"
 			hx-vals={ templ.JSONString(filters) }
@@ -440,7 +441,7 @@ templ clearLanguageFilterOption(path string, filters models.ListFilters) {
 	<li class="flex justify-between gap-2">
 		<a
 			hx-get={ path }
-			hx-target={ ContentID.Target() }
+			hx-target={ layout.ContentID.Target() }
 			hx-replace-url="true"
 			hx-swap="innerMorph transition:true"
 			hx-vals={ templ.JSONString(filters) }

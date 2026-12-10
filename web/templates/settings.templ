@@ -12,7 +12,9 @@ import (
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/providers/paddle"
 	"github.com/immanent-tech/foragd/web/templates/element"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 	"github.com/immanent-tech/foragd/web/templates/partials"
+	"github.com/immanent-tech/go-base/pkg/templx"
 	"github.com/veqryn/slog-context"
 	"log/slog"
 	"net/http"
@@ -21,10 +23,10 @@ import (
 )
 
 templ UserSettings() {
-	@LayoutInternal(NavSettings, &InternalLayoutProps{User: models.UserFromCtx(ctx)}) {
+	@layout.PageLayout(layout.WithStyle(layout.Internal)) {
 		@partials.BackToTopButton()
-		@templ.Fragment(ContentFragment) {
-			@container(element.WithClasses("pt-4")) {
+		@templ.Fragment(layout.ContentFragment) {
+			@partials.Container(element.WithClasses("pt-4")) {
 				<el-tab-group
 					id="settings-tabs"
 					_="
@@ -176,7 +178,7 @@ templ UserSettings() {
 }
 
 templ AccountSettings(user *models.User) {
-	@narrowContainer() {
+	@partials.NarrowContainer() {
 		<div id="account-settings" class="mt-12 space-y-8 divide-y divide-base-content/15">
 			<div id="subscription-plan">
 				<h3 class="text-xl font-medium">Subscription Plan</h3>
@@ -197,7 +199,7 @@ templ AccountSettings(user *models.User) {
 									class="btn btn-primary"
 									hx-get="/checkout"
 									hx-vals='js:{"has_dgs": ("getDigitalGoodsService" in window)}'
-									hx-target={ ContentID.Target() }
+									hx-target={ layout.ContentID.Target() }
 									hx-nonce={ templ.GetNonce(ctx) }
 								>
 									Purchase a subscription
@@ -220,7 +222,7 @@ templ AccountSettings(user *models.User) {
 									class="btn btn-primary"
 									hx-get="/checkout"
 									hx-vals='js:{"has_dgs": ("getDigitalGoodsService" in window)}'
-									hx-target={ ContentID.Target() }
+									hx-target={ layout.ContentID.Target() }
 									hx-nonce={ templ.GetNonce(ctx) }
 								>
 									Purchase a subscription
@@ -498,7 +500,7 @@ templ AccountSettings(user *models.User) {
 								<form>
 									<button
 										hx-post="/settings/account/deactivate"
-										hx-target={ ModalContainerID.Target() }
+										hx-target={ layout.ModalContainerID.Target() }
 										hx-vals={ templ.JSONString(map[string]any{"confirmed": false}) }
 										hx-disable="this"
 										hx-nonce={ templ.GetNonce(ctx) }
@@ -526,7 +528,7 @@ templ AccountSettings(user *models.User) {
 										<form>
 											<button
 												hx-post="/settings/account/deactivate"
-												hx-target={ ModalContainerID.Target() }
+												hx-target={ layout.ModalContainerID.Target() }
 												hx-vals={ templ.JSONString(map[string]any{"confirmed": false}) }
 												hx-disable="this"
 												hx-nonce={ templ.GetNonce(ctx) }
@@ -574,7 +576,7 @@ templ AccountSettings(user *models.User) {
 }
 
 templ DisplaySettings(user *models.User, session SessionManager) {
-	@narrowContainer() {
+	@partials.NarrowContainer() {
 		<div id="display-settings" class="mt-12 space-y-8 divide-y divide-base-content/15">
 			// Behaviour Settings.
 			<div id="behaviour-settings">
@@ -836,7 +838,7 @@ type SubscriptionSettingsData struct {
 	Subscriptions models.Subscriptions
 }
 
-const SubscriptionsTable FragmentKey = "subscriptionsTable"
+const SubscriptionsTable templx.FragmentKey = "subscriptionsTable"
 
 templ SubscriptionSettings(data *SubscriptionSettingsData) {
 	<div class="px-2">
@@ -934,7 +936,7 @@ templ SubscriptionSettings(data *SubscriptionSettingsData) {
 					class="btn btn-primary"
 					hx-push-url="true"
 					hx-get="/import"
-					hx-target={ ContentID.Target() }
+					hx-target={ layout.ContentID.Target() }
 					hx-nonce={ templ.GetNonce(ctx) }
 				>Import</button>
 				<button
@@ -942,7 +944,7 @@ templ SubscriptionSettings(data *SubscriptionSettingsData) {
 					class="btn btn-primary"
 					hx-push-url="true"
 					hx-get="/export"
-					hx-target={ ContentID.Target() }
+					hx-target={ layout.ContentID.Target() }
 					hx-nonce={ templ.GetNonce(ctx) }
 				>Export</button>
 			</div>
@@ -1121,7 +1123,7 @@ templ subscriptionsTable(subscriptions models.Subscriptions) {
 						<button
 							class="btn btn-square btn-ghost btn-md tooltip"
 							hx-post={ "/subscriptions/" + string(models.MarkRead) }
-							hx-target={ ContentID.Target() }
+							hx-target={ layout.ContentID.Target() }
 							hx-include="[name='selected_subscriptions']"
 							hx-nonce={ templ.GetNonce(ctx) }
 							data-tip="Mark selected read"
@@ -1132,7 +1134,7 @@ templ subscriptionsTable(subscriptions models.Subscriptions) {
 						<button
 							class="btn btn-square btn-ghost btn-md tooltip"
 							hx-post={ "/subscriptions/" + string(models.MarkUnread) }
-							hx-target={ ContentID.Target() }
+							hx-target={ layout.ContentID.Target() }
 							hx-include="[name='selected_subscriptions']"
 							hx-nonce={ templ.GetNonce(ctx) }
 							data-tip="Mark selected unread"
@@ -1143,7 +1145,7 @@ templ subscriptionsTable(subscriptions models.Subscriptions) {
 						<button
 							class="btn btn-square btn-ghost btn-md tooltip"
 							hx-post="/subscriptions/remove"
-							hx-target={ ModalContainerID.Target() }
+							hx-target={ layout.ModalContainerID.Target() }
 							hx-include="[name='selected_subscriptions']"
 							hx-nonce={ templ.GetNonce(ctx) }
 							data-tip="Unsubscribe from selected"
@@ -1206,7 +1208,7 @@ templ subscriptionsTable(subscriptions models.Subscriptions) {
 							// Edit action.
 							<button
 								hx-get={ "/subscriptions/" + subscription.GetID() + "/edit" }
-								hx-target={ ContentID.Target() }
+								hx-target={ layout.ContentID.Target() }
 								hx-swap="innerMorph show:top transition:true"
 								hx-trigger="click consume"
 								hx-nonce={ templ.GetNonce(ctx) }
@@ -1221,7 +1223,7 @@ templ subscriptionsTable(subscriptions models.Subscriptions) {
 								class="btn btn-square btn-ghost btn-md tooltip"
 								data-tip="Unsubscribe"
 								hx-get={ "/subscriptions/" + subscription.GetID() + "/remove" }
-								hx-target={ ModalContainerID.Target() }
+								hx-target={ layout.ModalContainerID.Target() }
 								hx-vals={ templ.JSONString(map[string]string{"confirmed": "false"}) }
 								hx-trigger="click consume"
 								hx-nonce={ templ.GetNonce(ctx) }

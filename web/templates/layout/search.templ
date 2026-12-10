@@ -1,0 +1,482 @@
+/*
+ * Copyright (c) 2026 Immanent Tech
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+package layout
+
+import (
+	"github.com/dimmerz92/go-icons/tabler-outline"
+	"github.com/immanent-tech/foragd/models"
+	"github.com/immanent-tech/foragd/web/templates/element"
+	"slices"
+)
+
+templ GlobalSearch() {
+	<el-popover-group class="flex w-full items-center justify-center">
+		<div class="input w-full bg-base-200 text-base brightness-95 input-primary placeholder:text-base-content/80 sm:max-w-3xl sm:text-sm/6">
+			// Keyboard navigation of search input and results.
+			@tableroutline.Search(templ.Attributes{"class": "pointer-events-none flex-none text-base-content", "aria-hidden": "true"})
+			<input
+				hx-get="/search"
+				hx-target={ ContentID.Target() }
+				hx-include="#search-filters,[id='timezone']"
+				hx-trigger="keydown[key=='Enter'] consume"
+				hx-nonce={ templ.GetNonce(ctx) }
+				id="global-search"
+				type="search"
+				name="text"
+				placeholder="Search..."
+				spellcheck="false"
+				autocomplete="off"
+				aria-label="Search"
+				aria-expanded="false"
+				_="
+					on toggle from #search-advanced-popover
+						if event.newState is 'open'
+						  set me.disabled to true
+						else
+						  set me.disabled to false
+						end
+					on change set #search-text's value to my value
+					on htmx:after:request
+					  wait 500ms
+					  set window._searchSubmitted to false
+					on keydown[key=='Enter']
+					  set window._searchSubmitted to true
+					  call #search-suggestions-popover.hidePopover()
+					on keydown from body if the event's key is 'k' and event.altKey then focus me
+				"
+			/>
+			// Button to toggle showing search suggestions dropdown.
+			<button
+				hx-post="/search/suggestions"
+				hx-target="#search-suggestions-popover"
+				hx-include="#search-filters,[id='timezone'],[id='global-search']"
+				hx-trigger="keyup[key!='Enter'] delay:500ms changed from:#global-search"
+				hx-sync="this:replace"
+				hx-nonce={ templ.GetNonce(ctx) }
+				_="on htmx:after:request if not window._searchSubmitted call #search-suggestions-popover.showPopover()"
+				popovertarget="search-suggestions-popover"
+				type="button"
+				aria-label="Search suggestions"
+				aria-expanded="false"
+				class="focus:outline-primary"
+			>
+				<span class="sr-only">Show/hide suggestions</span>
+				@tableroutline.ChevronDown(templ.Attributes{"class": "pointer-events-none flex-none transform text-base-content transition-transform duration-200 not-in-aria-expanded:rotate-0 in-aria-expanded:-rotate-180", "aria-hidden": "true"})
+			</button>
+			// Search suggestions drop-down.
+			<el-popover
+				id="search-suggestions-popover"
+				anchor="bottom end"
+				popover
+				role="listbox"
+				aria-label="Search suggestions"
+				class="max-h-[90dvh] w-full divide-y divide-primary/80 overflow-y-auto rounded-box bg-base-200 shadow-sm outline-1 -outline-offset-1 outline-base-content/15 [--anchor-gap:22px] sm:max-w-3xl sm:[--anchor-offset:42px]"
+			></el-popover>
+			// Button to toggle advanced search form.
+			<button
+				popovertarget="search-advanced-popover"
+				type="button"
+				class="focus:outline-primary"
+				aria-label="Show advanced search dialog"
+			>
+				<span class="sr-only">Show advanced search dialog</span>
+				@tableroutline.Adjustments(templ.Attributes{"class": "text-base-content", "aria-hidden": "true"})
+			</button>
+		</div>
+		// Advanced search form.
+		<el-popover
+			id="search-advanced-popover"
+			anchor="bottom end"
+			popover
+			class="max-h-[90dvh] w-full divide-y divide-primary/80 overflow-y-auto rounded-box bg-base-200 shadow-sm outline-1 -outline-offset-1 outline-base-content/15 [--anchor-gap:22px] sm:max-w-3xl sm:[--anchor-offset:12px]"
+		>
+			@AdvancedSearch(models.NewSearchRequest(), nil)
+		</el-popover>
+	</el-popover-group>
+}
+
+templ SearchControls(results *models.SearchResults) {
+	{{ mobilePanelID := "mobile-options" }}
+	<div class="p-2">
+		// Search Options: Mobile.
+		if subscription := results.Subscription; subscription != nil {
+			<el-dialog>
+				<dialog id={ mobilePanelID } class="overflow-hidden backdrop:bg-transparent sm:hidden">
+					<el-dialog-backdrop></el-dialog-backdrop>
+					<div tabindex="0" class="fixed inset-0 flex focus:outline-none">
+						<el-dialog-panel class="relative ml-auto flex size-full max-w-xs transform flex-col overflow-y-auto bg-base-200 pt-4 pb-6 shadow-xl transition duration-300 ease-in-out data-closed:translate-x-full">
+							<div class="flex justify-end">
+								<button type="button" command="close" commandfor={ mobilePanelID } class="btn btn-square btn-ghost">
+									<span class="sr-only">Close menu</span>
+									@tableroutline.X(templ.Attributes{"class": "size-6", "aria-hidden": true})
+								</button>
+							</div>
+							<ul class="menu">
+								<li class="menu-title">Actions</li>
+								if results.Search.View == models.ViewUnread {
+									// Mark all read action.
+									<li>
+										<a
+											hx-post="/articles/read"
+											hx-target={ ModalContainerID.Target() }
+											hx-include="#grid-objects"
+											hx-nonce={ templ.GetNonce(ctx) }
+											class="group/item flex items-center gap-x-2"
+										>
+											@tableroutline.MailOpened(templ.Attributes{"class": "size-4", "aria-hidden": "true"})
+											Mark shown read
+										</a>
+									</li>
+								}
+								if results.Search.View == models.ViewRead {
+									// Mark all unread action.
+									<li>
+										<a
+											hx-post="/articles/unread"
+											hx-target={ ModalContainerID.Target() }
+											hx-include="#grid-objects"
+											hx-nonce={ templ.GetNonce(ctx) }
+											class="group/item flex items-center gap-x-2"
+										>
+											@tableroutline.Mail(templ.Attributes{"class": "size-4", "aria-hidden": "true"})
+											Mark shown unread
+										</a>
+									</li>
+								}
+								// Edit action.
+								<li>
+									<a
+										hx-get={ "/subscriptions/" + subscription.GetID() + "/edit" }
+										hx-target={ ContentID.Target() }
+										hx-swap="innerMorph show:top transition:true"
+										hx-trigger="click consume"
+										hx-nonce={ templ.GetNonce(ctx) }
+										class="group/item flex items-center gap-x-2"
+									>
+										@tableroutline.Edit(templ.Attributes{"class": "size-4", "aria-hidden": "true"})
+										Edit Subscription
+									</a>
+								</li>
+							</ul>
+						</el-dialog-panel>
+					</div>
+				</dialog>
+			</el-dialog>
+		}
+		<div class="flex items-center justify-between">
+			if subscription := results.Subscription; subscription != nil {
+				// Show options button on mobile.
+				<button
+					type="button"
+					command="show-modal"
+					commandfor={ mobilePanelID }
+					class="btn items-center border-neutral/15 btn-outline btn-sm sm:hidden"
+				>
+					@tableroutline.Menu2(templ.Attributes{"class": "size-4", "aria-hidden": true})
+					Options
+				</button>
+				// Show all options on desktop.
+				<div class="hidden flex-1 items-center justify-end gap-2 sm:flex">
+					if results.Search.View == models.ViewUnread {
+						<button
+							hx-post="/articles/read"
+							hx-target={ ContentID.Target() }
+							hx-include="#grid-objects"
+							hx-nonce={ templ.GetNonce(ctx) }
+							class="btn border-neutral/15 btn-outline btn-sm"
+						>
+							@tableroutline.MailOpened(templ.Attributes{"class": "size-4", "aria-hidden": "true"})
+							Mark shown read
+						</button>
+					}
+					if results.Search.View == models.ViewRead {
+						// Mark all unread action.
+						<button
+							hx-post="/articles/unread"
+							hx-target={ ModalContainerID.Target() }
+							hx-include="#grid-objects"
+							class="btn border-neutral/15 btn-outline btn-sm"
+						>
+							@tableroutline.Mail(templ.Attributes{"class": "size-4", "aria-hidden": "true"})
+							Mark all Unread
+						</button>
+					}
+					// Edit action.
+					<button
+						hx-get={ "/subscriptions/" + subscription.GetID() + "/edit" }
+						hx-target={ ContentID.Target() }
+						hx-swap="innerMorph show:top transition:true"
+						hx-trigger="click consume"
+						hx-nonce={ templ.GetNonce(ctx) }
+						class="btn border-neutral/15 btn-outline btn-sm"
+					>
+						@tableroutline.Edit(templ.Attributes{"class": "size-4", "aria-hidden": "true"})
+						Edit Subscription
+					</button>
+				</div>
+			} else {
+				<button
+					hx-get="/subscriptions/add/search"
+					hx-target={ ContentID.Target() }
+					hx-include="#search-filters"
+					hx-nonce={ templ.GetNonce(ctx) }
+					class="btn border-neutral/15 btn-outline btn-sm"
+				>
+					@tableroutline.Plus(templ.Attributes{"class": "size-4", "aria-hidden": "true"})
+					Add Subscription
+				</button>
+			}
+		</div>
+	</div>
+}
+
+templ SearchPaginationControl(search *models.SearchRequest, options ...element.PropertiesOption) {
+	{{ props := element.NewProperties(options...) }}
+	<div
+		id="pagination-sentinel-wrapper"
+		hx-post="/search/paginate"
+		hx-vals={ templ.JSONString(search) }
+		hx-trigger="revealed delay:100ms"
+		hx-target="#grid-objects"
+		hx-swap="append"
+		hx-indicator="#loading-items"
+		hx-nonce={ templ.GetNonce(ctx) }
+		_="
+		on htmx:before:history:restore from body
+			toggle .hidden on me until gridLayoutComplete from body
+		on htmx:before:request from <[hx-push-url]/>
+			toggle .hidden on me until gridLayoutComplete from body
+		"
+		{ props.GetAllAttributes()... }
+	></div>
+}
+
+templ AdvancedSearch(request *models.SearchRequest, attributes templ.Attributes) {
+	// Search form.
+	<fieldset id="search-filters" { attributes... } class="min-w-0 p-4">
+		<input type="hidden" name="count" value={ models.DefaultSearchSize }/>
+		<input type="hidden" name="sort" value={ string(models.DefaultSearchSort) }/>
+		// Full text search filter.
+		<label class="fieldset">
+			<span class="col-span-full label">Includes the words:</span>
+			<textarea
+				rows="2"
+				id="search-text"
+				type="text"
+				name="text"
+				placeholder={ `+keyword -"some phrase"` }
+				class="textarea mt-2 max-h-40 w-full overflow-y-auto bg-base-200 text-base-content brightness-95 textarea-primary textarea-sm"
+				_="bind my value to #global-search's value"
+			>
+				if request.Text != "" {
+					{ request.Text }
+				}
+			</textarea>
+		</label>
+		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+			// Categories filter.
+			<label class="fieldset">
+				<span class="col-span-full label">Categories:</span>
+				<textarea
+					id="search-categories"
+					type="text"
+					name="categories"
+					placeholder="favorite-category -unwanted-category"
+					class="textarea mt-2 max-h-40 w-full overflow-y-auto bg-base-200 text-base-content brightness-95 textarea-primary textarea-sm"
+				>
+					if request.Categories != nil {
+						{ *request.Categories }
+					}
+				</textarea>
+			</label>
+			// Authors filter.
+			<label class="fieldset">
+				<span class="col-span-full label">Authors:</span>
+				<textarea
+					id="search-authors"
+					type="text"
+					name="authors"
+					placeholder="bob +jenny@blog.me"
+					class="textarea mt-2 max-h-40 w-full overflow-y-auto bg-base-200 text-base-content brightness-95 textarea-primary textarea-sm"
+				>
+					if request.Authors != nil {
+						{ *request.Authors }
+					}
+				</textarea>
+			</label>
+		</div>
+		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+			// View filter.
+			<fieldset class="fieldset">
+				<span class="col-span-full label">View:</span>
+				<div class="join my-2">
+					<input
+						class="btn join-item btn-sm"
+						type="radio"
+						name="view"
+						value="unread"
+						aria-label="Unread"
+						if request.View == models.ViewUnread {
+							checked
+						}
+					/>
+					<input
+						class="btn join-item btn-sm"
+						type="radio"
+						name="view"
+						value="read"
+						aria-label="Read"
+						if request.View == models.ViewRead {
+							checked
+						}
+					/>
+					<input
+						class="btn join-item btn-sm"
+						type="radio"
+						name="view"
+						value="all"
+						aria-label="All"
+						if request.View == models.ViewAll {
+							checked
+						}
+					/>
+				</div>
+			</fieldset>
+			// Date range filter.
+			<label class="fieldset">
+				<span class="col-span-full label">Published within:</span>
+				<select
+					id="search-published-within"
+					name="published_within"
+					class="select my-2 bg-base-200 text-base-content brightness-95 select-sm select-primary"
+				>
+					<option
+						class="text-neutral"
+						value={ models.SearchRequestPublishedWithinLastHour }
+						if request.PublishedWithin == models.SearchRequestPublishedWithinLastHour {
+							selected
+						}
+					>Last hour</option>
+					<option
+						class="text-neutral"
+						value={ models.SearchRequestPublishedWithinLast12hours }
+						if request.PublishedWithin == models.SearchRequestPublishedWithinLast12hours {
+							selected
+						}
+					>Last 12 hours</option>
+					<option
+						class="text-neutral"
+						value={ models.SearchRequestPublishedWithinLastDay }
+						if request.PublishedWithin == models.SearchRequestPublishedWithinLastDay {
+							selected
+						}
+					>Last day</option>
+					<option
+						class="text-neutral"
+						value={ models.SearchRequestPublishedWithinLastWeek }
+						if request.PublishedWithin == models.SearchRequestPublishedWithinLastWeek {
+							selected
+						}
+					>Last week</option>
+					<option
+						class="text-neutral"
+						value={ models.SearchRequestPublishedWithinLastMonth }
+						if request.PublishedWithin == models.SearchRequestPublishedWithinLastMonth {
+							selected
+						}
+					>Last month</option>
+					<option
+						class="text-neutral"
+						value={ models.SearchRequestPublishedWithinAllTime }
+						if request.PublishedWithin == models.SearchRequestPublishedWithinAllTime || request.PublishedWithin == "" {
+							selected
+						}
+					>All time</option>
+				</select>
+			</label>
+		</div>
+		// Submit button.
+		<div class="mt-4 flex w-full justify-end gap-4">
+			<form
+				id="search-results"
+				hx-get="/search"
+				hx-target={ ContentID.Target() }
+				hx-include="[id='timezone'],#search-filters"
+				hx-disable="find button[type='submit']"
+				hx-nonce={ templ.GetNonce(ctx) }
+				_="on htmx:before:request call #search-advanced-popover.hidePopover()"
+			>
+				<button
+					type="submit"
+					class="btn btn-primary btn-sm"
+				>Apply</button>
+			</form>
+		</div>
+		// Help popover.
+		<div class="absolute top-2 right-2">
+			<button
+				id="filter-operators-help-button"
+				popovertarget="filter-operators-help"
+				type="button"
+				class="btn btn-circle btn-ghost text-info btn-md"
+				aria-label="Search filters help"
+			>
+				<span class="sr-only">Show help</span>
+				@tableroutline.InfoCircle(templ.Attributes{"class": "size-6 text-info", "aria-hidden": "true"})
+			</button>
+			<el-popover
+				popover="hint"
+				id="filter-operators-help"
+				anchor="bottom end"
+				class="max-w-full rounded-box border border-primary bg-base-300 shadow-lg [--anchor-gap:4px]"
+			>
+				<div class="card-shadow card-body text-sm font-light text-wrap">
+					<p>By default words are matched with OR (i.e., cats dogs will match cats OR dogs). The following operators can be used for more refined searches:</p>
+					<ul>
+						<li>+ signifies AND operation (i.e., food AND beverages)</li>
+						<li>| signifies OR operation (i.e., food OR beverages)</li>
+						<li>- negates the word (i.e., NOT alcoholic)</li>
+						<li>"" represents an exact phrase match (i.e., "rum-based drinks")</li>
+						<li>* at the end of a term indicates a prefix match (i.e., match bird, birding and birds)</li>
+					</ul>
+				</div>
+			</el-popover>
+		</div>
+	</fieldset>
+}
+
+templ SearchSubscriptionFilterSuggestions(subscriptions models.Subscriptions) {
+	for subscription := range slices.Values(subscriptions) {
+		<button
+			hx-post="/search/subscription"
+			hx-swap="beforeend"
+			hx-vals={ templ.JSONString(map[string]any{"subscription_id": subscription.GetID(), "subscription_name": subscription.GetTitle()}) }
+			hx-nonce={ templ.GetNonce(ctx) }
+			_="on htmx:after:request(successful) remove me"
+			aria-label={ "Add subscription filter for " + subscription.GetTitle() }
+		>
+			<div class="badge badge-sm hover:cursor-pointer hover:badge-success">
+				{ subscription.GetTitle() }
+				@tableroutline.Plus(templ.Attributes{"class": "size-4", "aria-hidden": "true"})
+			</div>
+		</button>
+	}
+}
+
+templ AddSearchSubscriptionFilter(filter *models.AddSubscriptionSearchFilterRequest) {
+	<li>
+		<button
+			_="on click remove the closest <li/>"
+			type="button"
+			class="btn btn-wide"
+			aria-label={ "Remove subscription filter " + filter.SubscriptionName }
+		>
+			<input type="hidden" name={ filter.InputName } value={ filter.SubscriptionID }/>
+			{ filter.SubscriptionName }
+			@tableroutline.X(templ.Attributes{"class": "size-4", "aria-hidden": "true"})
+		</button>
+	</li>
+}

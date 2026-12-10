@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/web/templates/element"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 	"github.com/immanent-tech/foragd/web/templates/partials"
 	"net/http"
 	"slices"
@@ -50,7 +51,7 @@ templ ArticleCard(idx int, article Article, options ...func(*articleCardOptions)
 			"w-full",
 			"masonry-item"),
 		element.WithHXMethod(http.MethodGet, "/articles/"+article.GetID()),
-		element.WithHXTarget(ContentID.Target()),
+		element.WithHXTarget(layout.ContentID.Target()),
 		element.WithHXSwap("innerMorph show:top transition:true"),
 		element.WithHXTrigger("click"),
 		element.WithHXPushURL(true),
@@ -159,7 +160,7 @@ templ articleCardBody(article Article) {
 				}}
 				@CategoryBadge(category,
 					element.WithHXMethod(http.MethodGet, routeArticles.String()),
-					element.WithHXTarget(ContentID.Target()),
+					element.WithHXTarget(layout.ContentID.Target()),
 					element.WithHXValues(filters),
 					element.WithClasses(extraClasses),
 					element.WithAttribute("_", "on click halt the event's bubbling"),

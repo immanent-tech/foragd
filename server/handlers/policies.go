@@ -20,6 +20,7 @@ import (
 	"github.com/immanent-tech/foragd/web"
 	"github.com/immanent-tech/foragd/web/templates"
 	"github.com/immanent-tech/foragd/web/templates/components"
+	"github.com/immanent-tech/foragd/web/templates/layout"
 )
 
 var getPolicyDocs = sync.OnceValues(func() ([]*markdownx.File, error) {
@@ -65,9 +66,12 @@ func (m *Manager) PolicyDocsHandler() http.HandlerFunc {
 			Page: m.NewPage(path,
 				WithSummary(policyFile.Frontmatter.Title),
 				WithDescription("Service Policy"),
-				WithTemplate(templates.LayoutExternal(
-					templates.Document(policyFile.Content),
-				)),
+				WithTemplate(
+					layout.PageLayout(
+						layout.WithStyle(layout.External),
+						layout.WithContent(templates.Document(policyFile.Content)),
+					),
+				),
 			),
 			policyOG: opengraph.NewArticle(
 				policyFile.Frontmatter.Title+" Service Policy",

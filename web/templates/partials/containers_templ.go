@@ -2,11 +2,18 @@
 
 // templ: version: v0.3.1118
 
-// Copyright 2025 Joshua Rich <joshua.rich@gmail.com>.
+/*
 
-// SPDX-License-Identifier: 	AGPL-3.0-or-later
 
-package templates
+ * Copyright (c) 2026 Immanent Tech
+
+
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+
+
+ */
+
+package partials
 
 //lint:file-ignore SA4006 This context is only used if a nested component is present.
 
@@ -15,8 +22,8 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/immanent-tech/foragd/web/templates/element"
 
-// container constrained to breakpoint with padded content.
-func container(options ...element.PropertiesOption) templ.Component {
+// Container constrained to breakpoint with padded content.
+func Container(options ...element.PropertiesOption) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -51,7 +58,7 @@ func container(options ...element.PropertiesOption) templ.Component {
 			var templ_7745c5c3_Var3 string
 			templ_7745c5c3_Var3, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.CSSClasses(templ_7745c5c3_Var2).String()).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `templates/containers.templ`, Line: 1, Col: 0}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `templates/partials/containers.templ`, Line: 1, Col: 0}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
 			if templ_7745c5c3_Err != nil {
@@ -91,8 +98,8 @@ func container(options ...element.PropertiesOption) templ.Component {
 	})
 }
 
-// narrowContainer constrained on larger screens with padded content
-func narrowContainer(options ...element.PropertiesOption) templ.Component {
+// NarrowContainer constrained on larger screens with padded content
+func NarrowContainer(options ...element.PropertiesOption) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -131,7 +138,7 @@ func narrowContainer(options ...element.PropertiesOption) templ.Component {
 			var templ_7745c5c3_Var6 string
 			templ_7745c5c3_Var6, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.CSSClasses(templ_7745c5c3_Var5).String()).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `templates/containers.templ`, Line: 1, Col: 0}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `templates/partials/containers.templ`, Line: 1, Col: 0}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var6)
 			if templ_7745c5c3_Err != nil {
