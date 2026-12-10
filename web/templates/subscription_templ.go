@@ -682,7 +682,7 @@ func latestItemSummary(item *models.Item) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "\" _=\"on click halt the event's bubbling\" class=\"tooltip tooltip-bottom\"><span class=\"line-clamp-2 font-serif text-base/7 font-semibold\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "\" _=\"on click halt the event's bubbling\" class=\"flex flex-col items-center tooltip tooltip-bottom\"><span class=\"w-full line-clamp-2 font-serif text-sm/6 font-semibold\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -699,7 +699,7 @@ func latestItemSummary(item *models.Item) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = partials.RelativeTime(item.GetTimestamp(), "shrink-0 text-sm/6 text-base-content").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = partials.RelativeTime(item.GetTimestamp(), "w-full text-xs text-base-content").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

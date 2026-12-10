@@ -179,12 +179,12 @@ templ latestItemSummary(item *models.Item) {
 			hx-nonce={ templ.GetNonce(ctx) }
 			data-tip={ item.GetTitle() }
 			_="on click halt the event's bubbling"
-			class="tooltip tooltip-bottom"
+			class="flex flex-col items-center tooltip tooltip-bottom"
 		>
-			<span class="line-clamp-2 font-serif text-base/7 font-semibold">
+			<span class="w-full line-clamp-2 font-serif text-sm/6 font-semibold">
 				{ item.GetTitle() }
 			</span>
-			@partials.RelativeTime(item.GetTimestamp(), "shrink-0 text-sm/6 text-base-content")
+			@partials.RelativeTime(item.GetTimestamp(), "w-full text-xs text-base-content")
 		</a>
 	</li>
 }
