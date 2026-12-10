@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.4.2](https://github.com/immanent-tech/foragd/compare/v1.4.1...v1.4.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* **templates/subscriptions:** 🔧 fix layout of latest articles ([dec0443](https://github.com/immanent-tech/foragd/commit/dec0443788fc3bbf33ac8e95f7c491bbb2d382a4))
+* **templates:** 🔧 re-add polling on subscriptions/article list pages ([ce5687f](https://github.com/immanent-tech/foragd/commit/ce5687fb2d082a09c4131112b95a3435f077815f))
+
+
+### Reverts
+
+* **templates:** 🔧 revert back to list of subscription actions on mobile ([6b2ef0f](https://github.com/immanent-tech/foragd/commit/6b2ef0ffee0f7bdd97b354843f327b59195f4f12))
+
 ## [1.4.1](https://github.com/immanent-tech/foragd/compare/v1.4.0...v1.4.1) (2026-12-09)
 
 
