@@ -6,6 +6,8 @@
 package layout
 
 import (
+	"net/url"
+
 	"github.com/a-h/templ"
 	"github.com/immanent-tech/go-base/pkg/htmx"
 	"github.com/immanent-tech/go-base/pkg/templx"
@@ -37,6 +39,7 @@ type Style string
 type Options struct {
 	Style   Style
 	Content templ.Component
+	BaseURL *url.URL
 }
 
 type LayoutOption func(*Options)
@@ -50,5 +53,11 @@ func WithStyle(style Style) LayoutOption {
 func WithContent(content templ.Component) LayoutOption {
 	return func(o *Options) {
 		o.Content = content
+	}
+}
+
+func WithBaseURL(baseURL *url.URL) LayoutOption {
+	return func(o *Options) {
+		o.BaseURL = baseURL
 	}
 }

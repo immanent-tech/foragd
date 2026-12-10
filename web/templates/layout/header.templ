@@ -12,32 +12,25 @@ import (
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/web/templates/element"
 	"github.com/immanent-tech/foragd/web/templates/partials"
-	"github.com/immanent-tech/go-base/config"
 	"github.com/indaco/teseo/schemaorg"
-	slogctx "github.com/veqryn/slog-context"
-	"log/slog"
+	"net/url"
 )
 
-templ ExternalPageHeader() {
-	{{
-		appCfg, err := config.LoadAppConfig()
-		if err != nil {
-			slogctx.Warn(ctx, "Could not load app config.", slog.Any("error", err))
-		}
-		navJsonLd := schemaorg.NewSiteNavigationElementList(
+templ ExternalPageHeader(baseURL *url.URL) {
+    if baseURL != nil {
+		@schemaorg.NewSiteNavigationElementList(
 			"main",
 			[]schemaorg.SiteNavigationElement{
-				schemaorg.NewSimpleSiteNavigationElement(1, "Home", appCfg.GetBaseURL().String()),
-				schemaorg.NewSimpleSiteNavigationElement(2, "About", appCfg.GetBaseURL().JoinPath("/about").String()),
-				schemaorg.NewSimpleSiteNavigationElement(3, "Features", appCfg.GetBaseURL().JoinPath("/features").String()),
-				schemaorg.NewSimpleSiteNavigationElement(4, "Blog", appCfg.GetBaseURL().JoinPath("/blog").String()),
-				schemaorg.NewSimpleSiteNavigationElement(5, "Changelog", appCfg.GetBaseURL().JoinPath("/changelog").String()),
-				schemaorg.NewSimpleSiteNavigationElement(6, "Viewer", appCfg.GetBaseURL().JoinPath("/viewer").String()),
-				schemaorg.NewSimpleSiteNavigationElement(7, "Linter", appCfg.GetBaseURL().JoinPath("/linter").String()),
+				schemaorg.NewSimpleSiteNavigationElement(1, "Home", baseURL.String()),
+				schemaorg.NewSimpleSiteNavigationElement(2, "About", baseURL.JoinPath("/about").String()),
+				schemaorg.NewSimpleSiteNavigationElement(3, "Features", baseURL.JoinPath("/features").String()),
+				schemaorg.NewSimpleSiteNavigationElement(4, "Blog", baseURL.JoinPath("/blog").String()),
+				schemaorg.NewSimpleSiteNavigationElement(5, "Changelog", baseURL.JoinPath("/changelog").String()),
+				schemaorg.NewSimpleSiteNavigationElement(6, "Viewer", baseURL.JoinPath("/viewer").String()),
+				schemaorg.NewSimpleSiteNavigationElement(7, "Linter", baseURL.JoinPath("/linter").String()),
 			},
-		)
-	}}
-	@navJsonLd.ToJsonLd()
+        ).ToJsonLd()
+    }
 	<header id="page-header" class="absolute top-0 inset-x-safe-or-0 z-50 pt-safe">
 		<nav aria-label="Navigation" class="flex items-center justify-between p-6 lg:px-8">
 			<div class="flex lg:flex-1">

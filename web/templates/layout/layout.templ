@@ -7,7 +7,7 @@ package layout
 
 import "slices"
 
-templ PageLayout(options ...func(*Options)) {
+templ PageLayout(options ...LayoutOption) {
 	{{
 		opts := &Options{}
 		for option := range slices.Values(options) {
@@ -21,7 +21,7 @@ templ PageLayout(options ...func(*Options)) {
 			@InternalPageHeader()
 			@InternalPageSideBar()
 		case External:
-			@ExternalPageHeader()
+			@ExternalPageHeader(opts.BaseURL)
 	}
 	// Main content.
 	<main

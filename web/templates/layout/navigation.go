@@ -5,7 +5,9 @@
 
 package layout
 
-import "context"
+import (
+	"context"
+)
 
 const (
 	NavHome          Navigation = "home"
