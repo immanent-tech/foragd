@@ -11,7 +11,8 @@
     "containerEnv": {
         "HOME": "/home/vscode",
         "GOCACHE": "/home/vscode/.cache/go-build",
-        "GOMODCACHE": "/go/pkg/mod"
+        "GOMODCACHE": "/go/pkg/mod",
+        "CLOUDSDK_PYTHON_SITEPACKAGES": "1"
     },
     "forwardPorts": [
         6060,
