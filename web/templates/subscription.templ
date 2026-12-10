@@ -280,59 +280,31 @@ templ listSubscriptionsButtons(response *models.ListSubscriptionsResponse) {
 }
 
 templ listSubscriptionsActions(response *models.ListSubscriptionsResponse) {
-	<div class="dropdown dropdown-end">
-		<button
-			role="button"
-			class="btn btn-ghost btn-md"
-			aria-label="Subscription actions"
-			aria-haspopup="true"
-			aria-expanded="false"
-		>
-			@tableroutline.DotsVertical(templ.Attributes{"class": "size-5 stroke-base-content/80", "aria-hidden": "true"})
-		</button>
-		<ul
-			role="menu"
-			class="menu menu-md dropdown-content z-1 mt-2 w-52 rounded-box bg-base-100 p-2 shadow"
-			aria-label="Subscription actions menu"
-		>
-			<li>
-				<button
-					hx-get="/subscriptions/add"
-					hx-target={ layout.ContentID.Target() }
-					hx-swap="innerMorph show:top transition:true"
-					hx-nonce={ templ.GetNonce(ctx) }
-					class="btn btn-outline"
-				>
-					@tableroutline.Plus(templ.Attributes{"class": "size-5 stroke-base-content/80", "aria-hidden": "true"})
-					Add a subscription
-				</button>
-			</li>
-			<li>
-				<button
-					hx-post={ "/subscriptions/" + string(models.MarkRead) }
-					hx-target={ layout.ModalContainerID.Target() }
-					hx-include=".card > input"
-					hx-nonce={ templ.GetNonce(ctx) }
-					class="btn btn-outline"
-				>
-					@tableroutline.MailOpened(templ.Attributes{"class": "size-5 stroke-base-content/80", "aria-hidden": "true"})
-					Mark all as Read
-				</button>
-			</li>
-			<li>
-				<button
-					hx-post={ "/subscriptions/" + string(models.MarkUnread) }
-					hx-target={ layout.ModalContainerID.Target() }
-					hx-include=".card > input"
-					hx-nonce={ templ.GetNonce(ctx) }
-					class="btn btn-outline"
-				>
-					@tableroutline.Mail(templ.Attributes{"class": "size-5 stroke-base-content/80", "aria-hidden": "true"})
-					Mark all as Unread
-				</button>
-			</li>
-		</ul>
-	</div>
+	<li class="menu-title">Actions</li>
+	<ul>
+		<li>
+			<a
+				hx-get="/subscriptions/add"
+				hx-target={ layout.ContentID.Target() }
+				hx-nonce={ templ.GetNonce(ctx) }
+				class="flex items-center gap-1"
+			>
+				@tableroutline.Plus(templ.Attributes{"class": " size-5 stroke-base-content/80", "aria-hidden": "true"})
+				Add a subscription
+			</a>
+		</li>
+		<li>
+			<a
+				hx-get="/discover"
+				hx-target={ layout.ContentID.Target() }
+				hx-nonce={ templ.GetNonce(ctx) }
+				class="flex items-center gap-1"
+			>
+				@tableroutline.WorldSearch(templ.Attributes{"class": " size-5 stroke-base-content/80", "aria-hidden": "true"})
+				Discover feeds
+			</a>
+		</li>
+	</ul>
 }
 
 // AddFeedSubscription is a page for adding a new subscription to a feed.
