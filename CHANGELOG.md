@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.5.0](https://github.com/immanent-tech/foragd/compare/v1.4.6...v1.5.0) (2026-12-11)
+
+
+### Features
+
+* **providers/opensearch:** ➕ add ability to perform source filtering for searches ([4fd023f](https://github.com/immanent-tech/foragd/commit/4fd023f0073ea54558356a3c66396f833333036b))
+
+
+### Bug Fixes
+
+* **container:** ⬆️ update containers ([31e420e](https://github.com/immanent-tech/foragd/commit/31e420ed9232213488e58972d64f1fbe5d282c18))
+
 ## [1.4.6](https://github.com/immanent-tech/foragd/compare/v1.4.5...v1.4.6) (2026-12-11)
 
 
