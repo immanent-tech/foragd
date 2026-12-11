@@ -243,6 +243,19 @@ func WithMultiMatchType(typ MultiMatchType) MultiMatchOption {
 	}
 }
 
+func MatchPhrasePrefixQuery(query, field string) QueryOption {
+	return func(q *opensearchapi.CommonQueryDSLQueryContainer) {
+		fieldValue := newFieldValue(query)
+		if fieldValue == nil {
+			return
+		}
+		if q.MatchPhrasePrefix == nil {
+			q.MatchPhrasePrefix = make(map[string]opensearchapi.CommonQueryDSLMatchPhrasePrefixQuery)
+		}
+		q.MatchPhrasePrefix[field] = opensearchapi.NewCommonQueryDSLMatchPhrasePrefixQueryFromString(query)
+	}
+}
+
 // SearchAsYouTypeQuery uses a [MultiMatchQuery] to perform search-as-you-type suggestion matches on a field configured with
 // a "search_as_you_type" mapping.
 //
@@ -251,15 +264,7 @@ func SearchAsYouTypeQuery(query, field string) QueryOption {
 	if query == "" {
 		return nil
 	}
-	return MultiMatchQuery(
-		query,
-		[]string{
-			field + ".search",
-			field + ".search._2gram",
-			field + ".search._3gram",
-		},
-		WithMultiMatchType("bool_prefix"),
-	)
+	return MatchPhrasePrefixQuery(query, field+".search")
 }
 
 func SimpleQueryStringQuery(query string, fields []string, options ...SimpleQueryStringQueryOption) QueryOption {
