@@ -40,9 +40,21 @@ type Options struct {
 	Style   Style
 	Content templ.Component
 	BaseURL *url.URL
+
+	// ScrollSnap makes the main content area a vertical scroll-snap container.
+	// Use on pages built from full-viewport sections; those sections should
+	// carry scroll-snap-align (snap-start) themselves.
+	ScrollSnap bool
 }
 
 type LayoutOption func(*Options)
+
+// WithScrollSnap opts the main content area into vertical scroll snapping.
+func WithScrollSnap() LayoutOption {
+	return func(o *Options) {
+		o.ScrollSnap = true
+	}
+}
 
 func WithStyle(style Style) LayoutOption {
 	return func(o *Options) {

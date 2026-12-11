@@ -98,7 +98,10 @@ func PageLayout(options ...LayoutOption) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var4 = []any{"flex-1 scroll-mt-16 scroll-mb-20 overflow-y-scroll pt-16 px-safe pb-20", templ.KV("lg:pl-36", opts.Style == Internal)}
+			var templ_7745c5c3_Var4 = []any{"flex-1 scroll-mt-16 scroll-mb-20 overflow-y-scroll pt-16 px-safe pb-20",
+				templ.KV("lg:pl-36", opts.Style == Internal),
+				templ.KV("snap-y snap-proximity scroll-pt-16", opts.ScrollSnap),
+			}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_ElementWriter, templ_7745c5c3_Var4...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

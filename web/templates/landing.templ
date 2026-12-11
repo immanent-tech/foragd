@@ -11,8 +11,8 @@ import (
 )
 
 templ Landing() {
-	@layout.PageLayout(layout.WithStyle(layout.External)) {
-		<div class="min-h-dvh snap-y snap-mandatory md:snap-none">
+	@layout.PageLayout(layout.WithStyle(layout.External), layout.WithScrollSnap()) {
+		<div class="min-h-dvh">
 			// Main Hero Section.
 			<section class="hero h-dvh snap-start md:snap-align-none">
 				<div class="hero-content text-center">
@@ -28,19 +28,17 @@ templ Landing() {
 						<h1 class="mt-2 font-display text-5xl font-semibold tracking-tight sm:text-7xl">
 							<span class="font-serif">foragd</span>:
 							<br/>
-							A calmer way to	follow the web
+							A calmer way to follow the web
 						</h1>
 						<p class="mt-6 font-serif text-lg font-medium text-pretty text-secondary">
 							Foragd gathers every RSS feed, YouTube channel, Google News topic and email newsletter into one
 							searchable place, with no unread-count guilt and no algorithm quietly reordering what you see.
 						</p>
-						<div class="mt-6 flex items-center justify-center gap-x-6" aria-label="Primary actions">
-							<a role="button" class="btn text-sm/6 font-semibold btn-primary" href="/signup">
+						<div role="group" class="mt-6 flex items-center justify-center gap-x-6" aria-label="Primary actions">
+							<a class="btn text-sm/6 font-semibold btn-primary" href="/signup">
 								Start a free trial
 							</a>
-							<a role="button" href="/features" class="btn btn-outline text-sm/6 font-semibold">
-								See features
-							</a>
+							<a href="/features" class="btn btn-outline text-sm/6 font-semibold">See features</a>
 						</div>
 						<p class="my-4 text-sm/6 text-base-content/50">
 							No credit card required · Cancel anytime · Import from Feedly, Inoreader or another service in minutes.
@@ -49,8 +47,8 @@ templ Landing() {
 							Already have an account?&nbsp;<a href="/login" class="link">Log in</a>
 						</div>
 						<div class="mt-2">
-							<a href="https://play.google.com/store/apps/details?id=app.foragd.twa" rel="_noopener" target="_blank">
-								<img src="/images/google-play-badge.svg" height="92" width="240" class="mx-auto"/>
+							<a href="https://play.google.com/store/apps/details?id=app.foragd.twa" rel="noopener noreferrer" target="_blank">
+								<img src="/images/google-play-badge.svg" height="92" width="240" class="mx-auto" alt="Get it on Google Play" />
 							</a>
 						</div>
 					</div>
@@ -68,8 +66,9 @@ templ Landing() {
 								src="/images/screenshots/screenshot-home-desktop.webp"
 								alt="Foragd RSS feed reader on desktop showing home page with latest articles and subscriptions"
 								class="block w-full object-cover"
-								loading="lazy"
 								fetchpriority="high"
+								width="1440"
+								height="900"
 							/>
 						}
 					</div>
@@ -80,6 +79,8 @@ templ Landing() {
 								alt="Foragd RSS feed reader on mobile showing home page with latest articles"
 								class="block aspect-9/19.5 w-full object-cover"
 								loading="lazy"
+								width="589"
+								height="1276"
 							/>
 						}
 					</div>
@@ -106,7 +107,7 @@ templ Landing() {
 						<h2 class="text-lg font-semibold tracking-widest text-primary/80 uppercase">Why Foragd</h2>
 					</div>
 					<div class="sm:w-2/3">
-						<p class="font-display text-3xl leading-snug font-medium text-base-content/90 md:text-3xl">
+						<p class="font-display text-3xl leading-snug font-medium text-base-content/90">
 							Social Media shoves content in your face. Traditional feed readers pretend to be an inbox.
 							Both suck.
 						</p>
@@ -120,7 +121,7 @@ templ Landing() {
 				</div>
 			</section>
 			// Features/Pillars Section.
-			<section id="pillars" class="mx-auto min-h-dvh max-w-6xl snap-start px-5 py-4 pb-24 md:snap-align-none">
+			<section id="pillars" class="mx-auto min-h-dvh max-w-6xl snap-start px-5 pt-4 pb-24 md:snap-align-none">
 				<div class="mx-auto mb-14 max-w-xl text-center">
 					<h2 class="font-display text-3xl font-medium tracking-tight">Your internet, gathered together</h2>
 					<p class="mt-3 font-serif text-lg font-medium text-pretty text-base-content/65">
@@ -133,7 +134,6 @@ templ Landing() {
 			<section id="comparison" class="hero h-dvh snap-start md:snap-align-none">
 				<div class="hero-content text-center">
 					<div class="max-w-md">
-						<p class="text-base/7 font-semibold text-primary"></p>
 						<h2 class="mt-2 font-display text-3xl font-semibold tracking-tight">
 							Built different on purpose
 						</h2>
@@ -141,20 +141,19 @@ templ Landing() {
 							No ads sold against your attention, no algorithmic ranking, just your feeds. See exactly how
 							that compares to Feedly, Inoreader and FreshRSS.
 						</p>
-						<div class="mt-6 flex items-center justify-center gap-x-6" aria-label="Primary actions">
-							<a role="button" href="/compare/feedly" class="btn mt-6 btn-outline btn-primary">vs Feedly</a>
-							<a role="button" href="/compare/inoreader" class="btn mt-6 btn-outline btn-primary">vs Inoreader</a>
-							<a role="button" href="/compare/newsblur" class="btn mt-6 btn-outline btn-primary">vs Newsblur</a>
-							<a role="button" href="/compare/freshrss" class="btn mt-6 btn-outline btn-primary">vs FreshRSS</a>
+						<div role="group" class="mt-6 flex items-center justify-center gap-x-6" aria-label="Primary actions">
+							<a href="/compare/feedly" class="btn btn-outline btn-primary">vs Feedly</a>
+							<a href="/compare/inoreader" class="btn btn-outline btn-primary">vs Inoreader</a>
+							<a href="/compare/newsblur" class="btn btn-outline btn-primary">vs Newsblur</a>
+							<a href="/compare/freshrss" class="btn btn-outline btn-primary">vs FreshRSS</a>
 						</div>
 					</div>
 				</div>
 			</section>
 			// Pricing Section.
-			<section id="pricing" class="mx-auto min-h-dvh max-w-3xl snap-start px-5 py-4 pb-24 md:snap-align-none">
+			<section id="pricing" class="mx-auto min-h-dvh max-w-3xl snap-start px-5 pt-4 pb-24 md:snap-align-none">
 				<div class="hero-content text-center">
 					<div class="max-w-lg">
-						<p class="text-base/7 font-semibold text-primary"></p>
 						<h2 class="mt-2 font-display text-3xl font-semibold tracking-tight">
 							Simple, honest pricing
 						</h2>
@@ -162,20 +161,13 @@ templ Landing() {
 							One plan. Every feature. No tiers designed to make you feel behind.
 						</p>
 						@pricing() {
-							<a
-								role="button"
-								aria-label="Start a free trial on the One plan"
-								type="submit"
-								class="btn btn-block btn-accent"
-							>
-								Start a free trial
-							</a>
+							<a href="/signup" class="btn btn-block btn-accent">Start a free trial</a>
 						}
 					</div>
 				</div>
 			</section>
 			// FAQ Section.
-			<section id="faq" class="mx-auto min-h-dvh max-w-3xl snap-start px-5 pb-24 md:snap-align-none">
+			<section id="faq" class="mx-auto min-h-dvh max-w-3xl snap-start px-5 py-24 md:snap-align-none">
 				<h2 class="mb-10 text-center font-display text-3xl font-medium tracking-tight">Frequently Asked Questions</h2>
 				<div class="mx-auto max-w-4xl">
 					@partials.FAQ(slices.Concat(FAQ, BillingFAQ))
@@ -192,7 +184,7 @@ templ ctaBanner() {
 		<div class="mx-auto max-w-3xl px-5 py-20 text-center">
 			<h2 class="font-display text-3xl font-medium tracking-tight">Ready to read without the noise?</h2>
 			<p class="mt-3 font-serif text-lg font-medium text-base-content/65">Start free. No credit card, no algorithm, no catch.</p>
-			<a role="button" href="/signup" class="btn mt-7 btn-primary">Start your free trial</a>
+			<a href="/signup" class="btn mt-7 btn-primary">Start your free trial</a>
 		</div>
 	</section>
 }

@@ -27,7 +27,10 @@ templ PageLayout(options ...LayoutOption) {
 	<main
 		aria-label="Main Content"
 		id={ ContentID.String() }
-		class={ "flex-1 scroll-mt-16 scroll-mb-20 overflow-y-scroll pt-16 px-safe pb-20", templ.KV("lg:pl-36",opts.Style == Internal) }
+		class={ "flex-1 scroll-mt-16 scroll-mb-20 overflow-y-scroll pt-16 px-safe pb-20",
+			templ.KV("lg:pl-36", opts.Style == Internal),
+			templ.KV("snap-y snap-proximity scroll-pt-16", opts.ScrollSnap),
+		}
 	>
 		if opts.Content != nil {
 			@opts.Content

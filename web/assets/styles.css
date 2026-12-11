@@ -318,11 +318,6 @@
     animation-duration: 150ms;
   }
 
-  .flex-separated > * + *::before {
-    @apply mx-1;
-    content: '·' / '';
-  }
-
   .brightness-dim {
     animation: dim 300ms ease-in-out forwards;
   }
@@ -467,4 +462,12 @@
 
 @utility fieldset {
   @apply text-base;
+}
+
+/* Middle-dot separators between flex children, e.g. "·" between inline links. */
+@utility flex-separated {
+  & > * + *::before {
+    @apply mx-1;
+    content: '·' / '';
+  }
 }

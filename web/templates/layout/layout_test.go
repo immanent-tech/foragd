@@ -78,6 +78,18 @@ func TestPageLayout(t *testing.T) {
 				}
 			},
 		},
+		{
+			name:    "scroll snap layout",
+			options: []layout.LayoutOption{layout.WithStyle(layout.External), layout.WithScrollSnap()},
+			tests: func(t *testing.T, doc *goquery.Document) {
+				content := doc.Find("#content")
+				for _, class := range []string{"snap-y", "snap-proximity", "scroll-pt-16"} {
+					if !content.HasClass(class) {
+						t.Errorf("missing class %q", class)
+					}
+				}
+			},
+		},
 	}
 
 	for _, tc := range tests {
