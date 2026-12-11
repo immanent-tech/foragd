@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.3](https://github.com/immanent-tech/foragd/compare/v1.4.2...v1.4.3) (2026-12-11)
+
+
+### Bug Fixes
+
+* **templates:** 🔧 list filter fixes ([4f9c2a8](https://github.com/immanent-tech/foragd/commit/4f9c2a8c5accfa598202400070bca197a935deaf))
+
 ## [1.4.2](https://github.com/immanent-tech/foragd/compare/v1.4.1...v1.4.2) (2026-12-10)
 
 
