@@ -192,7 +192,7 @@ func (r SearchResponse) IsSuccess() bool {
 // pagination if needed.
 func (r *SearchResponse) ExtractHits[T any]() ([]T, []opensearchapi.FieldValue, error) {
 	if r.IsError() {
-		return nil, nil, fmt.Errorf("extract hits: %w", r)
+		return nil, nil, errors.New("cannot extract hits from error response")
 	}
 
 	var (
