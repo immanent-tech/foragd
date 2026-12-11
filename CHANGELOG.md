@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.4.6](https://github.com/immanent-tech/foragd/compare/v1.4.5...v1.4.6) (2026-12-11)
+
+
+### Bug Fixes
+
+* **service/users:** 🔧 fix error format ([6c2e688](https://github.com/immanent-tech/foragd/commit/6c2e688913ce9a206eea438fc268081517cae902))
+
+
+### Performance Improvements
+
+* **service/subscriptions:** ♻️ subscription updates peformance improvements ([b43429e](https://github.com/immanent-tech/foragd/commit/b43429e0d8138e650a0007a2a43367cf64e54b8d))
+
 ## [1.4.5](https://github.com/immanent-tech/foragd/compare/v1.4.4...v1.4.5) (2026-12-11)
 
 
