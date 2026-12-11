@@ -583,7 +583,7 @@ func TestNewListControls_RenderCategories(t *testing.T) {
 	assert.True(
 		t,
 		strings.TrimSpace(
-			doc.Find("ul[id='desktop-category-filters'] > li").First().Text(),
+			doc.Find("el-options[id='desktop-category-filters'] > el-option").First().Text(),
 		) == "Technology & Computing",
 	)
 }
