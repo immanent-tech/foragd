@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.4.4](https://github.com/immanent-tech/foragd/compare/v1.4.3...v1.4.4) (2026-12-11)
+
+
+### Bug Fixes
+
+* **providers/opensearch:** 🔧 fix error for extract hits ([af33f6d](https://github.com/immanent-tech/foragd/commit/af33f6d2d99af8dacc22d3e8c007001f6374ab0c))
+* **templates:** 🔧 fix category/language filter swaps ([d010d81](https://github.com/immanent-tech/foragd/commit/d010d8161df1e7aa99d47a68c7e1d5691501b111))
+* **templates:** 🔧 landing page improvements ([26b93d9](https://github.com/immanent-tech/foragd/commit/26b93d90eef8e196d4b450ef1891cba667e950fc))
+* **templates:** 🔧 re-add update polling on home page ([7c15539](https://github.com/immanent-tech/foragd/commit/7c155398011748d8962ca232e6d738f7e4529186))
+
 ## [1.4.3](https://github.com/immanent-tech/foragd/compare/v1.4.2...v1.4.3) (2026-12-11)
 
 
