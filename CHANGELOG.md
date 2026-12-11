@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.5](https://github.com/immanent-tech/foragd/compare/v1.4.4...v1.4.5) (2026-12-11)
+
+
+### Bug Fixes
+
+* **middlewares:** 🔧 don't replace URL for search suggestion requests ([6dd4b24](https://github.com/immanent-tech/foragd/commit/6dd4b249c97909a0159dda7d388178bbb6c9c82a))
+
 ## [1.4.4](https://github.com/immanent-tech/foragd/compare/v1.4.3...v1.4.4) (2026-12-11)
 
 
