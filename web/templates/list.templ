@@ -11,7 +11,6 @@ import (
 	"github.com/immanent-tech/foragd/web/templates/element"
 	"github.com/immanent-tech/foragd/web/templates/layout"
 	"html"
-	"net/http"
 	"slices"
 )
 
@@ -43,10 +42,12 @@ templ (c *ListControls) Template() {
 				@mobileFilterToggle(mobilePanelID)
 			</div>
 			<div class="hidden justify-between sm:flex sm:items-center">
-				<div class="flex-1 gap-2">
-					@desktopSortDropdown(c.Path, currentSort, c.Filters, !c.DisableSort)
-					@desktopCategoryDropdown(c.Path, c.Filters, c.Categories)
-					@desktopLanguageDropdown(c.Path, c.Filters, c.Languages)
+				<div class="flex flex-1 flex-col gap-2">
+					<div class="flex gap-1">
+						@desktopSortDropdown(c.Path, currentSort, c.Filters, !c.DisableSort)
+						@desktopCategoryDropdown(c.Path, c.Filters, c.Categories)
+						@desktopLanguageDropdown(c.Path, c.Filters, c.Languages)
+					</div>
 					if !c.DisableView {
 						@desktopViewFilters(c.Path, c.Filters)
 					}
@@ -75,33 +76,28 @@ templ mobileFilterDialog(controls *ListControls, mobilePanelID string, currentSo
 							// Mobile View Filters.
 							<li class="menu-title">View</li>
 							<ul id="mobile-view-filters">
-								@viewFilterOption(controls.Path, models.ViewUnread, controls.Filters)
-								@viewFilterOption(controls.Path, models.ViewRead, controls.Filters)
-								@viewFilterOption(controls.Path, models.ViewAll, controls.Filters)
-								@viewFilterOption(controls.Path, models.ViewFavorites, controls.Filters)
+								@mobileViewFilter(controls.Path, models.ViewUnread, controls.Filters)
+								@mobileViewFilter(controls.Path, models.ViewRead, controls.Filters)
+								@mobileViewFilter(controls.Path, models.ViewAll, controls.Filters)
+								@mobileViewFilter(controls.Path, models.ViewFavorites, controls.Filters)
 							</ul>
 						}
 						if !controls.DisableView {
 							// Mobile Sort Filters.
 							<li class="menu-title">Sort</li>
 							<ul id="mobile-sort-filters">
-								@mobileSortOption(controls.Path, models.SortNewestFirst, controls.Filters)
-								@mobileSortOption(controls.Path, models.SortOldestFirst, controls.Filters)
-								if controls.Path == "/subscriptions" {
-									@mobileSortOption(controls.Path, models.SortMostUnread, controls.Filters)
-									@mobileSortOption(controls.Path, models.SortLeastUnread, controls.Filters)
-								}
+								@mobileSortList(controls.Path, controls.Filters)
 							</ul>
 						}
 						// Categories.
 						<li class="menu-title">Categories</li>
 						<ul id="mobile-category-filters">
-							@ListCategoryFilters(controls.Path, controls.Filters, controls.Categories)
+							@mobileCategoryFilters(controls.Path, controls.Filters, controls.Categories)
 						</ul>
 						// Languages.
 						<li class="menu-title">Language</li>
 						<ul id="mobile-language-filter">
-							@ListLanguageFilters(controls.Path, controls.Filters, controls.Languages)
+							@mobileLanguageFilters(controls.Path, controls.Filters, controls.Languages)
 						</ul>
 						if len(controls.ExtraActions) > 0 {
 							// Extra Actions.
@@ -127,83 +123,68 @@ templ mobileFilterToggle(mobilePanelID string) {
 	</button>
 }
 
-// desktopSortDropdown renders the desktop sort dropdown.
 templ desktopSortDropdown(path string, currentSort models.Sort, filters models.ListFilters, show bool) {
 	if show {
-		<div
-			id="desktop-sort-filters"
-			class="inline-block"
-		>
-			<el-select id="select-sort" class="inline-block">
-				<button class="btn border-neutral/15 btn-outline btn-sm" type="button">
-					<el-selectedcontent class="truncate">
-						{ currentSort.String() }
-					</el-selectedcontent>
-					@tableroutline.ChevronDown(templ.Attributes{
-						"class":       "size-4 transform transition-transform transition-discrete duration-200 not-in-aria-expanded:rotate-0 in-aria-expanded:-rotate-180",
-						"aria-hidden": "true"})
-				</button>
-				<el-options
-					class="max-h-60 w-fit overflow-auto rounded-box bg-base-200 shadow-lg outline-1 outline-neutral/5 [--anchor-gap:--spacing(1)]"
-					anchor="bottom start"
-					popover
-				>
-					<div class="menu">
-						<el-option value={ string(models.SortNewestFirst) }>
-							@mobileSortOption(path, models.SortNewestFirst, filters)
-						</el-option>
-						<el-option value={ string(models.SortOldestFirst) }>
-							@mobileSortOption(path, models.SortOldestFirst, filters)
-						</el-option>
-						if path == "/subscriptions" {
-							<el-option value={ string(models.SortMostUnread) }>
-								@mobileSortOption(path, models.SortMostUnread, filters)
-							</el-option>
-							<el-option value={ string(models.SortLeastUnread) }>
-								@mobileSortOption(path, models.SortLeastUnread, filters)
-							</el-option>
-						}
-					</div>
-				</el-options>
-			</el-select>
-		</div>
+		@filterMenu("desktop-sort-filters", "Sorting", currentSort) {
+			@filterOption(models.SortNewestFirst) {
+				@sortFilter(path, models.SortNewestFirst, filters)
+			}
+			@filterOption(models.SortOldestFirst) {
+				@sortFilter(path, models.SortOldestFirst, filters)
+			}
+			if path == "/subscriptions" {
+				@filterOption(models.SortMostUnread) {
+					@sortFilter(path, models.SortMostUnread, filters)
+				}
+				@filterOption(models.SortLeastUnread) {
+					@sortFilter(path, models.SortLeastUnread, filters)
+				}
+			}
+		}
 	}
 }
 
-func desktopSortOption(path string, sort models.Sort, filters models.ListFilters) *element.ELOption {
-	isCurrent := isCurrentSort(sort, filters)
-	filters.Sort = sort
-	return element.NewELOption(sort.String(),
-		string(sort),
-		element.WithELOptionSelected(isCurrent),
-		element.WithELOptionProperties(
-			element.WithHXMethod(http.MethodGet, path),
-			element.WithHXValues(filters),
-			element.WithHXSwap("innerMorph transition:true"),
-			element.WithHXReplaceURL(true),
-			element.WithHXTarget(layout.ContentID.Target()),
-		),
-	)
+templ mobileSortList(path string, filters models.ListFilters) {
+	<li class="flex justify-between gap-2">
+		@sortFilter(path, models.SortNewestFirst, filters)
+	</li>
+	<li class="flex justify-between gap-2">
+		@sortFilter(path, models.SortOldestFirst, filters)
+	</li>
+	if path == "/subscriptions" {
+		<li class="flex justify-between gap-2">
+			@sortFilter(path, models.SortMostUnread, filters)
+		</li>
+		<li class="flex justify-between gap-2">
+			@sortFilter(path, models.SortLeastUnread, filters)
+		</li>
+	}
 }
 
-templ mobileSortOption(path string, sort models.Sort, filters models.ListFilters) {
-	<li class="flex justify-between gap-2">
-		<a
-			hx-get={ path }
-			hx-target={ layout.ContentID.Target() }
-			hx-replace-url="true"
-			hx-swap="innerMorph transition:true"
-			hx-vals={ templ.JSONString(filters) }
-			hx-headers={ templ.JSONString(map[string]string{models.ActionHeader: "update-filters"}) }
-			hx-nonce={ templ.GetNonce(ctx) }
-			class="flex justify-between gap-2"
+templ sortFilter(path string, sort models.Sort, filters models.ListFilters) {
+	{{
+		sortFilters := filters
+		sortFilters.Sort = sort
+	}}
+	<a
+		hx-get={ path }
+		hx-target={ layout.ContentID.Target() }
+		hx-replace-url="true"
+		hx-swap="innerMorph transition:true"
+		hx-vals={ templ.JSONString(sortFilters) }
+		hx-nonce={ templ.GetNonce(ctx) }
+		class="flex justify-between gap-2"
+	>
+		<span class={ "block truncate pr-1 text-sm", templ.KV("font-semibold",isCurrentSort(sort,filters)) }>
+			{ sort.String() }
+		</span>
+		<span
+			aria-hidden="true"
+			class={ "absolute inset-y-0 right-0 flex items-center pr-4", templ.KV("hidden",!isCurrentSort(sort,filters)) }
 		>
-			<span class={ "font-normal text-base-content", templ.KV("font-semibold",isCurrentSort(sort,filters)) }>{ sort.String() }</span>
-			<span aria-hidden="true" class={ "text-accent ", templ.KV("hidden",!isCurrentSort(sort,filters)) }>
-				@tableroutline.Check(templ.Attributes{"class": "size-5"})
-			</span>
-		</a>
-	</li>
+			@tableroutline.Check(templ.Attributes{"class": "size-5"})
+		</span>
+	</a>
 }
 
 func isCurrentSort(sort models.Sort, filters models.ListFilters) bool {
@@ -212,62 +193,213 @@ func isCurrentSort(sort models.Sort, filters models.ListFilters) bool {
 
 // desktopCategoryDropdown renders the desktop category dropdown.
 templ desktopCategoryDropdown(path string, filters models.ListFilters, categories models.Categories) {
-	<el-dropdown>
-		<button type="button" class="btn border-neutral/15 btn-outline btn-sm">
-			Category
-			@tableroutline.ChevronDown(templ.Attributes{
-				"class":       "size-4 transform transition-transform transition-discrete duration-200 not-in-aria-expanded:rotate-0 in-aria-expanded:-rotate-180",
-				"aria-hidden": "true"})
-		</button>
-		<el-menu anchor="bottom start" popover class="max-h-60 w-fit overflow-auto rounded-box bg-base-200 shadow-lg outline-1 outline-neutral/5 [--anchor-gap:--spacing(1)]">
-			<ul class="menu">
-				<ul id="desktop-category-filters">
-					@ListCategoryFilters(path, filters, categories)
-				</ul>
-			</ul>
-		</el-menu>
-	</el-dropdown>
+	{{
+		var currentCategory models.Category
+		if filters.Category != nil {
+			currentCategory = *filters.Category
+		}
+	}}
+	@filterMenu("desktop-category-filters", "Category", currentCategory) {
+		@desktopCategoryFilters(path, filters, categories)
+	}
+}
+
+templ desktopCategoryFilters(path string, filters models.ListFilters, categories models.Categories) {
+	if len(categories) > 0 {
+		for category := range slices.Values(categories) {
+			@filterOption(category) {
+				@categoryFilter(category, path, filters)
+			}
+		}
+		@filterOption("Clear") {
+			@clearCategoryFilter(path, filters)
+		}
+	} else {
+		@filterOption("No categories")
+	}
+}
+
+templ mobileCategoryFilters(path string, filters models.ListFilters, categories models.Categories) {
+	if len(categories) > 0 {
+		for category := range slices.Values(categories) {
+			<li class="flex justify-between gap-2">
+				@categoryFilter(category, path, filters)
+			</li>
+		}
+		<li class="flex justify-between gap-2">
+			@clearCategoryFilter(path, filters)
+		</li>
+	} else {
+		<li class="flex justify-between gap-2">
+			<span class="font-normal text-base-content">
+				No categories
+			</span>
+		</li>
+	}
+}
+
+templ categoryFilter(category models.Category, path string, filters models.ListFilters) {
+	{{ currentCategories := filters.GetCategories() }}
+	{{ filters.Category = &category }}
+	<a
+		hx-get={ path }
+		hx-target={ layout.ContentID.Target() }
+		hx-replace-url="true"
+		hx-swap="innerMorph transition:true"
+		hx-vals={ templ.JSONString(filters) }
+		hx-headers={ templ.JSONString(map[string]string{models.ActionHeader: "update-filters"}) }
+		hx-nonce={ templ.GetNonce(ctx) }
+	>
+		<span class={ "block truncate pr-1 text-sm", templ.KV("font-semibold",slices.Contains(currentCategories,category)) }>
+			{ html.UnescapeString(category) }
+		</span>
+		<span aria-hidden="true" class={ "absolute inset-y-0 right-0 flex items-center pr-4", templ.KV("hidden", !slices.Contains(currentCategories, category)) }>
+			@tableroutline.Check(templ.Attributes{"class": "size-5"})
+		</span>
+	</a>
+}
+
+templ clearCategoryFilter(path string, filters models.ListFilters) {
+	{{ filters.Category = nil }}
+	<a
+		hx-get={ path }
+		hx-target={ layout.ContentID.Target() }
+		hx-replace-url="true"
+		hx-swap="innerMorph transition:true"
+		hx-vals={ templ.JSONString(filters) }
+		hx-headers={ templ.JSONString(map[string]string{models.ActionHeader: "update-filters"}) }
+		hx-nonce={ templ.GetNonce(ctx) }
+		class="flex"
+	>
+		<span class="block truncate pr-1 text-sm font-semibold">Clear</span>
+		<span class="absolute inset-y-0 right-0 flex items-center pr-4">
+			@tableroutline.X(templ.Attributes{"class": "size-4 stroke-accent", "aria-hidden": "true", "data-slot": "icon"})
+		</span>
+	</a>
+}
+
+// UpdateListCategoryFilters can be be used to perform an OOB swap that will add additional category filters to the
+// mobile and desktop category filter lists.
+templ UpdateListCategoryFilters(path string, filters models.ListFilters, categories models.Categories) {
+	<div id="mobile-category-filters" hx-swap-oob="true" hx-sync="this:drop" hx-nonce={ templ.GetNonce(ctx) }>
+		@mobileCategoryFilters(path, filters, categories)
+	</div>
+	<div id="desktop-category-filters" hx-swap-oob="true" hx-sync="this:drop" hx-nonce={ templ.GetNonce(ctx) }>
+		@desktopCategoryFilters(path, filters, categories)
+	</div>
 }
 
 // desktopLanguageDropdown renders the desktop language dropdown.
 templ desktopLanguageDropdown(path string, filters models.ListFilters, languages map[string]int64) {
-	<el-dropdown>
-		<button type="button" class="btn border-neutral/15 btn-outline btn-sm">
-			Language
-			@tableroutline.ChevronDown(templ.Attributes{
-				"class":       "size-4 transform transition-transform transition-discrete duration-200 not-in-aria-expanded:rotate-0 in-aria-expanded:-rotate-180",
-				"aria-hidden": "true"})
-		</button>
-		<el-menu anchor="bottom start" popover class="max-h-60 w-fit overflow-auto rounded-box bg-base-200 shadow-lg outline-1 outline-neutral/5 [--anchor-gap:--spacing(1)]">
-			<ul class="menu">
-				<ul id="desktop-language-filters">
-					@ListLanguageFilters(path, filters, languages)
-				</ul>
-			</ul>
-		</el-menu>
-	</el-dropdown>
+	{{
+		var currentLang models.Language
+		if filters.GetLanguage() != nil {
+			currentLang = *filters.GetLanguage()
+		}
+	}}
+	@filterMenu("desktop-language-filters", "Language", currentLang) {
+		@desktopLanguageFilters(path, filters, languages)
+	}
+}
+
+templ desktopLanguageFilters(path string, filters models.ListFilters, languages map[string]int64) {
+	if len(languages) > 0 {
+		for lang, _ := range languages {
+			@filterOption(lang) {
+				@languageFilter(lang, path, filters)
+			}
+		}
+		@filterOption("Clear") {
+			@clearLanguageFilter(path, filters)
+		}
+	} else {
+		@filterOption("No languages")
+	}
+}
+
+templ mobileLanguageFilters(path string, filters models.ListFilters, languages map[string]int64) {
+	if len(languages) > 0 {
+		for lang, _ := range languages {
+			<li class="flex justify-between gap-2">
+				@languageFilter(lang, path, filters)
+			</li>
+		}
+		<li class="flex justify-between gap-2">
+			@clearLanguageFilter(path, filters)
+		</li>
+	} else {
+		<li class="flex justify-between gap-2">
+			<span class="font-normal text-base-content">
+				No languages
+			</span>
+		</li>
+	}
+}
+
+// UpdateListLanguageFilters can be be used to perform an OOB swap that will add additional category filters to the
+// mobile and desktop category filter lists.
+templ UpdateListLanguageFilters(path string, filters models.ListFilters, languages map[string]int64) {
+	<div id="mobile-language-filters" hx-swap-oob="true" hx-sync="this:drop" hx-nonce={ templ.GetNonce(ctx) }>
+		@mobileLanguageFilters(path, filters, languages)
+	</div>
+	<div id="desktop-language-filters" hx-swap-oob="true" hx-sync="this:drop" hx-nonce={ templ.GetNonce(ctx) }>
+		@desktopLanguageFilters(path, filters, languages)
+	</div>
+}
+
+templ languageFilter(lang models.Language, path string, filters models.ListFilters) {
+	{{ currentLanguage := filters.GetLanguage() }}
+	{{ filters.Language = &lang }}
+	<a
+		hx-get={ path }
+		hx-target={ layout.ContentID.Target() }
+		hx-replace-url="true"
+		hx-swap="innerMorph transition:true"
+		hx-vals={ templ.JSONString(filters) }
+		hx-headers={ templ.JSONString(map[string]string{models.ActionHeader: "update-filters"}) }
+		hx-nonce={ templ.GetNonce(ctx) }
+	>
+		<span class={ "block truncate pr-1 text-sm", templ.KV("font-semibold",currentLanguage != nil && lang == *currentLanguage) }>
+			{ lang }
+		</span>
+		<span
+			aria-hidden="true"
+			class={ "absolute inset-y-0 right-0 flex items-center pr-4", templ.KV("hidden",currentLanguage == nil || lang != *currentLanguage) }
+		>
+			@tableroutline.Check(templ.Attributes{"class": "size-5"})
+		</span>
+	</a>
+}
+
+templ clearLanguageFilter(path string, filters models.ListFilters) {
+	{{ filters.Language = nil }}
+	<a
+		hx-get={ path }
+		hx-target={ layout.ContentID.Target() }
+		hx-replace-url="true"
+		hx-swap="innerMorph transition:true"
+		hx-vals={ templ.JSONString(filters) }
+		hx-headers={ templ.JSONString(map[string]string{models.ActionHeader: "update-filters"}) }
+		hx-nonce={ templ.GetNonce(ctx) }
+	>
+		<span class="block truncate pr-1 text-sm font-semibold">Clear</span>
+		<span class="absolute inset-y-0 right-0 flex items-center pr-4">
+			@tableroutline.X(templ.Attributes{"class": "size-4 stroke-accent", "aria-hidden": "true", "data-slot": "icon"})
+		</span>
+	</a>
 }
 
 // desktopViewFilters renders the desktop view filters using DaisyUI tabs for better accessibility and mobile responsiveness.
 templ desktopViewFilters(path string, filters models.ListFilters) {
 	<div class="tabs tabs-boxed join join-horizontal">
-		@viewFilterOption(path, models.ViewUnread, filters)
-		@viewFilterOption(path, models.ViewRead, filters)
-		@viewFilterOption(path, models.ViewAll, filters)
-		@viewFilterOption(path, models.ViewFavorites, filters)
+		@desktopViewFilter(path, models.ViewUnread, filters)
+		@desktopViewFilter(path, models.ViewRead, filters)
+		@desktopViewFilter(path, models.ViewAll, filters)
+		@desktopViewFilter(path, models.ViewFavorites, filters)
 	</div>
 }
 
-// customButtonsContainer renders custom button actions.
-templ customButtonsContainer(buttons []templ.Component) {
-	if len(buttons) > 0 {
-		<div class="flex flex-1 justify-end gap-2">
-			@templ.Join(buttons...)
-		</div>
-	}
-}
-
-templ viewFilterOption(path string, view models.View, filters models.ListFilters) {
+templ desktopViewFilter(path string, view models.View, filters models.ListFilters) {
 	{{
 		var active bool
 		if view == filters.GetView() {
@@ -296,6 +428,38 @@ templ viewFilterOption(path string, view models.View, filters models.ListFilters
 	</a>
 }
 
+templ mobileViewFilter(path string, view models.View, filters models.ListFilters) {
+	{{
+		var active bool
+		if view == filters.GetView() {
+			active = true
+		}
+		filters.View = view
+	}}
+	<li class="flex justify-between gap-2">
+		<a
+			hx-get={ path }
+			hx-target={ layout.ContentID.Target() }
+			hx-replace-url="true"
+			hx-swap="innerMorph transition:true"
+			hx-vals={ templ.JSONString(filters) }
+			hx-headers={ templ.JSONString(map[string]string{models.ActionHeader: "update-filters"}) }
+			hx-nonce={ templ.GetNonce(ctx) }
+			aria-label={ string(view) }
+		>
+			<span class={ "block truncate pr-1 text-sm capitalize", templ.KV("font-semibold",active) }>
+				{ string(view) }
+			</span>
+			<span
+				aria-hidden="true"
+				class={ "absolute inset-y-0 right-0 flex items-center pr-4", templ.KV("hidden",!active) }
+			>
+				@tableroutline.Check(templ.Attributes{"class": "size-5"})
+			</span>
+		</a>
+	</li>
+}
+
 // ListPaginationControl renders a sentinel element for controlling pagination of a list. It should be added as an OOB
 // swap to the page whenever pagination needs to be updated (i.e., after loading the latest set of items).
 templ ListPaginationControl(path Route, filters *models.ListFilters, options ...element.PropertiesOption) {
@@ -314,146 +478,45 @@ templ ListPaginationControl(path Route, filters *models.ListFilters, options ...
 	></div>
 }
 
-// UpdateListCategoryFilters can be be used to perform an OOB swap that will add additional category filters to the
-// mobile and desktop category filter lists.
-templ UpdateListCategoryFilters(path string, filters models.ListFilters, categories models.Categories) {
-	<div id="mobile-category-filters" hx-swap-oob="true" hx-sync="this:drop" hx-nonce={ templ.GetNonce(ctx) }>
-		@ListCategoryFilters(path, filters, categories)
-	</div>
-	<div id="desktop-category-filters" hx-swap-oob="true" hx-sync="this:drop" hx-nonce={ templ.GetNonce(ctx) }>
-		@ListCategoryFilters(path, filters, categories)
-	</div>
-}
-
-// ListCategoryFilters will render a list of category filters.
-templ ListCategoryFilters(path string, filters models.ListFilters, categories models.Categories) {
-	if len(categories) > 0 {
-		for category := range slices.Values(categories) {
-			@categoryFilterOption(category, path, filters)
-		}
-		@clearCategoryFilterOption(path, filters)
-	} else {
-		<li class="flex justify-between gap-2">
-			<span class="font-normal text-base-content">
-				No categories
-			</span>
-		</li>
+// customButtonsContainer renders custom button actions.
+templ customButtonsContainer(buttons []templ.Component) {
+	if len(buttons) > 0 {
+		<div class="flex flex-1 justify-end gap-2">
+			@templ.Join(buttons...)
+		</div>
 	}
 }
 
-templ categoryFilterOption(category models.Category, path string, filters models.ListFilters) {
-	{{ currentCategories := filters.GetCategories() }}
-	{{ filters.Category = &category }}
-	<li class="flex justify-between gap-2">
-		<a
-			hx-get={ path }
-			hx-target={ layout.ContentID.Target() }
-			hx-replace-url="true"
-			hx-swap="innerMorph transition:true"
-			hx-vals={ templ.JSONString(filters) }
-			hx-headers={ templ.JSONString(map[string]string{models.ActionHeader: "update-filters"}) }
-			hx-nonce={ templ.GetNonce(ctx) }
+templ filterMenu[V ~string](id, label string, currentValue V) {
+	<el-select id={ id + "-select" } name="selected" value="4" class="mt-2 block w-fit">
+		<button type="button" class="grid w-full cursor-default grid-cols-1 text-left border-neutral/15 btn btn-outline btn-sm">
+			<el-selectedcontent class="col-start-1 row-start-1 truncate pr-6">
+				if currentValue == "" {
+					{ label }
+				} else {
+					{ currentValue }
+				}
+			</el-selectedcontent>
+			@tableroutline.ChevronDown(templ.Attributes{
+				"class":       "col-start-1 row-start-1 size-4 justify-self-end transform transition-transform transition-discrete duration-200 not-in-aria-expanded:rotate-0 in-aria-expanded:-rotate-180",
+				"aria-hidden": "true"})
+		</button>
+		<el-options
+			id={ id }
+			anchor="bottom start"
+			popover
+			class="max-h-60 text-sm w-fit overflow-auto rounded-field bg-base-200 shadow-lg outline-1 outline-neutral/5 [--anchor-gap:--spacing(1)]"
 		>
-			<span class={ "font-normal text-base-content", templ.KV("font-semibold",slices.Contains(currentCategories,category)) }>
-				{ html.UnescapeString(category) }
-			</span>
-			<span aria-hidden="true" class={ templ.KV("hidden", !slices.Contains(currentCategories, category)) }>
-				@tableroutline.Check(templ.Attributes{"class": "size-5"})
-			</span>
-		</a>
-	</li>
+			{ children... }
+		</el-options>
+	</el-select>
 }
 
-templ clearCategoryFilterOption(path string, filters models.ListFilters) {
-	{{ filters.Category = nil }}
-	<li class="flex justify-between gap-2">
-		<a
-			hx-get={ path }
-			hx-target={ layout.ContentID.Target() }
-			hx-replace-url="true"
-			hx-swap="innerMorph transition:true"
-			hx-vals={ templ.JSONString(filters) }
-			hx-headers={ templ.JSONString(map[string]string{models.ActionHeader: "update-filters"}) }
-			hx-nonce={ templ.GetNonce(ctx) }
-		>
-			<span class="font-normal text-base-content">
-				Clear
-			</span>
-			<span aria-hidden="true" class="text-accent">
-				@tableroutline.X(templ.Attributes{"class": "size-5"})
-			</span>
-		</a>
-	</li>
-}
-
-// UpdateListLanguageFilters can be be used to perform an OOB swap that will add additional category filters to the
-// mobile and desktop category filter lists.
-templ UpdateListLanguageFilters(path string, filters models.ListFilters, languages map[string]int64) {
-	<div id="mobile-language-filters" hx-swap-oob="true" hx-sync="this:drop" hx-nonce={ templ.GetNonce(ctx) }>
-		@ListLanguageFilters(path, filters, languages)
-	</div>
-	<div id="desktop-language-filters" hx-swap-oob="true" hx-sync="this:drop" hx-nonce={ templ.GetNonce(ctx) }>
-		@ListLanguageFilters(path, filters, languages)
-	</div>
-}
-
-// ListLanguageFilters will render a list of language filters.
-templ ListLanguageFilters(path string, filters models.ListFilters, languages map[string]int64) {
-	if len(languages) > 0 {
-		for lang, _ := range languages {
-			@languageFilterOption(lang, path, filters)
-		}
-		@clearLanguageFilterOption(path, filters)
-	} else {
-		<li class="flex justify-between gap-2">
-			<span class="font-normal text-base-content">
-				No languages
-			</span>
-		</li>
-	}
-}
-
-templ languageFilterOption(lang models.Language, path string, filters models.ListFilters) {
-	{{ currentLanguage := filters.GetLanguage() }}
-	{{ filters.Language = &lang }}
-	<li class="flex justify-between gap-2">
-		<a
-			hx-get={ path }
-			hx-target={ layout.ContentID.Target() }
-			hx-replace-url="true"
-			hx-swap="innerMorph transition:true"
-			hx-vals={ templ.JSONString(filters) }
-			hx-headers={ templ.JSONString(map[string]string{models.ActionHeader: "update-filters"}) }
-			hx-nonce={ templ.GetNonce(ctx) }
-		>
-			<span class={ "font-normal text-base-content", templ.KV("font-semibold",currentLanguage != nil && lang == *currentLanguage) }>
-				{ lang }
-			</span>
-			<span aria-hidden="true" class={ templ.KV("hidden", currentLanguage == nil || lang != *currentLanguage) }>
-				@tableroutline.Check(templ.Attributes{"class": "size-5"})
-			</span>
-		</a>
-	</li>
-}
-
-templ clearLanguageFilterOption(path string, filters models.ListFilters) {
-	{{ filters.Language = nil }}
-	<li class="flex justify-between gap-2">
-		<a
-			hx-get={ path }
-			hx-target={ layout.ContentID.Target() }
-			hx-replace-url="true"
-			hx-swap="innerMorph transition:true"
-			hx-vals={ templ.JSONString(filters) }
-			hx-headers={ templ.JSONString(map[string]string{models.ActionHeader: "update-filters"}) }
-			hx-nonce={ templ.GetNonce(ctx) }
-		>
-			<span class="font-normal text-base-content">
-				Clear
-			</span>
-			<span aria-hidden="true" class="text-accent">
-				@tableroutline.X(templ.Attributes{"class": "size-5"})
-			</span>
-		</a>
-	</li>
+templ filterOption[V ~string](value V) {
+	<el-option
+		value={ value }
+		class="group/option relative block cursor-default py-2 pr-9 pl-3 select-none hover:bg-neutral/60 hover:text-neutral-content focus:bg-neutral/60 focus:text-neutral-content focus:outline-hidden"
+	>
+		{ children... }
+	</el-option>
 }
