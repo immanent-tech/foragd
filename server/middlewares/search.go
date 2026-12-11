@@ -8,6 +8,7 @@ package middlewares
 import (
 	"log/slog"
 	"net/http"
+	"strings"
 
 	"github.com/immanent-tech/go-base/pkg/htmx"
 	"github.com/immanent-tech/go-base/server/forms"
@@ -52,10 +53,12 @@ func CanonicalizeSearchParams(session handlers.SessionManager) func(next http.Ha
 			handlers.SearchParamsToSession(ctx, session, search)
 
 			// Update URL.
-			newURL := req.URL.Clone()
-			newURL.Path = "/search"
-			newURL.RawQuery = search.Encode()
-			res.Header().Set(urlHeader, newURL.String())
+			if !strings.Contains(req.URL.Path, "suggest") {
+				newURL := req.URL.Clone()
+				newURL.Path = "/search"
+				newURL.RawQuery = search.Encode()
+				res.Header().Set(urlHeader, newURL.String())
+			}
 
 			next.ServeHTTP(res, req.WithContext(ctx))
 		})
