@@ -108,6 +108,23 @@ func WithTrackScores(value bool) SearchOption {
 	}
 }
 
+// WithSourceFilters options sets the source field includes/excludes for the response.
+//
+// https://docs.opensearch.org/latest/search-plugins/searching-data/retrieve-specific-fields/#including-and-excluding-fields-in-the-same-search
+func WithSourceFilters(includes, excludes []string) SearchOption {
+	return func(req *opensearchapi.SearchReq) {
+		filters := opensearchapi.SearchSourceFilterExcludesIncludes{}
+		if len(includes) > 0 {
+			filters.Includes = new(strings.Join(includes, ","))
+		}
+		if len(excludes) > 0 {
+			filters.Excludes = new(strings.Join(excludes, ","))
+		}
+		sourceFilter := opensearchapi.NewSearchSourceFilterFromExcludesIncludes(filters)
+		req.Body.Source = new(opensearchapi.NewSearchSourceConfigFromFilter(sourceFilter))
+	}
+}
+
 // WithQuery option sets the query used to find search results.
 func WithQuery(options ...QueryOption) SearchOption {
 	return func(req *opensearchapi.SearchReq) {
