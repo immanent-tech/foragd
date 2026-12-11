@@ -128,7 +128,7 @@ func (s *UserService) GetAllUsers(ctx context.Context) ([]*models.User, error) {
 	}
 	users, err := resp.ExtractHits[*models.User]()
 	if err != nil {
-		return nil, fmt.Errorf("extract users: %w")
+		return nil, fmt.Errorf("extract users: %w", err)
 	}
 
 	return users, nil
