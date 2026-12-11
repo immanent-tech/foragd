@@ -9,12 +9,66 @@
 # - major
 # - minor
 # - patch
+[[releases]]
+version = "v1.4.0"
+date = "Dec 08, 2026"
+type = "minor"
+is_latest = true
+[[releases.changes]]
+type = "fixed"
+description = """
+Scroll restore on back button fixes.
+"""
+[[releases.changes]]
+type = "fixed"
+description = """
+Updates polling on list and home pages working again.
+"""
+[[releases.changes]]
+type = "improved"
+description = """
+Search bar tweaks.
+"""
+[[releases.changes]]
+type = "improved"
+description = """
+Linter and viewer tweaks.
+"""
+
+[[releases]]
+version = "v1.3.0"
+date = "Dec 06, 2026"
+type = "minor"
+[[releases.changes]]
+type = "fixed"
+description = """
+Fix sort ordering bugs
+"""
+
+[[releases]]
+version = "v1.0.0"
+date = "Dec 04, 2026"
+type = "major"
+[[releases.changes]]
+type = "new"
+description = """
+Switch backend from Elasticsearch to Opensearch.
+"""
+[[releases.changes]]
+type = "fixed"
+description = """
+Fix loading skeletons on various pages.
+"""
+[[releases.changes]]
+type = "improved"
+description = """
+Linter and viewer tool fixes.
+"""
 
 [[releases]]
 version = "v0.258"
 date = "Nov 13, 2026"
 type = "minor"
-is_latest = true
 [[releases.changes]]
 type = "improved"
 description = """
