@@ -1,26 +1,17 @@
-# Copyright 2025 Joshua Rich <joshua.rich@gmail.com>.
+# Copyright (c) 2026 Immanent Tech
 # SPDX-License-Identifier: 	AGPL-3.0-or-later
 
-
-# https://hub.docker.com/_/alpine/
-ARG ALPINE_VERSION=3.24.2@sha256:d56c381f961d307a21b3ca004cf1e3910f106644aefb1f43e654c8a56c4fd395
 # https://hub.docker.com/_/golang
-ARG GO_VERSION=1.27.1-alpine3.24@sha256:cd9a32216aee5667f957a62d13a10032a63fd58e14b3f3d9cc8c2122f501e95e
-
-FROM --platform=$BUILDPLATFORM docker.io/golang:${GO_VERSION} AS golang
-FROM --platform=$BUILDPLATFORM docker.io/alpine:${ALPINE_VERSION} AS builder
+FROM docker.io/golang:1.27.4-alpine3.24@sha256:ea30e25680a5470bac02b08bb0e0a735fb75bd0ab7d431b9b95ee0abef362586 AS builder
 
 ARG TARGETOS
 ARG TARGETARCH
 ARG APPVERSION
 
-# Copy go from official image.
-COPY --from=golang /usr/local/go/ /usr/local/go/
-# Update $PATH.
-ENV PATH="/root/go/bin:/usr/local/go/bin:/usr/local/bin:${PATH}"
-
 # Install tools.
-RUN apk add upx
+RUN --mount=type=cache,target=/var/cache/apk \
+    ln -vs /var/cache/apk /etc/apk/cache \
+    && apk add libstdc++ upx npm
 
 # Move to working directory (/build).
 WORKDIR /build
