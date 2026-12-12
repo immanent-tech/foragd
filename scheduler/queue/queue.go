@@ -128,7 +128,10 @@ func (jq *JobQueue) Head() (quartz.ScheduledJob, error) {
 		search.WithQuery(search.MatchAllQuery()),
 		search.WithSize(1),
 		search.WithSort(
-			search.NewSortOptions(search.WithSortField("job_next_run", search.WithFieldSortOrder(search.SortOrderAsc))),
+			search.NewSortOptions(
+				search.WithSortField("job_next_run", search.WithFieldSortOrder(search.SortOrderAsc)),
+				search.WithSortField("job_key", search.WithFieldSortOrder(search.SortOrderAsc)),
+			),
 		),
 		search.WithSearchParameters(
 			search.WithSeqNoPrimaryTerm(true),
