@@ -10,10 +10,20 @@
 # - minor
 # - patch
 [[releases]]
+version = "v1.5.0"
+date = "Dec 13, 2026"
+type = "minor"
+is_latest = true
+[[releases.changes]]
+type = "fixed"
+description = """
+A potential low-level bug in the datastore was stopping feeds getting updated. A workaround is in place.
+"""
+
+[[releases]]
 version = "v1.4.0"
 date = "Dec 08, 2026"
 type = "minor"
-is_latest = true
 [[releases.changes]]
 type = "fixed"
 description = """
