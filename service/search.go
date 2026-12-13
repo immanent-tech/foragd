@@ -240,6 +240,7 @@ func (s *ItemService) RetrieveItems(
 	return items, models.Pagination{From: request.GetFrom() + request.GetCount()}, nil
 }
 
+// getSearchResultsStatus calculates stats (newest item timestamp, total hits) for a search request.
 func (s *ItemService) getSearchResultsStats(
 	ctx context.Context,
 	request *models.SearchRequest,
@@ -291,7 +292,10 @@ func (s *ItemService) getSearchResultsStats(
 	}
 
 	// Get timestamp of latest result.
-	maxAgg, err := resp.ExtractAggregation[opensearchapi.CommonAggregationsSingleMetricAggregateBase]("last_update")
+	maxAgg, err := search.ExtractAggregation[opensearchapi.CommonAggregationsSingleMetricAggregateBase](
+		"last_update",
+		resp.Aggregations,
+	)
 	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, err.Error())
@@ -385,7 +389,10 @@ func (s *ItemService) GetTopItemCategoriesForSearchResults(
 		return nil, fmt.Errorf("aggregate articles: %w", err)
 	}
 
-	categoriesAgg, err := resp.ExtractAggregation[opensearchapi.CommonAggregationsStringTermsAggregate]("TopCategories")
+	categoriesAgg, err := search.ExtractAggregation[opensearchapi.CommonAggregationsStringTermsAggregate](
+		"TopCategories",
+		resp.Aggregations,
+	)
 	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, err.Error())

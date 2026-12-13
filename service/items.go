@@ -463,8 +463,9 @@ func (s *ItemService) GetTopCategoriesForItems(
 	if err != nil {
 		return nil, fmt.Errorf("search items: %w", err)
 	}
-	categoryCounts, err := resp.ExtractAggregation[opensearchapi.CommonAggregationsStringTermsAggregate](
+	categoryCounts, err := search.ExtractAggregation[opensearchapi.CommonAggregationsStringTermsAggregate](
 		"CategoryCounts",
+		resp.Aggregations,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("extract aggregation: %w", err)
@@ -501,8 +502,9 @@ func (s *ItemService) GetTopLanguageCountsForItems(
 	if err != nil {
 		return nil, fmt.Errorf("search items: %w", err)
 	}
-	languageCounts, err := resp.ExtractAggregation[opensearchapi.CommonAggregationsStringTermsAggregate](
+	languageCounts, err := search.ExtractAggregation[opensearchapi.CommonAggregationsStringTermsAggregate](
 		"LanguageCounts",
+		resp.Aggregations,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("extract aggregation: %w", err)

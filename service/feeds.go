@@ -1137,7 +1137,10 @@ func (s *FeedService) getFeedLastUpdates(
 
 	updates := make(map[models.FeedID]time.Time)
 
-	feeds, err := resp.ExtractAggregation[opensearchapi.CommonAggregationsStringTermsAggregate]("feed")
+	feeds, err := search.ExtractAggregation[opensearchapi.CommonAggregationsStringTermsAggregate](
+		"feed",
+		resp.Aggregations,
+	)
 	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, err.Error())
