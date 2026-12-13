@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.3](https://github.com/immanent-tech/foragd/compare/v1.6.2...v1.6.3) (2026-12-13)
+
+
+### Bug Fixes
+
+* ⬆️ update go.mod ([31d9db0](https://github.com/immanent-tech/foragd/commit/31d9db08130bb2cf4a773bbafeba5dc948958773))
+
 ## [1.6.2](https://github.com/immanent-tech/foragd/compare/v1.6.1...v1.6.2) (2026-12-13)
 
 
