@@ -26,7 +26,6 @@ import (
 	"github.com/immanent-tech/go-base/pkg/zyte"
 
 	"github.com/immanent-tech/foragd/models"
-	"github.com/immanent-tech/foragd/providers/elastic/bulk"
 	"github.com/immanent-tech/foragd/scheduler"
 	"github.com/immanent-tech/foragd/scheduler/jobs"
 	"github.com/immanent-tech/foragd/service"
@@ -290,10 +289,10 @@ func updateFeed(ctx context.Context, edits FeedArgs, feedSvc *service.FeedServic
 		)
 	}
 
-	if err := bulk.Flush(ctx); err != nil {
-		slogctx.Warn(ctx, "Unable to flush updates.",
-			slog.Any("error", err))
-	}
+	// if err := bulk.Flush(ctx); err != nil {
+	// 	slogctx.Warn(ctx, "Unable to flush updates.",
+	// 		slog.Any("error", err))
+	// }
 
 	slogctx.FromCtx(ctx).Info("Feed updated.",
 		slog.String("feed_id", feed.GetID()))
@@ -467,9 +466,9 @@ func (c *AddFeedCmd) Run() error {
 		return fmt.Errorf("add feed: %w", err)
 	}
 
-	if err := bulk.Flush(ctx); err != nil {
-		slogctx.Warn(ctx, "Flush bulk failed", slog.Any("error", err))
-	}
+	// if err := bulk.Flush(ctx); err != nil {
+	// 	slogctx.Warn(ctx, "Flush bulk failed", slog.Any("error", err))
+	// }
 
 	slogctx.Info(ctx, "Feed added.",
 		slog.String("feed_id", feed.GetID()),

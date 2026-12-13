@@ -10,8 +10,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"time"
-
-	"github.com/immanent-tech/foragd/providers/elastic/vector"
 )
 
 type ollamaEmbedRequest struct {
@@ -71,28 +69,28 @@ func (c *Client) EmbedBatch(ctx context.Context, texts ...string) ([][]float64, 
 	return res.Embeddings, nil
 }
 
-// embedChunks embeds all chunks, batching requests according to c.BatchSize.
-func (c *Client) embedChunks(ctx context.Context, chunks ...vector.Chunk) ([][]float64, error) {
-	all := make([][]float64, len(chunks))
-	batchSize := c.BatchSize
-	if batchSize <= 0 {
-		batchSize = 50
-	}
+// // embedChunks embeds all chunks, batching requests according to c.BatchSize.
+// func (c *Client) embedChunks(ctx context.Context, chunks ...vector.Chunk) ([][]float64, error) {
+// 	all := make([][]float64, len(chunks))
+// 	batchSize := c.BatchSize
+// 	if batchSize <= 0 {
+// 		batchSize = 50
+// 	}
 
-	for start := 0; start < len(chunks); start += batchSize {
-		end := min(start+batchSize, len(chunks))
+// 	for start := 0; start < len(chunks); start += batchSize {
+// 		end := min(start+batchSize, len(chunks))
 
-		texts := make([]string, end-start)
-		for i := start; i < end; i++ {
-			texts[i-start] = chunks[i].Text
-		}
+// 		texts := make([]string, end-start)
+// 		for i := start; i < end; i++ {
+// 			texts[i-start] = chunks[i].Text
+// 		}
 
-		vectors, err := c.EmbedBatch(ctx, texts...)
-		if err != nil {
-			return nil, fmt.Errorf("embedding batch [%d:%d]: %w", start, end, err)
-		}
-		copy(all[start:end], vectors)
-	}
+// 		vectors, err := c.EmbedBatch(ctx, texts...)
+// 		if err != nil {
+// 			return nil, fmt.Errorf("embedding batch [%d:%d]: %w", start, end, err)
+// 		}
+// 		copy(all[start:end], vectors)
+// 	}
 
-	return all, nil
-}
+// 	return all, nil
+// }

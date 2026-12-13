@@ -1,6 +1,6 @@
 module github.com/immanent-tech/foragd
 
-go 1.27.4
+go 1.27.5
 
 replace github.com/immanent-tech/go-syndication v0.0.0 => ./pkg/go-syndication
 
@@ -25,8 +25,6 @@ require (
 	github.com/cenkalti/backoff/v5 v5.0.3
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/dimmerz92/go-icons v0.77.0
-	github.com/elastic/elastic-transport-go/v8 v8.11.0
-	github.com/elastic/go-elasticsearch/v9 v9.5.3
 	github.com/fatih/color v1.19.0
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/go-resty/resty/v2 v2.17.2
