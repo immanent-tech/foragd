@@ -212,6 +212,7 @@ func (s *ItemService) RetrieveItems(
 		search.WithQuery(
 			search.HybridQuery(
 				filter,
+				models.DefaultSearchSize*2,
 				standardSearchResultsClause(request),
 				// semanticSearchResultsClause(request),
 			),
@@ -261,6 +262,7 @@ func (s *ItemService) getSearchResultsStats(
 		search.WithQuery(
 			search.HybridQuery(
 				filter,
+				models.DefaultSearchSize*2,
 				standardSearchResultsClause(request),
 				// semanticSearchResultsClause(request),
 			),
@@ -333,6 +335,7 @@ func (s *ItemService) CountSearchResults(ctx context.Context, request *models.Se
 		search.WithCountQuery(
 			search.HybridQuery(
 				filter,
+				models.DefaultSearchSize*2,
 				standardSearchResultsClause(request),
 				// semanticSearchResultsClause(request),
 			),
@@ -370,6 +373,7 @@ func (s *ItemService) GetTopItemCategoriesForSearchResults(
 		search.WithQuery(
 			search.HybridQuery(
 				filter,
+				models.DefaultSearchSize*2,
 				standardSearchResultsClause(request),
 				// semanticSearchResultsClause(request),
 			),

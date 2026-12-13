@@ -561,10 +561,11 @@ func WithBoolShould(queries ...QueryOption) BoolQueryOption {
 // HybridQuery builds a hybrid query from the filter and queries.
 //
 // https://docs.opensearch.org/latest/vector-search/ai-search/hybrid-search/index/
-func HybridQuery(filters QueryOption, queries ...QueryOption) QueryOption {
+func HybridQuery(filters QueryOption, depth int, queries ...QueryOption) QueryOption {
 	return func(q *opensearchapi.CommonQueryDSLQueryContainer) {
 		hybrid := &opensearchapi.CommonQueryDSLHybridQuery{
-			Queries: make([]opensearchapi.CommonQueryDSLQueryContainer, 0),
+			Queries:         make([]opensearchapi.CommonQueryDSLQueryContainer, 0),
+			PaginationDepth: &depth,
 		}
 		if filters != nil {
 			hybrid.Filter = &opensearchapi.CommonQueryDSLQueryContainer{}
