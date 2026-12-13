@@ -817,24 +817,14 @@ func (s *SubscriptionService) UpdateSubscriptionDynamicInfo(
 			searchJobs.Go(func() error {
 				request := subscription.SearchData.Search
 				request.Sort = models.SortNewestFirst
-				request.Size = new(1)
-				items, _, err := s.itemsSvc.RetrieveItems(searchCtx, &request)
+
+				// Get timestamp of latest search result.
+				lastUpdate, totalHits, err := s.itemsSvc.getSearchResultsStats(searchCtx, &request)
 				if err != nil {
-					return fmt.Errorf("retrieve items: %w", err)
+					return fmt.Errorf("get search last update: %w", err)
 				}
-				if len(items) > 0 {
-					subscription.SetLastUpdate(items[0].GetTimestamp())
-				}
-				count, err := s.itemsSvc.CountSearchResults(searchCtx, &request)
-				if err == nil {
-					subscription.SetUnreadCount(int(count))
-				} else {
-					slogctx.FromCtx(searchCtx).
-						Warn("Add subscription dynamic info, could not get unread count for search subscription.",
-							slog.String("subscription_id", subscription.GetID()),
-							slog.Any("error", err),
-						)
-				}
+				subscription.SetLastUpdate(lastUpdate)
+				subscription.SetUnreadCount(int(totalHits))
 				return nil
 			})
 		}

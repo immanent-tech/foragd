@@ -771,8 +771,8 @@ func ItemSortCombinations(sort *models.Sort) *search.Sorting {
 	case models.SortMostRelevant:
 		return search.NewSortOptions(
 			search.WithSortField("_score", search.WithFieldSortOrder(search.SortOrderDesc)),
-			search.WithSortField("@timestamp", search.WithFieldSortOrder(search.SortOrderDesc)),
-			search.WithSortField("item_id", search.WithFieldSortOrder(search.SortOrderDesc)),
+			// search.WithSortField("@timestamp", search.WithFieldSortOrder(search.SortOrderDesc)),
+			// search.WithSortField("item_id", search.WithFieldSortOrder(search.SortOrderDesc)),
 		)
 	default:
 		return search.NewSortOptions(

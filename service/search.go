@@ -5,9 +5,11 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
+	"time"
 
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
 	slogctx "github.com/veqryn/slog-context"
@@ -236,6 +238,72 @@ func (s *ItemService) RetrieveItems(
 	}
 	// Parse last search after value into pagination.
 	return items, models.Pagination{From: request.GetFrom() + request.GetCount()}, nil
+}
+
+func (s *ItemService) getSearchResultsStats(
+	ctx context.Context,
+	request *models.SearchRequest,
+) (time.Time, int64, error) {
+	ctx, span := tracer.Start(ctx, "getSearchResultsLastUpdate")
+	defer span.End()
+
+	user := models.UserFromCtx(ctx)
+	if user == nil {
+		span.RecordError(models.ErrCtxValueNotFound)
+		span.SetStatus(codes.Error, models.ErrCtxValueNotFound.Error())
+		return models.UnixEpoch, 0, fmt.Errorf("retrieve items: get user: %w", models.ErrCtxValueNotFound)
+	}
+
+	filter := buildSearchResultsQuery(ctx, user, request, nil)
+
+	resp, err := search.Search(ctx, s.osc, s.osc.IndexReadAlias(schema.ItemsIndex),
+		search.WithQuery(
+			search.HybridQuery(
+				filter,
+				standardSearchResultsClause(request),
+				// semanticSearchResultsClause(request),
+			),
+		),
+		search.WithAggregation(
+			"last_update",
+			search.MaxAggregation(
+				"@timestamp",
+				search.WithMetricAggregationMissingValue(time.UnixMilli(0).UTC().UnixMilli()),
+			),
+		),
+		search.WithSize(0),
+		search.WithSort(search.NewSortOptions(search.WithSortField("_doc"))),
+		search.WithTrackScores(false),
+	)
+	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
+		return models.UnixEpoch, 0, fmt.Errorf("search items: %w", err)
+	}
+
+	// Get total hits.
+	var totalHits int64
+	if resp.Hits.Total != nil {
+		hits, err := resp.Hits.Total.TotalHits()
+		if err == nil {
+			totalHits = hits.Value
+		}
+	}
+
+	// Get timestamp of latest result.
+	maxAgg, err := resp.ExtractAggregation[opensearchapi.CommonAggregationsSingleMetricAggregateBase]("last_update")
+	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
+		return models.UnixEpoch, totalHits, fmt.Errorf("extract max aggregation: %w", err)
+	}
+
+	if maxAgg.Value != nil {
+		// NOTE: OpenSearch aggregations work in milliseconds for numeric values.
+		return time.UnixMilli(int64(*maxAgg.Value)).UTC(), totalHits, nil
+	}
+
+	return models.UnixEpoch, totalHits, errors.New("no max agg value")
 }
 
 // CountSearchResults will return an approximate count of the number of items that would match the given
