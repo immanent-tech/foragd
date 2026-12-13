@@ -10,10 +10,20 @@
 # - minor
 # - patch
 [[releases]]
-version = "v1.6.0"
+version = "v1.7.0"
 date = "Dec 14, 2026"
 type = "minor"
 is_latest = true
+[[releases.changes]]
+type = "new"
+description = """
+You can now sort search results by relevancy or date.
+"""
+
+[[releases]]
+version = "v1.6.0"
+date = "Dec 14, 2026"
+type = "minor"
 [[releases.changes]]
 type = "fixed"
 description = """
