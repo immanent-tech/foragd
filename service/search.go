@@ -216,6 +216,7 @@ func (s *ItemService) RetrieveItems(
 		),
 		search.WithFrom(request.GetFrom()),
 		search.WithSize(request.GetCount()),
+		search.WithSort(ItemSortCombinations(&request.Sort)),
 	)
 	if err != nil {
 		span.RecordError(err)
