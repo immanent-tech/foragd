@@ -5,8 +5,6 @@ package search
 
 import (
 	"encoding/json"
-	"fmt"
-	"log/slog"
 	"reflect"
 	"slices"
 	"strings"
@@ -145,32 +143,6 @@ func MatchQuery[V any](field string, query V, options ...CommonQueryOption) Quer
 			option(&value.CommonQueryDSLQueryBase)
 		}
 		q.Match[field] = opensearchapi.NewCommonQueryDSLMatchQueryFromQuery(value)
-	}
-}
-
-// newFieldValue turns a regular type into the appropriate [opensearchapi.FieldValue]. Used by [TermQuery],
-// [TermsQuery], [MatchQuery].
-func newFieldValue(value any) *opensearchapi.FieldValue {
-	switch v := value.(type) {
-	case bool:
-		return new(opensearchapi.NewFieldValueFromBool(v))
-	case float64:
-		return new(opensearchapi.NewFieldValueFromFloat64(v))
-	case string:
-		// Ignore empty string values.
-		if v == "" {
-			return nil
-		}
-		return new(opensearchapi.NewFieldValueFromString(v))
-	case fmt.Stringer:
-		// Ignore empty string values.
-		if v.String() == "" {
-			return nil
-		}
-		return new(opensearchapi.NewFieldValueFromString(v.String()))
-	default:
-		slog.Warn("Could not determine field value type", slog.String("type", fmt.Sprintf("%T", value)))
-		return nil
 	}
 }
 
