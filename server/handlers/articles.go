@@ -13,7 +13,6 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/goforj/godump"
 	slogctx "github.com/veqryn/slog-context"
 
 	"github.com/immanent-tech/go-base/pkg/htmx"
@@ -413,7 +412,6 @@ func (m *Manager) HandleMarkArticle(
 			case models.MarkUnread:
 				article.State.Read = false
 			}
-			godump.Dump(article.State.Read)
 			res.Header().Set(htmx.HeaderReswap, "outerHTML")
 			m.NewPartial(templates.ArticleMarkToggle(article,
 				element.WithHXSwapOOB("true"),
