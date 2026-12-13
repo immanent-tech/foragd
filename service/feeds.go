@@ -28,6 +28,7 @@ import (
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
 	slogctx "github.com/veqryn/slog-context"
 	"github.com/zeebo/xxh3"
+	"go.opentelemetry.io/otel/codes"
 	"golang.org/x/net/html"
 
 	feeds "github.com/immanent-tech/go-syndication"
@@ -954,6 +955,9 @@ func (s *FeedService) ClassifyFeed(ctx context.Context, feed *models.Feed) error
 }
 
 func (s *FeedService) searchAllFeeds(ctx context.Context, queries ...search.QueryOption) (models.Feeds, error) {
+	ctx, span := tracer.Start(ctx, "searchAllFeeds")
+	defer span.End()
+
 	resp, err := search.SearchAll(
 		ctx,
 		s.osc,
@@ -963,10 +967,14 @@ func (s *FeedService) searchAllFeeds(ctx context.Context, queries ...search.Quer
 		queries,
 	)
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("search feeds: %w", err)
 	}
 	feeds, err := resp.ExtractHits[*models.Feed]()
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("extract feeds: %w", err)
 	}
 	return feeds, nil
@@ -979,6 +987,9 @@ func (s *FeedService) getFeedLatestItems(
 	count int,
 	feedIDs []models.FeedID,
 ) (map[models.FeedID]models.Items, error) {
+	ctx, span := tracer.Start(ctx, "getFeedLatestItems")
+	defer span.End()
+
 	resp, err := search.Search(ctx, s.osc, s.osc.IndexReadAlias(schema.ItemsIndex),
 		search.WithQuery(
 			search.BoolQuery(
@@ -1010,6 +1021,8 @@ func (s *FeedService) getFeedLatestItems(
 		search.WithSize(0),
 	)
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("fetch latest articles: %w", err)
 	}
 	feedsLatestItems := make(map[models.FeedID]models.Items)
@@ -1036,6 +1049,8 @@ func (s *FeedService) getFeedLatestItems(
 	}
 	var latestItems latestItemsAggs
 	if err := json.NewDecoder(resp.RawBody()).Decode(&latestItems); err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("extract aggregation results: %w", err)
 	}
 	for bucket := range slices.Values(latestItems.Aggregations.Feed.Buckets) {
@@ -1089,6 +1104,9 @@ func (s *FeedService) getFeedLastUpdates(
 	ctx context.Context,
 	ids ...models.FeedID,
 ) (map[models.FeedID]time.Time, error) {
+	ctx, span := tracer.Start(ctx, "getFeedLastUpdates")
+	defer span.End()
+
 	resp, err := search.Search(ctx, s.osc, s.osc.IndexReadAlias(schema.ItemsIndex),
 		search.WithQuery(
 			search.TermsQuery("feed_id", ids),
@@ -1112,6 +1130,8 @@ func (s *FeedService) getFeedLastUpdates(
 		),
 	)
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("search items: %w", err)
 	}
 
@@ -1119,6 +1139,8 @@ func (s *FeedService) getFeedLastUpdates(
 
 	feeds, err := resp.ExtractAggregation[opensearchapi.CommonAggregationsStringTermsAggregate]("feed")
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("extract feeds aggregation: %w", err)
 	}
 	for feed := range slices.Values(feeds.Buckets) {
@@ -1148,6 +1170,9 @@ func (s *FeedService) getFeedAverageDailyUpdates(
 	ctx context.Context,
 	ids ...models.FeedID,
 ) (map[models.FeedID]float64, error) {
+	ctx, span := tracer.Start(ctx, "getFeedAverageDailyUpdates")
+	defer span.End()
+
 	// Round to yesterday.
 	since := time.Now().UTC().Add(-24 * 30 * time.Hour).Format(time.DateOnly)
 	resp, err := search.Search(ctx, s.osc, s.osc.IndexReadAlias(schema.ItemsIndex),
@@ -1192,6 +1217,8 @@ func (s *FeedService) getFeedAverageDailyUpdates(
 		search.WithSort(search.NewSortOptions(search.WithSortField("_doc"))),
 	)
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("aggregate feeds: %w", err)
 	}
 
@@ -1217,6 +1244,8 @@ func (s *FeedService) getFeedAverageDailyUpdates(
 	}
 	var dailyUpdates avgDailyUpdatesAgg
 	if err := json.NewDecoder(resp.RawBody()).Decode(&dailyUpdates); err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("extract aggregation results: %w", err)
 	}
 

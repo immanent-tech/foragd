@@ -327,20 +327,14 @@ func (s *SubscriptionService) Invalidate(userID models.UserID) {
 func (s *SubscriptionService) GetAllSubscriptions(
 	ctx context.Context,
 ) (models.Subscriptions, error) {
-	ctx, span := tracer.Start(ctx, "GetAllSubscriptions")
-	defer span.End()
 
 	user := models.UserFromCtx(ctx)
 	if user == nil {
-		span.RecordError(models.ErrCtxValueNotFound)
-		span.SetStatus(codes.Error, models.ErrCtxValueNotFound.Error())
 		return nil, fmt.Errorf("get user: %w", models.ErrCtxValueNotFound)
 	}
 
 	subscriptionsCache, err := s.get(ctx, user.GetID())
 	if err != nil && !errors.Is(err, models.ErrNotFound) {
-		span.RecordError(err)
-		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("get subscription cache for user: %w", err)
 	}
 
@@ -356,20 +350,13 @@ func (s *SubscriptionService) GetSubscription(
 	ctx context.Context,
 	id models.SubscriptionID,
 ) (*models.Subscription, error) {
-	ctx, span := tracer.Start(ctx, "GetSubscription")
-	defer span.End()
-
 	user := models.UserFromCtx(ctx)
 	if user == nil {
-		span.RecordError(models.ErrCtxValueNotFound)
-		span.SetStatus(codes.Error, models.ErrCtxValueNotFound.Error())
 		return nil, fmt.Errorf("get user: %w", models.ErrCtxValueNotFound)
 	}
 
 	subscriptionsCache, err := s.get(ctx, user.GetID())
 	if err != nil {
-		span.RecordError(err)
-		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("get subscription cache for user: %w", err)
 	}
 
@@ -387,27 +374,18 @@ func (s *SubscriptionService) BulkGetSubscriptions(
 	ctx context.Context,
 	ids ...models.SubscriptionID,
 ) (models.Subscriptions, error) {
-	ctx, span := tracer.Start(ctx, "GetSubscriptionsByID")
-	defer span.End()
-
 	user := models.UserFromCtx(ctx)
 	if user == nil {
-		span.RecordError(models.ErrCtxValueNotFound)
-		span.SetStatus(codes.Error, models.ErrCtxValueNotFound.Error())
 		return nil, fmt.Errorf("get user data: %w", models.ErrCtxValueNotFound)
 	}
 
 	subscriptionsCache, err := s.get(ctx, user.GetID())
 	if err != nil {
-		span.RecordError(err)
-		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("get subscription cache for user: %w", err)
 	}
 
 	subscriptions, err := subscriptionsCache.bulkGet(ctx, ids...)
 	if err != nil && !errors.Is(err, models.ErrNotFound) {
-		span.RecordError(err)
-		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("bulk get subscriptions: %w", err)
 	}
 
@@ -697,9 +675,6 @@ func (s *SubscriptionService) GetLatestArticles(
 	var wg sync.WaitGroup
 
 	wg.Go(func() {
-		ctx, span := tracer.Start(ctx, "get-feed-subscription-latest-items")
-		defer span.End()
-
 		// For feed/email subscriptions, get the latest 3 items from each.
 		feedSubscriptions := subscriptions.FilterByType(models.SubscriptionTypeFeed)
 		emailSubscriptions := subscriptions.FilterByType(models.SubscriptionTypeEmail)
@@ -710,8 +685,6 @@ func (s *SubscriptionService) GetLatestArticles(
 			view,
 		)
 		if err != nil {
-			span.RecordError(err)
-			span.SetStatus(codes.Error, err.Error())
 			slogctx.FromCtx(ctx).Warn("Unable to retrieve latest items for feed/email subscriptions.",
 				slog.Any("error", err),
 			)
@@ -743,9 +716,6 @@ func (s *SubscriptionService) GetLatestArticles(
 	})
 
 	wg.Go(func() {
-		ctx, span := tracer.Start(ctx, "get-group-subscription-latest-items")
-		defer span.End()
-
 		// For group subscriptions, get the latest 3 items across each group's members.
 		groupsLatestItems := s.getGroupSubscriptionLatestItems(
 			ctx,
@@ -769,9 +739,6 @@ func (s *SubscriptionService) GetLatestArticles(
 	})
 
 	wg.Go(func() {
-		ctx, span := tracer.Start(ctx, "get-search-subscription-latest-items")
-		defer span.End()
-
 		// For search subscription, run each search and get the top 3 results.
 		searchLatestItems, err := s.getSearchSubscriptionLatestItems(
 			ctx,
@@ -779,8 +746,6 @@ func (s *SubscriptionService) GetLatestArticles(
 			subscriptions.FilterByType(models.SubscriptionTypeSearch),
 		)
 		if err != nil {
-			span.RecordError(err)
-			span.SetStatus(codes.Error, err.Error())
 			slogctx.FromCtx(ctx).Warn("Unable to retrieve top items for search subscriptions.",
 				slog.Any("error", err),
 			)
@@ -993,8 +958,13 @@ func (s *SubscriptionService) getFeedSubscriptionLatestItems(
 	subscriptions models.Subscriptions,
 	view models.View,
 ) (map[models.FeedID]models.Items, error) {
+	ctx, span := tracer.Start(ctx, "getFeedSubscriptionLatestItems")
+	defer span.End()
+
 	user := models.UserFromCtx(ctx)
 	if user == nil {
+		span.RecordError(models.ErrCtxValueNotFound)
+		span.SetStatus(codes.Error, models.ErrCtxValueNotFound.Error())
 		return nil, fmt.Errorf("get user: %w", models.ErrCtxValueNotFound)
 	}
 
@@ -1056,6 +1026,8 @@ func (s *SubscriptionService) getFeedSubscriptionLatestItems(
 		search.WithTrackScores(false),
 	)
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("fetch latest articles: %w", err)
 	}
 	// Extract the feed aggregation. We need to use a custom type as we cannot access nested aggregations from the typed
@@ -1079,6 +1051,8 @@ func (s *SubscriptionService) getFeedSubscriptionLatestItems(
 	}
 	var latestItemsResults latestItemsAggs
 	if err := json.NewDecoder(resp.RawBody()).Decode(&latestItemsResults); err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("extract aggregation results: %w", err)
 	}
 
@@ -1131,6 +1105,9 @@ func (s *SubscriptionService) getGroupSubscriptionLatestItems(
 	subscriptions models.Subscriptions,
 	view models.View,
 ) map[models.SubscriptionID]models.Items {
+	ctx, span := tracer.Start(ctx, "getSearchSubscriptionLatestItems")
+	defer span.End()
+
 	groupLatestItems := make(map[models.SubscriptionID]models.Items)
 	var (
 		wg sync.WaitGroup
@@ -1183,8 +1160,13 @@ func (s *SubscriptionService) getSearchSubscriptionLatestItems(
 	size int,
 	subscriptions models.Subscriptions,
 ) (map[models.SubscriptionID]models.Items, error) {
+	ctx, span := tracer.Start(ctx, "getSearchSubscriptionLatestItems")
+	defer span.End()
+
 	user := models.UserFromCtx(ctx)
 	if user == nil {
+		span.RecordError(models.ErrCtxValueNotFound)
+		span.SetStatus(codes.Error, models.ErrCtxValueNotFound.Error())
 		return nil, fmt.Errorf("%w: could not find user", models.ErrCtxValueNotFound)
 	}
 
@@ -1221,9 +1203,14 @@ func (s *SubscriptionService) getSubscriptionUnreadCounts(
 	ctx context.Context,
 	subscriptions models.Subscriptions,
 ) (map[models.FeedID]int64, error) {
+	ctx, span := tracer.Start(ctx, "getSubscriptionUnreadCounts")
+	defer span.End()
+
 	// Retrieve user object.
 	user := models.UserFromCtx(ctx)
 	if user == nil {
+		span.RecordError(models.ErrCtxValueNotFound)
+		span.SetStatus(codes.Error, models.ErrCtxValueNotFound.Error())
 		return nil, fmt.Errorf("get user data: %w", models.ErrCtxValueNotFound)
 	}
 
@@ -1262,6 +1249,8 @@ func (s *SubscriptionService) getSubscriptionUnreadCounts(
 		search.WithTrackScores(false),
 	)
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("unable to get subscription unread counts: %w", err)
 	}
 
@@ -1278,6 +1267,8 @@ func (s *SubscriptionService) getSubscriptionUnreadCounts(
 	}
 	var latestItemsResults latestItemsAggs
 	if err := json.NewDecoder(resp.RawBody()).Decode(&latestItemsResults); err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("extract aggregation results: %w", err)
 	}
 

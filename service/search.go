@@ -11,6 +11,7 @@ import (
 
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
 	slogctx "github.com/veqryn/slog-context"
+	"go.opentelemetry.io/otel/codes"
 
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/providers/opensearch/search"
@@ -119,6 +120,9 @@ func (s *ItemService) QueryItems(
 	count int,
 	sort *models.Sort,
 ) (models.Items, string, error) {
+	ctx, span := tracer.Start(ctx, "QueryItems")
+	defer span.End()
+
 	// Perform search.
 	resp, err := search.Search(ctx, s.osc, s.osc.IndexReadAlias(schema.ItemsIndex),
 		search.WithQuery(query),
@@ -127,16 +131,23 @@ func (s *ItemService) QueryItems(
 		search.WithSort(ItemSortCombinations(sort)),
 	)
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
+
 		return nil, "", models.NewAPIError(http.StatusInternalServerError, fmt.Errorf("search items: %w", err))
 	}
 	items, lastSortValue, err := resp.ExtractHits[*models.Item]()
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
 		return nil, "", models.NewAPIError(http.StatusInternalServerError, fmt.Errorf("extract items: %w", err))
 	}
 
 	// Parse last search after value into pagination.
 	newPagination, err := search.EncodePagination[string](lastSortValue)
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
 		return nil, "", models.ErrInvalidParams
 	}
 
@@ -157,6 +168,8 @@ func (s *ItemService) SuggestItems(
 
 	user := models.UserFromCtx(ctx)
 	if user == nil {
+		span.RecordError(models.ErrCtxValueNotFound)
+		span.SetStatus(codes.Error, models.ErrCtxValueNotFound.Error())
 		return nil, models.NewAPIError(
 			http.StatusForbidden,
 			fmt.Errorf("get user details: %w", models.ErrCtxValueNotFound),
@@ -167,6 +180,8 @@ func (s *ItemService) SuggestItems(
 
 	items, _, err := s.QueryItems(ctx, clause, 0, 9, &request.Sort)
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("query items: %w", err)
 	}
 
@@ -179,8 +194,13 @@ func (s *ItemService) RetrieveItems(
 	ctx context.Context,
 	request *models.SearchRequest,
 ) (models.Items, models.Pagination, error) {
+	ctx, span := tracer.Start(ctx, "RetrieveItems")
+	defer span.End()
+
 	user := models.UserFromCtx(ctx)
 	if user == nil {
+		span.RecordError(models.ErrCtxValueNotFound)
+		span.SetStatus(codes.Error, models.ErrCtxValueNotFound.Error())
 		return nil, models.Pagination{}, fmt.Errorf("retrieve items: get user: %w", models.ErrCtxValueNotFound)
 	}
 
@@ -198,10 +218,14 @@ func (s *ItemService) RetrieveItems(
 		search.WithSize(request.GetCount()),
 	)
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
 		return nil, models.Pagination{}, fmt.Errorf("search items: %w", err)
 	}
 	items, _, err := resp.ExtractHits[*models.Item]()
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
 		return nil, models.Pagination{}, fmt.Errorf("extract items: %w", err)
 	}
 	// Update cache.
@@ -216,8 +240,13 @@ func (s *ItemService) RetrieveItems(
 // CountSearchResults will return an approximate count of the number of items that would match the given
 // [*models.SearchRequest], published within the last 5 minutes.
 func (s *ItemService) CountSearchResults(ctx context.Context, request *models.SearchRequest) (int64, error) {
+	ctx, span := tracer.Start(ctx, "CountSearchResults")
+	defer span.End()
+
 	user := models.UserFromCtx(ctx)
 	if user == nil {
+		span.RecordError(models.ErrCtxValueNotFound)
+		span.SetStatus(codes.Error, models.ErrCtxValueNotFound.Error())
 		return 0, fmt.Errorf("get user details: %w", models.ErrCtxValueNotFound)
 	}
 
@@ -237,6 +266,8 @@ func (s *ItemService) CountSearchResults(ctx context.Context, request *models.Se
 		),
 	)
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
 		return 0, fmt.Errorf("search items: %w", err)
 	}
 
@@ -249,8 +280,13 @@ func (s *ItemService) GetTopItemCategoriesForSearchResults(
 	ctx context.Context,
 	request *models.SearchRequest,
 ) (models.Categories, error) {
+	ctx, span := tracer.Start(ctx, "GetTopItemCategoriesForSearchResults")
+	defer span.End()
+
 	user := models.UserFromCtx(ctx)
 	if user == nil {
+		span.RecordError(models.ErrCtxValueNotFound)
+		span.SetStatus(codes.Error, models.ErrCtxValueNotFound.Error())
 		return nil, fmt.Errorf("retrieve items: get user: %w", models.ErrCtxValueNotFound)
 	}
 
@@ -275,11 +311,15 @@ func (s *ItemService) GetTopItemCategoriesForSearchResults(
 		),
 	)
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("aggregate articles: %w", err)
 	}
 
 	categoriesAgg, err := resp.ExtractAggregation[opensearchapi.CommonAggregationsStringTermsAggregate]("TopCategories")
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("extract aggregation: %w", err)
 	}
 
