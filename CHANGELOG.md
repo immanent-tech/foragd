@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.6.0](https://github.com/immanent-tech/foragd/compare/v1.5.0...v1.6.0) (2026-12-13)
+
+
+### Features
+
+* **providers/opensearch:** ➕ add max aggregation ([d6cbb5b](https://github.com/immanent-tech/foragd/commit/d6cbb5b8b54d02ebf857e8b9f0c1dc28b6314b55))
+
+
+### Performance Improvements
+
+* **service/feeds:** ⚡ aggregate on feed-&gt;max timestamp rather than collapse search for last updated ([58ebb23](https://github.com/immanent-tech/foragd/commit/58ebb23500c84a1de9919b53d1c94c0bb0312008))
+
 ## [1.5.0](https://github.com/immanent-tech/foragd/compare/v1.4.6...v1.5.0) (2026-12-12)
 
 
