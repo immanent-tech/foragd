@@ -115,6 +115,16 @@ templ SearchControls(results *models.SearchResults) {
 								</button>
 							</div>
 							<ul class="menu">
+								<li class="menu-title">Sorting</li>
+								<li class="flex justify-between gap-2">
+									@searchSortFilter(models.SortMostRelevant, results.Search)
+								</li>
+								<li class="flex justify-between gap-2">
+									@searchSortFilter(models.SortNewestFirst, results.Search)
+								</li>
+								<li class="flex justify-between gap-2">
+									@searchSortFilter(models.SortOldestFirst, results.Search)
+								</li>
 								<li class="menu-title">Actions</li>
 								if results.Search.View == models.ViewUnread {
 									// Mark all read action.
@@ -179,6 +189,47 @@ templ SearchControls(results *models.SearchResults) {
 					Options
 				</button>
 				// Show all options on desktop.
+				<div class="hidden flex-1 items-center sm:flex">
+					<el-select id="search-sorting" name="selected" value="4" class="mt-2 block w-fit">
+						<button type="button" class="grid w-full cursor-default grid-cols-1 text-left border-neutral/15 btn btn-outline btn-sm">
+							<el-selectedcontent class="col-start-1 row-start-1 truncate pr-6">
+								if results.Search.Sort == "" {
+									Sorting
+								} else {
+									{ results.Search.Sort.String() }
+								}
+							</el-selectedcontent>
+							@tableroutline.ChevronDown(templ.Attributes{
+								"class":       "col-start-1 row-start-1 size-4 justify-self-end transform transition-transform transition-discrete duration-200 not-in-aria-expanded:rotate-0 in-aria-expanded:-rotate-180",
+								"aria-hidden": "true"})
+						</button>
+						<el-options
+							id="search-sorting-options"
+							anchor="bottom start"
+							popover
+							class="max-h-60 text-sm w-fit overflow-auto rounded-field bg-base-200 shadow-lg outline-1 outline-neutral/5 [--anchor-gap:--spacing(1)]"
+						>
+							<el-option
+								value={ models.SortMostRelevant }
+								class="group/option relative block cursor-default py-2 pr-9 pl-3 select-none hover:bg-neutral/60 hover:text-neutral-content focus:bg-neutral/60 focus:text-neutral-content focus:outline-hidden"
+							>
+								@searchSortFilter(models.SortMostRelevant, results.Search)
+							</el-option>
+							<el-option
+								value={ models.SortNewestFirst }
+								class="group/option relative block cursor-default py-2 pr-9 pl-3 select-none hover:bg-neutral/60 hover:text-neutral-content focus:bg-neutral/60 focus:text-neutral-content focus:outline-hidden"
+							>
+								@searchSortFilter(models.SortNewestFirst, results.Search)
+							</el-option>
+							<el-option
+								value={ models.SortOldestFirst }
+								class="group/option relative block cursor-default py-2 pr-9 pl-3 select-none hover:bg-neutral/60 hover:text-neutral-content focus:bg-neutral/60 focus:text-neutral-content focus:outline-hidden"
+							>
+								@searchSortFilter(models.SortOldestFirst, results.Search)
+							</el-option>
+						</el-options>
+					</el-select>
+				</div>
 				<div class="hidden flex-1 items-center justify-end gap-2 sm:flex">
 					if results.Search.View == models.ViewUnread {
 						<button
@@ -231,6 +282,32 @@ templ SearchControls(results *models.SearchResults) {
 			}
 		</div>
 	</div>
+}
+
+templ searchSortFilter(sort models.Sort, request models.SearchRequest) {
+	{{
+		search := request
+		search.Sort = sort
+	}}
+	<a
+		hx-get="/search"
+		hx-target={ ContentID.Target() }
+		hx-replace-url="true"
+		hx-swap="innerMorph transition:true"
+		hx-vals={ templ.JSONString(search) }
+		hx-nonce={ templ.GetNonce(ctx) }
+		class="flex justify-between gap-2"
+	>
+		<span class={ "block truncate pr-1 text-sm", templ.KV("font-semibold",sort == request.Sort) }>
+			{ sort.String() }
+		</span>
+		<span
+			aria-hidden="true"
+			class={ "absolute inset-y-0 right-0 flex items-center pr-4", templ.KV("hidden",sort != request.Sort) }
+		>
+			@tableroutline.Check(templ.Attributes{"class": "size-5"})
+		</span>
+	</a>
 }
 
 templ SearchPaginationControl(search *models.SearchRequest, options ...element.PropertiesOption) {
