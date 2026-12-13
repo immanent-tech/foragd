@@ -25,6 +25,7 @@ import (
 
 	"github.com/go-resty/resty/v2"
 	"github.com/maypok86/otter/v2"
+	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
 	slogctx "github.com/veqryn/slog-context"
 	"github.com/zeebo/xxh3"
 	"golang.org/x/net/html"
@@ -1092,21 +1093,50 @@ func (s *FeedService) getFeedLastUpdates(
 		search.WithQuery(
 			search.TermsQuery("feed_id", ids),
 		),
-		search.WithSize(len(ids)),
-		search.WithCollapse("feed_id"),
-		search.WithSort(ItemSortCombinations(new(models.SortNewestFirst))),
+		search.WithSize(0),
+		search.WithTrackTotalHits(false),
+		search.WithTrackScores(false),
+		search.WithAggregation(
+			"feed",
+			search.TermsAggregation(
+				search.WithTermsAggregationField("feed_id"),
+				search.WithTermsAggregationSize(len(ids)),
+			),
+			search.WithChildAggregation(
+				"last_updated",
+				search.MaxAggregation(
+					"@timestamp",
+					search.WithMetricAggregationMissingValue(time.UnixMilli(0).UTC().UnixMilli()),
+				),
+			),
+		),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("search items: %w", err)
 	}
-	items, _, err := resp.ExtractHits[*models.Item]()
-	if err != nil {
-		return nil, fmt.Errorf("extract items: %w", err)
-	}
 
 	updates := make(map[models.FeedID]time.Time)
-	for item := range slices.Values(items) {
-		updates[item.GetFeedID()] = item.GetTimestamp()
+
+	feeds, err := resp.ExtractAggregation[opensearchapi.CommonAggregationsStringTermsAggregate]("feed")
+	if err != nil {
+		return nil, fmt.Errorf("extract feeds aggregation: %w", err)
+	}
+	for feed := range slices.Values(feeds.Buckets) {
+		feedID := feed.Key
+		lastUpdatedAgg, ok := feed.Aggregations["last_updated"]
+		if !ok {
+			slogctx.Warn(ctx, "Could not extract last updated aggregation for feed", slog.String("feed_id", feedID))
+			continue
+		}
+		max, err := lastUpdatedAgg.AsMax()
+		if err != nil {
+			slogctx.Warn(ctx, "Could not extract last updated aggregation for feed", slog.String("feed_id", feedID))
+			continue
+		}
+		if max.Value != nil {
+			// NOTE: OpenSearch aggregations work in milliseconds for numeric values.
+			updates[feedID] = time.UnixMilli(int64(*max.Value)).UTC()
+		}
 	}
 
 	return updates, nil
