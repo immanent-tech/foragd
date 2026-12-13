@@ -173,6 +173,30 @@ func WithDateHistogramAggregationFormat(format string) DateHistogramAggregationO
 	}
 }
 
+// MaxAggregation returns the maximum value of a field.
+//
+// https://docs.opensearch.org/latest/aggregations/metric/maximum/
+func MaxAggregation(field string, options ...MetricAggregationOption) AggregationOption {
+	return func(a *opensearchapi.CommonAggregationsAggregationContainer) {
+		maxAgg := &opensearchapi.CommonAggregationsMaxAggregation{
+			Field: &field,
+		}
+		for option := range slices.Values(options) {
+			option(&maxAgg.CommonAggregationsFormatMetricAggregationBase)
+		}
+		a.Max = maxAgg
+	}
+}
+
+// MetricAggregationOption is a functional option for metric aggregations (max, min, etc.).
+type MetricAggregationOption func(*opensearchapi.CommonAggregationsFormatMetricAggregationBase)
+
+func WithMetricAggregationMissingValue[V any](value V) MetricAggregationOption {
+	return func(a *opensearchapi.CommonAggregationsFormatMetricAggregationBase) {
+		a.Missing = newFieldValue(value)
+	}
+}
+
 func AverageBucketAggregation(options ...PipelineAggregationOption) AggregationOption {
 	return func(a *opensearchapi.CommonAggregationsAggregationContainer) {
 		avgBucket := &opensearchapi.CommonAggregationsPipelineAggregationBase{}
