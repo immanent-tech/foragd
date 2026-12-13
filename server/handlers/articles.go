@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/goforj/godump"
 	slogctx "github.com/veqryn/slog-context"
 
 	"github.com/immanent-tech/go-base/pkg/htmx"
@@ -405,6 +406,18 @@ func (m *Manager) HandleMarkArticle(
 				res.Header().Set(htmx.HeaderTrigger, "masonry:update")
 				res.Header().Set(models.ActionHeader, "mark-article")
 			}
+		} else {
+			switch mark {
+			case models.MarkRead:
+				article.State.Read = true
+			case models.MarkUnread:
+				article.State.Read = false
+			}
+			godump.Dump(article.State.Read)
+			res.Header().Set(htmx.HeaderReswap, "outerHTML")
+			m.NewPartial(templates.ArticleMarkToggle(article,
+				element.WithHXSwapOOB("true"),
+			)).Handle().ServeHTTP(res, req)
 		}
 		res.WriteHeader(http.StatusOK)
 	}
@@ -498,6 +511,7 @@ func (m *Manager) HandleFavoriteArticle(itemSvc ItemService, userSvc UserService
 
 		// Update toggle.
 		article.State.Favorite = favorite
+		res.Header().Set(htmx.HeaderReswap, "outerHTML")
 		m.NewPartial(templates.ArticleFavoriteToggle(article,
 			element.WithHXSwapOOB("true"),
 		)).Handle().ServeHTTP(res, req)

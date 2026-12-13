@@ -62,9 +62,10 @@ func markValueID(article Article) htmx.ID {
 	return htmx.ID(article.GetID() + "-mark-value")
 }
 
-// articleMarkToggle renders a button toggle for toggling the read status of an article.
-templ articleMarkToggle(article Article) {
+// ArticleMarkToggle renders a button toggle for toggling the read status of an article.
+templ ArticleMarkToggle(article Article, options ...element.PropertiesOption) {
 	{{
+		props := element.NewProperties(options...)
 		var (
 			mark      models.Mark
 			iconClass string
@@ -73,68 +74,31 @@ templ articleMarkToggle(article Article) {
 		switch article.IsUnread() {
 		case true:
 			mark = models.MarkRead
-			iconClass = "swap-on size-5 stroke-primary group-[.htmx-request]:animate-pulse"
+			iconClass = "size-5 stroke-primary group-[.htmx-request]:animate-pulse"
 			label = "Mark as read"
 		case false:
 			mark = models.MarkUnread
-			iconClass = "swap-off size-5 stroke-primary group-[.htmx-request]:animate-pulse"
+			iconClass = "size-5 stroke-primary group-[.htmx-request]:animate-pulse"
 			label = "Mark as unread"
 		}
-		attrs := htmx.NewAttributes(
-			htmx.WithHXMethod(http.MethodPost, "/articles/"+article.GetID()+"/"+string(mark)),
-			htmx.WithHXSwap("none"),
-			htmx.WithHXTrigger("click consume"),
-		).GetAttributes()
 	}}
-	<label
-		id={ article.GetID() + "-mark-toggle" }
-		class="group btn swap btn-square btn-ghost btn-sm tooltip tooltip-top tooltip-end"
-		data-tip={ label }
-		_="
-			  on htmx:after:request
-			  	if event.detail.successful
-					halt the event's bubbling
-					if closest .card exists
-			  			toggle .brightness-90 on closest .card
-					end
-					set :mark to the first <input/> in me
-					if :mark.value is 'read'
-						set :mark.value to 'unread'
-					else if :mark.value is 'unread'
-						set :mark.value to 'read'
-					end
-				else
-    			  toggle @checked on next <input[type='checkbox']/> in me
-				end
-				"
+	<button
+		aria-label={ label }
+		class="group btn btn-square btn-ghost btn-sm tooltip tooltip-top tooltip-end"
+		hx-post={ "/articles/" + article.GetID() + "/" + string(mark) }
+		hx-swap="none"
+		hx-trigger="click consume"
 		hx-nonce={ templ.GetNonce(ctx) }
-		{ attrs... }
+		data-tip={ label }
+		{ props.GetAllAttributes()... }
 	>
-		<input
-			id={ markValueID(article).String() }
-			type="hidden"
-			name="mark"
-			value={ string(mark) }
-		/>
-		<input
-			type="checkbox"
-			_="
-					on click halt the event's bubbling
-					on change
-						if my.checked
-							set @aria-label to 'Mark unread'
-							set @data-tip of closest .tooltip to 'Mark unread'
-						else
-							set @aria-label to 'Mark read'
-							set @data-tip of closest .tooltip to 'Mark read'
-						end
-				"
-			aria-label={ label }
-			checked?={ article.IsUnread() }
-		/>
-		@tableroutline.MailOpened(templ.Attributes{"class": iconClass})
-		@tableroutline.Mail(templ.Attributes{"class": iconClass})
-	</label>
+		switch article.IsUnread() {
+			case true:
+				@tableroutline.MailOpened(templ.Attributes{"class": iconClass})
+			case false:
+				@tableroutline.Mail(templ.Attributes{"class": iconClass})
+		}
+	</button>
 }
 
 // articleGoToToggle shows a toggle that when clicked, will take the user to the original article page.
