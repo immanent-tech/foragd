@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.2](https://github.com/immanent-tech/foragd/compare/v1.6.1...v1.6.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* **pkg/go-syndication:** ⬆️ update for go-syndication fixes ([415a596](https://github.com/immanent-tech/foragd/commit/415a596d83b496740b0e1d3c117d7b1cde221f8f))
+
 ## [1.6.1](https://github.com/immanent-tech/foragd/compare/v1.6.0...v1.6.1) (2026-12-13)
 
 
