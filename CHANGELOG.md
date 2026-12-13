@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.6.4](https://github.com/immanent-tech/foragd/compare/v1.6.3...v1.6.4) (2026-12-13)
+
+
+### Bug Fixes
+
+* **templates/partials:** 🔧 fix resetting filters for UpdatesPoller ([0472814](https://github.com/immanent-tech/foragd/commit/0472814e84cb5ac4f5558541d7e51f1cde19d6db))
+* **templates/partials:** 🔧 reset from/size on filters for UpdatesPoller ([60a1c57](https://github.com/immanent-tech/foragd/commit/60a1c57bbbb7764a09c39e7fcae50eaf523603cb))
+
+
+### Performance Improvements
+
+* **service:** ⚡ add additional otel spans for tracing performance ([68949b1](https://github.com/immanent-tech/foragd/commit/68949b1558d838edaade34f23c6b5e0b671ae409))
+
 ## [1.6.3](https://github.com/immanent-tech/foragd/compare/v1.6.2...v1.6.3) (2026-12-13)
 
 
