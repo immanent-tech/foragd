@@ -18,7 +18,6 @@ import (
 // CLI contains all of the commands and common options.
 type CLI struct {
 	Serve        cli.ServeCmd         `cmd:"" help:"Run server."`
-	Elastic      cli.ElasticCmd       `cmd:"" help:"Elastic operations."`
 	OpenSearch   cli.OpenSearchCmd    `cmd:"" help:"OpenSearch operations." name:"opensearch"`
 	Scheduler    cli.SchedulerCmd     `cmd:"" help:"Run scheduler."`
 	User         cli.UserCmd          `cmd:"" help:"Manipulate users."`
