@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.1](https://github.com/immanent-tech/foragd/compare/v1.6.0...v1.6.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **templates:** 🔧 fix updating of favorite and mark toggles after action ([bcd9ae6](https://github.com/immanent-tech/foragd/commit/bcd9ae6c6ad4b7cba01de87b8d6ce214c6d335af))
+
 ## [1.6.0](https://github.com/immanent-tech/foragd/compare/v1.5.0...v1.6.0) (2026-12-13)
 
 
