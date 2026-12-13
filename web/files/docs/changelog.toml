@@ -10,10 +10,25 @@
 # - minor
 # - patch
 [[releases]]
+version = "v1.6.0"
+date = "Dec 14, 2026"
+type = "minor"
+is_latest = true
+[[releases.changes]]
+type = "fixed"
+description = """
+The read/favorite toggles on articles were not displaying properly, that has been fixed
+"""
+[[releases.changes]]
+type = "improved"
+description = """
+Some performance improvements should result in snappier interface updates.
+"""
+
+[[releases]]
 version = "v1.5.0"
 date = "Dec 13, 2026"
 type = "minor"
-is_latest = true
 [[releases.changes]]
 type = "fixed"
 description = """
