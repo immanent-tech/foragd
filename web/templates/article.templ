@@ -126,7 +126,7 @@ templ articleViewToggle(article Article) {
 			hx-get={ "/articles/" + article.GetID() }
 			hx-target={ layout.ContentID.Target() }
 			hx-push-url="true"
-			hx-swap="innerMorph show:top transition:true"
+			hx-swap="innerMorph transition:true show:top"
 			hx-nonce={ templ.GetNonce(ctx) }
 		>
 			@tableroutline.Eye(templ.Attributes{"class": " size-5 stroke-primary", "aria-hidden": "true"})
@@ -442,7 +442,7 @@ templ ListArticles(response *models.ListArticlesResponse) {
 								<button
 									hx-get={ "/subscriptions/" + response.Subscription.GetID() + "/edit#article-filtering" }
 									hx-target={ layout.ContentID.Target() }
-									hx-swap="innerMorph show:top transition:true"
+									hx-swap="innerMorph transition:true show:top"
 									hx-trigger="click consume"
 									hx-nonce={ templ.GetNonce(ctx) }
 									class="btn btn-square btn-ghost btn-sm tooltip tooltip-bottom"
@@ -458,7 +458,7 @@ templ ListArticles(response *models.ListArticlesResponse) {
 							<button
 								hx-get="/map"
 								hx-target={ layout.ContentID.Target() }
-								hx-swap="innerMorph show:top transition:true"
+								hx-swap="innerMorph transition:true show:top"
 								hx-trigger="click consume"
 								hx-vals={ templ.JSONString(map[string]string{"subscriptions": response.Subscription.GetID()}) }
 								hx-push-url="true"

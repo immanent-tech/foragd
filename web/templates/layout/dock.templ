@@ -65,7 +65,7 @@ templ dockItem(link, label string, icon templ.Component, highlighted bool) {
 	<a
 		hx-get={ link }
 		hx-target={ ContentID.Target() }
-		hx-swap="innerMorph show:top transition:true"
+		hx-swap="innerMorph transition:true show:top"
 		hx-sync="#page-dock:drop"
 		hx-push-url="true"
 		hx-browser-indicator="true"

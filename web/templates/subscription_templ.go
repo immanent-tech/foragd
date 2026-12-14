@@ -3028,7 +3028,7 @@ func subscriptionCategoryManagement(suggested []models.Category, existing []mode
 				}
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 183, "</div><label class=\"fieldset\"><span class=\"label\">Add custom category</span><div class=\"join\"><input type=\"text\" name=\"new_category\" value=\"\" class=\"input join-item\" placeholder=\"My category\"> <button class=\"btn join-item btn-square\" hx-post=\"/subscriptions/add/category\" hx-include=\"[name='customisation.categories'],[name='new_category']\" hx-target=\"#categories\" hx-swap=\"beforeend transition:true\" hx-nonce=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 183, "</div><label class=\"fieldset\"><span class=\"label\">Add custom category</span><div class=\"join\"><input type=\"text\" name=\"new_category\" value=\"\" class=\"input join-item\" placeholder=\"My category\"> <button class=\"btn join-item btn-square\" hx-post=\"/subscriptions/add/category\" hx-include=\"[name='customisation.categories'],[name='new_category']\" hx-target=\"#categories\" hx-swap=\"beforeend\" hx-nonce=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

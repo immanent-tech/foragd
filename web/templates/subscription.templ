@@ -1020,7 +1020,7 @@ templ subscriptionCategoryManagement(suggested []models.Category, existing []mod
 						hx-post="/subscriptions/add/category"
 						hx-include="[name='customisation.categories'],[name='new_category']"
 						hx-target="#categories"
-						hx-swap="beforeend transition:true"
+						hx-swap="beforeend"
 						hx-nonce={ templ.GetNonce(ctx) }
 						_="on htmx:after:request if event.detail.successful then set value to '' in the closest <input/>"
 					>

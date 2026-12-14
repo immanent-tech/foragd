@@ -176,7 +176,7 @@ func dockItem(link, label string, icon templ.Component, highlighted bool) templ.
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "\" hx-swap=\"innerMorph show:top transition:true\" hx-sync=\"#page-dock:drop\" hx-push-url=\"true\" hx-browser-indicator=\"true\" hx-nonce=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "\" hx-swap=\"innerMorph transition:true show:top\" hx-sync=\"#page-dock:drop\" hx-push-url=\"true\" hx-browser-indicator=\"true\" hx-nonce=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
