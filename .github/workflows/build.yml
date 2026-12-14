@@ -12,6 +12,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
+  # Never cancel runs on main (releases), but do cancel superseded PR runs.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -20,6 +21,7 @@ jobs:
       contents: write
       pull-requests: write
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     outputs:
       release_created: ${{ steps.release_please.outputs.release_created }}
       release_tag: ${{ steps.release_please.outputs.tag_name }}
@@ -35,11 +37,11 @@ jobs:
             github.com:443
 
       - name: Run release please
+        if: github.event_name == 'push'
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         id: release_please
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          timeout-minutes: 5
 
       - name: Checkout source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -67,31 +69,33 @@ jobs:
           SAFE_VERSION=$(echo "$SAFE_VERSION" | cut -c1-128)
 
           echo "Version: ${SAFE_VERSION}"
-
           echo "app_version=$SAFE_VERSION" >> "$GITHUB_OUTPUT"
 
   build_container:
     name: Build container (${{ matrix.service }})
     needs: check_release
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
 
     permissions:
+      contents: read
       packages: write
       id-token: write
-      attestations: write
 
     strategy:
       matrix:
         include:
           - service: scheduler
+            cache_mode: max
           - service: server
+            cache_mode: max
+          # Large model layers: keep the shared 10 GB GHA cache from thrashing.
           - service: ollama
-
+            cache_mode: min
     env:
       REGISTRY: ghcr.io
       IMAGE_NAME: ${{ github.repository }}
-
-    timeout-minutes: 30
+      IS_PR: ${{ github.event_name == 'pull_request' }}
 
     steps:
       - name: Harden Runner
@@ -132,9 +136,19 @@ jobs:
           submodules: "true"
           persist-credentials: false
 
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      # Image references must be lowercase; repo names may not be.
+      - name: Compute image name
+        id: image
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          IMAGE="${REGISTRY}/${IMAGE_NAME,,}-${SERVICE}"
+          echo "name=${IMAGE}" >> "$GITHUB_OUTPUT"
 
+      # QEMU removed: only the native arch is built. For multi-arch, re-add
+      # docker/setup-qemu-action and set `platforms:` on the build step, and
+      # cross-compile in the Dockerfile (FROM --platform=$BUILDPLATFORM,
+      # GOOS=$TARGETOS GOARCH=$TARGETARCH) rather than emulating.
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
@@ -142,10 +156,11 @@ jobs:
             image=moby/buildkit:v0.29.0
 
       - name: Set up cosign
+        if: env.IS_PR != 'true'
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       - name: Log in to the Container registry
-        if: github.event_name != 'pull_request'
+        if: env.IS_PR != 'true'
         id: registry_login
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -158,7 +173,7 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: |
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.service }}
+            ${{ steps.image.outputs.name }}
           tags: |
             type=ref,event=branch
             type=ref,event=pr,prefix=pr-
@@ -179,61 +194,57 @@ jobs:
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          push: ${{ github.event_name != 'pull_request' }}
           file: ${{ matrix.service }}.Dockerfile
           context: .
+          # PRs build (to validate) but never push.
+          push: ${{ env.IS_PR != 'true' }}
           provenance: mode=max
           labels: ${{ steps.meta.outputs.labels }}
           annotations: ${{ steps.meta.outputs.annotations }}
           tags: ${{ steps.meta.outputs.tags }}
-          # outputs: type=image,name=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.service }},push=true
           cache-from: type=gha,scope=${{ matrix.service }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=${{ matrix.cache_mode }},scope=${{ matrix.service }}
           build-args: |
             APPVERSION=${{ needs.check_release.outputs.app_version }}
 
       - name: Sign image
-        if: github.event_name != 'pull_request'
-        run: cosign sign --yes ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.service }}@${DIGEST}
+        if: env.IS_PR != 'true'
         env:
-          TAGS: ${{ steps.meta.outputs.tags }}
+          IMAGE: ${{ steps.image.outputs.name }}
           DIGEST: ${{ steps.build.outputs.digest }}
+        run: cosign sign --yes "${IMAGE}@${DIGEST}"
 
       - name: Generate SBOM with Syft
         if: github.event_name != 'pull_request'
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
-          image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.service }}@${DIGEST}
+          image: ${{ steps.image.outputs.name }}@${{ steps.build.outputs.digest }}
           format: cyclonedx-json
           output-file: sbom.cyclonedx.json
-        env:
-          DIGEST: ${{ steps.build.outputs.digest }}
 
       - name: Attest SBOM with cosign
-        if: github.event_name != 'pull_request'
+        if: env.IS_PR != 'true'
         env:
-          CONTAINER: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.service }}@${{ steps.build.outputs.digest }}
+          IMAGE: ${{ steps.image.outputs.name }}
+          DIGEST: ${{ steps.build.outputs.digest }}
         run: |
           cosign attest --yes \
             --predicate sbom.cyclonedx.json \
             --type cyclonedx \
-            ${CONTAINER}
+            "${IMAGE}@${DIGEST}"
 
-      # -----------------------------------------------------------------------
       - name: Print cosign verify command
-        if: github.event_name != 'pull_request'
+        if: env.IS_PR != 'true'
         env:
-          DIGEST: ${{ steps.build.outputs.digest }}
           REPO: ${{ github.repository }}
-          CONTAINER: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.service }}@${{ steps.build.outputs.digest }}
+          IMAGE: ${{ steps.image.outputs.name }}
+          DIGEST: ${{ steps.build.outputs.digest }}
         run: |
           echo ""
-          echo "╔══════════════════════════════════════════════════════════════╗"
-          echo "║  Verify this image with:                                     ║"
-          echo "╚══════════════════════════════════════════════════════════════╝"
+          echo "Verify this image with:"
           echo ""
           echo "  cosign verify \\"
           echo "    --certificate-identity-regexp=\"https://github.com/${REPO}/\" \\"
           echo "    --certificate-oidc-issuer=\"https://token.actions.githubusercontent.com\" \\"
-          echo "    ${CONTAINER}"
+          echo "    ${IMAGE}@${DIGEST}"
           echo ""
