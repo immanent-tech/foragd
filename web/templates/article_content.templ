@@ -105,6 +105,18 @@ templ ArticleContent(a *models.ShowArticleResponse) {
 							// Toggle favorite action.
 							@ArticleFavoriteToggle(article)
 							// Toggle mark action.
+							// If the article is unread, after a delay or when the user scrolls this div into view, assume the article is
+							// read and mark it so (when the user has set this option).
+							if article.IsUnread() && article.MarkArticleReadOnView {
+								<span
+									hx-post={ "/articles/" + article.GetID() + "/read" }
+									hx-swap="outerHTML"
+									hx-target="next"
+									hx-trigger="revealed,load delay:5s"
+									hx-nonce={ templ.GetNonce(ctx) }
+									aria-hidden="true"
+								></span>
+							}
 							@ArticleMarkToggle(article)
 							// Actions menu.
 							@articleActionsMenu(article)
@@ -197,20 +209,6 @@ templ ArticleContent(a *models.ShowArticleResponse) {
 							</ul>
 					}
 				</article>
-				// If the article is unread, after a delay or when the user scrolls this div into view, assume the article is
-				// read and mark it so (when the user has set this option).
-				if article.IsUnread() && article.MarkArticleReadOnView {
-					<div
-						id="auto-mark-read"
-						hx-target="#auto-mark-read"
-						hx-post={ "/articles/" + article.GetID() + "/read" }
-						hx-swap="delete transition:false"
-						hx-trigger="revealed,load delay:5s"
-						hx-nonce={ templ.GetNonce(ctx) }
-						aria-hidden="true"
-						_={ "on htmx:after:request(successful) toggle @checked on <input[type='checkbox']/> in #" + article.GetID() + "-mark-toggle" }
-					></div>
-				}
 			}
 		}
 	}
