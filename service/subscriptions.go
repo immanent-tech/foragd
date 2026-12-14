@@ -817,6 +817,7 @@ func (s *SubscriptionService) UpdateSubscriptionDynamicInfo(
 			searchJobs.Go(func() error {
 				request := subscription.SearchData.Search
 				request.Sort = models.SortNewestFirst
+				request.View = models.ViewUnread
 
 				// Get timestamp of latest search result.
 				lastUpdate, totalHits, err := s.itemsSvc.getSearchResultsStats(searchCtx, &request)
