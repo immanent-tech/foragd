@@ -6,6 +6,8 @@
 package handlers
 
 import (
+	"context"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -154,14 +156,24 @@ func (p Page) PartialResponse(res http.ResponseWriter, req *http.Request) {
 	ctx := slogctx.With(req.Context(), slog.String("render", "partial"))
 	ctx = layout.NavToCtx(ctx, p.nav)
 	if p.template != nil {
-		templ.Handler(templates.UpdateHead(p)).ServeHTTP(res, req.WithContext(ctx))
-		templ.Handler(p.template, templ.WithFragments(p.fragment)).ServeHTTP(res, req.WithContext(ctx))
-		if p.nav != "" {
-			templ.Handler(layout.InternalPageSideBar(element.WithHXSwapOOB("outerMorph"))).
-				ServeHTTP(res, req.WithContext(ctx))
-			templ.Handler(layout.InternalPageDock(element.WithHXSwapOOB("outerMorph"))).
-				ServeHTTP(res, req.WithContext(ctx))
+		// Render the partial as a single component: the head update, the page content fragment and (where
+		// navigation is enabled) the sidebar and dock. Rendering through a single handler means a single
+		// buffer and a single write, and makes the response atomic: if any component fails to render,
+		// nothing is written to the client.
+		content := templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
+			return templ.RenderFragments(ctx, w, p.template, p.fragment)
+		})
+		parts := []templ.Component{
+			templates.UpdateHead(p),
+			content,
 		}
+		if p.nav != "" {
+			parts = append(parts,
+				layout.InternalPageSideBar(element.WithHXSwapOOB("outerMorph")),
+				layout.InternalPageDock(element.WithHXSwapOOB("outerMorph")),
+			)
+		}
+		templ.Handler(templ.Join(parts...)).ServeHTTP(res, req.WithContext(ctx))
 		return
 	}
 	slogctx.Warn(ctx, "PartialResponse called but no template for page")
@@ -242,7 +254,7 @@ type Partial struct {
 	pageServices
 	pageTitle
 
-	fragments []string
+	fragments []templx.FragmentKey
 	template  templ.Component
 }
 
@@ -278,7 +290,11 @@ func (p Partial) Handle() http.HandlerFunc {
 			return
 		default: // HTMX request renders partial content.
 			if len(p.fragments) > 0 {
-				templ.Handler(p.template, templ.WithFragments(layout.ContentFragment)).
+				ids := make([]any, len(p.fragments))
+				for i, fragment := range p.fragments {
+					ids[i] = fragment
+				}
+				templ.Handler(p.template, templ.WithFragments(ids...)).
 					ServeHTTP(res, req.WithContext(ctx))
 			} else {
 				templ.Handler(p.template).ServeHTTP(res, req.WithContext(ctx))
@@ -301,7 +317,7 @@ func WithTitleUpdate(title pageTitle) PartialOption {
 }
 
 // WithFragments option will only render the given fragment from the template.
-func WithFragments(fragment ...string) PartialOption {
+func WithFragments(fragment ...templx.FragmentKey) PartialOption {
 	return func(p *Partial) {
 		p.fragments = fragment
 	}
