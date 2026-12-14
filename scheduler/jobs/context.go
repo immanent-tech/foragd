@@ -12,6 +12,7 @@ import (
 	"github.com/reugn/go-quartz/quartz"
 
 	"github.com/immanent-tech/foragd/models"
+	"github.com/immanent-tech/foragd/providers/opensearch"
 	"github.com/immanent-tech/foragd/providers/resend"
 )
 
@@ -59,11 +60,12 @@ type EmailSender interface {
 }
 
 type Services struct {
-	Scheduler   SchedulerAPI
-	Feeds       FeedsAPI
-	Imports     ImportAPI
-	Users       UserAPI
-	EmailSender EmailSender
+	Scheduler        SchedulerAPI
+	Feeds            FeedsAPI
+	Imports          ImportAPI
+	Users            UserAPI
+	EmailSender      EmailSender
+	OpenSearchClient *opensearch.Client
 }
 
 func ServicesToCtx(ctx context.Context, services *Services) context.Context {

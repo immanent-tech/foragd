@@ -174,6 +174,7 @@ func (m *Manager) InitAdminJobs(ctx context.Context) error {
 		jobs.NewClearDeletedFeedsJob,
 		jobs.NewRestartFeedUpdatesJob,
 		jobs.NewRunImportsJob,
+		jobs.NewRemoveUnsubscribedFeedJobs,
 	}
 
 	startupTasks, tasksCtx := errgroup.WithContext(ctx)
@@ -350,10 +351,11 @@ func (m *Manager) generateJobServices(ctx context.Context) (*jobs.Services, erro
 	}
 
 	return &jobs.Services{
-		Scheduler:   m,
-		Feeds:       feedsSvc,
-		Imports:     importsSvc,
-		Users:       usersSvc,
-		EmailSender: emailSender,
+		Scheduler:        m,
+		Feeds:            feedsSvc,
+		Imports:          importsSvc,
+		Users:            usersSvc,
+		EmailSender:      emailSender,
+		OpenSearchClient: m.osc,
 	}, nil
 }

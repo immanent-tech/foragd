@@ -153,6 +153,8 @@ func (j *SerializedJob) Execute(ctx context.Context) error {
 		return safeExecute(ctx, j, ExecuteRunImportsJob)
 	case TypeRestartFeedUpdates:
 		return safeExecute(ctx, j, ExecuteRestartFeedUpdates)
+	case TypeRemoveUnsubscribedFeedJobs:
+		return safeExecute(ctx, j, ExecuteRemoveUnsubscribedFeedJobs)
 	}
 
 	// Fail if we can't find an execution method (i.e., not implemented).
