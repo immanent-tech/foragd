@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: 	AGPL-3.0-or-later
 
 # https://hub.docker.com/_/golang
-FROM docker.io/golang:1.27.4-alpine3.24@sha256:ea30e25680a5470bac02b08bb0e0a735fb75bd0ab7d431b9b95ee0abef362586 AS builder
+FROM docker.io/golang:1.27.5-alpine3.25@sha256:8880bf9b77fb0f31eaf36b526f5a11eeaa808318e3d54468af6ec8771f2229fb AS builder
 
 ARG TARGETOS
 ARG TARGETARCH
@@ -33,7 +33,7 @@ RUN go build -ldflags="-s -w" -o foragd
 # compress binary with upx
 RUN upx --best --lzma foragd
 
-FROM docker.io/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS scheduler
+FROM docker.io/alpine:3.25.0@sha256:9a02d613f3a6d99870f9a9dd74a8cd2fe7cd1e61ff8d0b44381464e26b8b8d0d AS scheduler
 
 ENV FORAGD_CONTAINER=1
 
