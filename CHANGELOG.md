@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.7.0](https://github.com/immanent-tech/foragd/compare/v1.6.4...v1.7.0) (2026-12-14)
+
+
+### Features
+
+* **templates/search:** ➕ add ability to sort search results ([470c71d](https://github.com/immanent-tech/foragd/commit/470c71d6ebad7ed642eaac5033251874584e249b))
+
+
+### Bug Fixes
+
+* **providers/opensearch:** ♻️ add pagination_depth parameter for hybrid search ([4c771bb](https://github.com/immanent-tech/foragd/commit/4c771bb63bbe82d6ccfdd43da3c76f8d2f30b4fe))
+* **service/items:** 🔧 RetrieveItems should sort search results ([e19ef91](https://github.com/immanent-tech/foragd/commit/e19ef91e75aba1617dab83565e81a0ac96334e26))
+
+
+### Performance Improvements
+
+* **service/items:** 🔧 aggregate instead of search to get search subscription last update/total hits ([43d496f](https://github.com/immanent-tech/foragd/commit/43d496f0224dfb485dd331bbd089eb033c269a1c))
+
 ## [1.6.4](https://github.com/immanent-tech/foragd/compare/v1.6.3...v1.6.4) (2026-12-13)
 
 
