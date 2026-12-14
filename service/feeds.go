@@ -1123,7 +1123,7 @@ func (s *FeedService) getFeedLastUpdates(
 			search.WithChildAggregation(
 				"last_updated",
 				search.MaxAggregation(
-					"@timestamp",
+					"published",
 					search.WithMetricAggregationMissingValue(time.UnixMilli(0).UTC().UnixMilli()),
 				),
 			),
@@ -1202,7 +1202,7 @@ func (s *FeedService) getFeedAverageDailyUpdates(
 			search.WithChildAggregation(
 				"updates_per_day",
 				search.DateHistogramAggregation(
-					"@timestamp",
+					"published",
 					search.WithDateHistogramAggregationCalendarInterval("day"),
 					search.WithDateHistogramAggregationFormat("yyyy-MM-dd"),
 				),

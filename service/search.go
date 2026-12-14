@@ -270,7 +270,7 @@ func (s *ItemService) getSearchResultsStats(
 		search.WithAggregation(
 			"last_update",
 			search.MaxAggregation(
-				"@timestamp",
+				"published",
 				search.WithMetricAggregationMissingValue(time.UnixMilli(0).UTC().UnixMilli()),
 			),
 		),

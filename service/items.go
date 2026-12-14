@@ -762,12 +762,12 @@ func ItemSortCombinations(sort *models.Sort) *search.Sorting {
 	switch *sort {
 	case models.SortNewestFirst:
 		return search.NewSortOptions(
-			search.WithSortField("@timestamp", search.WithFieldSortOrder(search.SortOrderDesc)),
+			search.WithSortField("published", search.WithFieldSortOrder(search.SortOrderDesc)),
 			search.WithSortField("item_id", search.WithFieldSortOrder(search.SortOrderDesc)),
 		)
 	case models.SortOldestFirst:
 		return search.NewSortOptions(
-			search.WithSortField("@timestamp", search.WithFieldSortOrder(search.SortOrderAsc)),
+			search.WithSortField("published", search.WithFieldSortOrder(search.SortOrderAsc)),
 			search.WithSortField("item_id", search.WithFieldSortOrder(search.SortOrderAsc)),
 		)
 	case models.SortMostRelevant:
