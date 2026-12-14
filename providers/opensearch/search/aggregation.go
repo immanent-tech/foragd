@@ -187,6 +187,9 @@ func WithChildAggregation(name string, options ...AggregationOption) Aggregation
 	}
 }
 
+// TermsAggregation dynamically creates a bucket for each unique term of a field.
+//
+// https://docs.opensearch.org/latest/aggregations/bucket/terms/
 func TermsAggregation(options ...TermsAggregationOption) AggregationOption {
 	return func(a *opensearchapi.CommonAggregationsAggregationContainer) {
 		terms := &opensearchapi.CommonAggregationsTermsAggregationFields{}
@@ -197,20 +200,35 @@ func TermsAggregation(options ...TermsAggregationOption) AggregationOption {
 	}
 }
 
+// TermsAggregationOption is a functional option applied to a [TermsAggregation].
 type TermsAggregationOption func(*opensearchapi.CommonAggregationsTermsAggregationFields)
 
+// WithTermsAggregationField option specifies the field to aggregate on. Must be a keyword, numeric, ip, boolean, or
+// date field. A text field can be used only if fielddata is enabled for it, which can use significant memory. Either
+// field or script is required.
 func WithTermsAggregationField(field string) TermsAggregationOption {
 	return func(a *opensearchapi.CommonAggregationsTermsAggregationFields) {
 		a.Field = &field
 	}
 }
 
+// WithTermsAggregationSize option is the number of buckets to return. Default is 10 if this option is not specified.
 func WithTermsAggregationSize(size int) TermsAggregationOption {
 	return func(a *opensearchapi.CommonAggregationsTermsAggregationFields) {
 		a.Size = &size
 	}
 }
 
+// WithTermsAggregationMinDocCount option sets the minimum document count for a bucket to be included in the response.
+// Default is 1 if this option is not specified.
+func WithTermsAggregationMinDocCount(count int64) TermsAggregationOption {
+	return func(a *opensearchapi.CommonAggregationsTermsAggregationFields) {
+		a.MinDocCount = &count
+	}
+}
+
+// WithTermsAggregationExclude option filters which term values cannot create buckets. Accepts a regex string or an
+// array of exact values.
 func WithTermsAggregationExclude(values ...string) TermsAggregationOption {
 	return func(a *opensearchapi.CommonAggregationsTermsAggregationFields) {
 		a.Exclude = new(opensearchapi.NewCommonAggregationsTermsExcludeFromArray(values))
