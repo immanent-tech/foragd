@@ -47,7 +47,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          submodules: "true"
           persist-credentials: false
 
       - name: Set app version
@@ -104,15 +103,39 @@ jobs:
           disable-sudo: true
           egress-policy: block
           allowed-endpoints: >
+            *.microsoft.com:443
+            100.20.106.61:443
+            100.23.248.170:443
+            16.144.218.77:443
+            184.33.59.158:443
+            32.184.221.89:443
+            32.184.56.213:443
+            32.186.176.187:443
+            34.218.5.214:443
+            35.166.6.149:443
+            44.225.180.214:443
+            44.226.107.201:443
+            44.231.9.16:443
+            44.236.18.214:443
+            44.240.119.218:443
+            44.242.41.160:443
+            52.13.232.200:443
+            52.33.73.28:443
+            52.34.119.230:443
+            54.214.14.215:443
+            54.68.178.98:443
             api.github.com:443
             auth.docker.io:443
+            cdn.alpinelinux.org:443
             dl-cdn.alpinelinux.org:443
+            docs.zyte.com:443
             fulcio.sigstore.dev:443
             get.anchore.io:443
             ghcr.io:443
             github.com:443
             pkg-containers.githubusercontent.com:443
             production.cloudflare.docker.com:443
+            production.cloudfront.docker.com:443
             proxy.golang.org:443
             raw.githubusercontent.com:443
             registry-1.docker.io:443
@@ -120,14 +143,9 @@ jobs:
             rekor.sigstore.dev:443
             release-assets.githubusercontent.com:443
             storage.googleapis.com:443
+            sum.golang.org:443
             timestamp.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443
-            production.cloudfront.docker.com:443
-            docs.zyte.com:443
-            sum.golang.org:443
-            registry.ollama.ai:443
-            ollama.com:443
-            *.r2.cloudflarestorage.com:443
 
       - name: Checkout repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
