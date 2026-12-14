@@ -201,6 +201,14 @@ func (s Subscription) GetTitle() string {
 	return s.Customisation.GetNickname()
 }
 
+// GetDescription returns the description of the subscription, if any.
+func (s Subscription) GetDescription() string {
+	if s.Feed != nil {
+		return s.Feed.GetDescription()
+	}
+	return ""
+}
+
 // GetCategories returns a [Categories] slice of [Category] values for the subscription. It returns the user's
 // customized categories. If the user hasn't added any categories for the subscription, it returns categories assigned
 // to the [Feed].

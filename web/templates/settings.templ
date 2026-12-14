@@ -1161,82 +1161,91 @@ templ subscriptionsTable(subscriptions models.Subscriptions) {
 		</thead>
 		<tbody id="all-subscriptions">
 			for subscription := range slices.Values(subscriptions) {
-				<tr
-					class="subscription-row"
-					id={ subscription.GetID() }
-					data-sort-updated={ subscription.GetUpdatedDate().UnixNano() }
-					data-sort-name={ subscription.GetTitle() }
-				>
-					<th>
-						// Subscription selection checkbox.
-						<label>
-							<input type="checkbox" class="select-subscription checkbox" name="selected_subscriptions" value={ subscription.GetID() }/>
-						</label>
-					</th>
-					<td>
-						// Subscription thumbnail and title.
-						<div class="flex items-center gap-3">
-							<div>
-								@thumbnail(models.NewRemoteImage(subscription.GetImage(), subscription.GetTitle()), subscription.GetTitle())
-							</div>
-							<a class="link link-hover" { generateSubscriptionViewAttributes(ctx,subscription)... }>
-								<div class="font-semibold text-pretty">{ subscription.GetTitle() }</div>
-							</a>
-						</div>
-					</td>
-					<td>
-						// Subscription last updated timestamp.
-						<span class="col-span-full justify-start text-xs/4 text-wrap text-neutral capitalize">
-							@partials.RelativeTime(subscription.GetUpdatedDate())
-						</span>
-					</td>
-					<td>
-						if articleFilters := subscription.GetArticleFilters(); !articleFilters.IsEmpty() {
-							<div class="tooltip tooltip-top tooltip-start" data-tip="Article filtering applied">
-								<span class="sr-only">Article filtering applied</span>
-								@tableroutline.Filter(templ.Attributes{"class": "size-4 stroke-primary", "aria-hidden": "true"})
-							</div>
-						}
-					</td>
-					<td>
-						// Subscription actions buttons.
-						<div class="flex shrink-0 items-center gap-1">
-							// Favorite action.
-							@SubscriptionFavoriteToggle(subscription)
-							// Mark action.
-							@SubscriptionMarkToggle(subscription)
-							// Edit action.
-							<button
-								hx-get={ "/subscriptions/" + subscription.GetID() + "/edit" }
-								hx-target={ layout.ContentID.Target() }
-								hx-swap="innerMorph show:top transition:true"
-								hx-trigger="click consume"
-								hx-nonce={ templ.GetNonce(ctx) }
-								class="btn btn-square btn-ghost btn-md tooltip"
-								data-tip="Edit"
-							>
-								<span class="sr-only">{ "Edit "+subscription.GetTitle() }</span>
-								@tableroutline.Edit(templ.Attributes{"class": "size-5 stroke-primary", "aria-hidden": "true"})
-							</button>
-							// Unsubscribe action.
-							<button
-								class="btn btn-square btn-ghost btn-md tooltip"
-								data-tip="Unsubscribe"
-								hx-get={ "/subscriptions/" + subscription.GetID() + "/remove" }
-								hx-target={ layout.ModalContainerID.Target() }
-								hx-vals={ templ.JSONString(map[string]string{"confirmed": "false"}) }
-								hx-trigger="click consume"
-								hx-nonce={ templ.GetNonce(ctx) }
-							>
-								<span class="sr-only">{ "Unsubscribe from "+subscription.GetTitle() }</span>
-								@tableroutline.Trash(templ.Attributes{"class": "size-5 stroke-primary", "aria-hidden": "true"})
-							</button>
-						</div>
-					</td>
-				</tr>
+				@subscriptionRow(subscription)
 			}
 		</tbody>
 	</table>
+}
+
+templ subscriptionRow(subscription *models.Subscription) {
+	<tr
+		class="subscription-row"
+		id={ subscription.GetID() }
+		data-sort-updated={ subscription.GetUpdatedDate().UnixNano() }
+		data-sort-name={ subscription.GetTitle() }
+	>
+		<th>
+			// Subscription selection checkbox.
+			<label>
+				<input type="checkbox" class="select-subscription checkbox" name="selected_subscriptions" value={ subscription.GetID() }/>
+			</label>
+		</th>
+		<td>
+			// Subscription thumbnail and title.
+			<div class="flex items-center gap-3">
+				<div class="shrink-0">
+					@thumbnail(models.NewRemoteImage(subscription.GetImage(), subscription.GetTitle()), subscription.GetTitle())
+				</div>
+				<div class="flex flex-col">
+					<a class="link link-hover" { generateSubscriptionViewAttributes(ctx,subscription)... }>
+						<div class="font-semibold text-pretty">{ subscription.GetTitle() }</div>
+					</a>
+					if subscription.GetDescription() != "" {
+						<p class="text-xs line-clamp-2">{ subscription.GetDescription() }</p>
+					}
+				</div>
+			</div>
+		</td>
+		<td>
+			// Subscription last updated timestamp.
+			<span class="col-span-full justify-start text-xs/4 text-wrap text-neutral capitalize">
+				@partials.RelativeTime(subscription.GetUpdatedDate())
+			</span>
+		</td>
+		<td>
+			if articleFilters := subscription.GetArticleFilters(); !articleFilters.IsEmpty() {
+				<div class="tooltip tooltip-top tooltip-start" data-tip="Article filtering applied">
+					<span class="sr-only">Article filtering applied</span>
+					@tableroutline.Filter(templ.Attributes{"class": "size-4 stroke-primary", "aria-hidden": "true"})
+				</div>
+			}
+		</td>
+		<td>
+			// Subscription actions buttons.
+			<div class="flex shrink-0 items-center gap-1">
+				// Favorite action.
+				@SubscriptionFavoriteToggle(subscription)
+				// Mark action.
+				@SubscriptionMarkToggle(subscription)
+				// Edit action.
+				<button
+					hx-get={ "/subscriptions/" + subscription.GetID() + "/edit" }
+					hx-target={ layout.ContentID.Target() }
+					hx-swap="innerMorph show:top transition:true"
+					hx-trigger="click consume"
+					hx-nonce={ templ.GetNonce(ctx) }
+					class="btn btn-square btn-ghost btn-md tooltip"
+					data-tip="Edit"
+				>
+					<span class="sr-only">{ "Edit "+subscription.GetTitle() }</span>
+					@tableroutline.Edit(templ.Attributes{"class": "size-5 stroke-primary", "aria-hidden": "true"})
+				</button>
+				// Unsubscribe action.
+				<button
+					class="btn btn-square btn-ghost btn-md tooltip"
+					data-tip="Unsubscribe"
+					hx-get={ "/subscriptions/" + subscription.GetID() + "/remove" }
+					hx-target={ layout.ModalContainerID.Target() }
+					hx-vals={ templ.JSONString(map[string]string{"confirmed": "false"}) }
+					hx-trigger="click consume"
+					hx-nonce={ templ.GetNonce(ctx) }
+				>
+					<span class="sr-only">{ "Unsubscribe from "+subscription.GetTitle() }</span>
+					@tableroutline.Trash(templ.Attributes{"class": "size-5 stroke-primary", "aria-hidden": "true"})
+				</button>
+			</div>
+		</td>
+	</tr>
 }
 
 templ ShowSubscriptionEmail(email string) {
