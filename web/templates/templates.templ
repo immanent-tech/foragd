@@ -136,9 +136,9 @@ templ Title(title string) {
 	<title>{ title }</title>
 }
 
+// UpdateHead renders the head elements that are merged into the document on partial (HTMX) responses.
 templ UpdateHead(page Page) {
 	<head hx-head="merge" hx-nonce={ templ.GetNonce(ctx) }>
-		@page.ToMetaTags()
 		<link rel="canonical" href={ page.CanonicalLink() } hx-head="re-eval"/>
 		<title>{ page.GetTitle() }</title>
 	</head>
