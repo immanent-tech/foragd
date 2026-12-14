@@ -52,6 +52,7 @@ LABEL org.opencontainers.image.licenses="AGPL-3.0-or-later"
 # Install supporting packages required for certain functionality.
 RUN --mount=type=cache,target=/var/cache/apk \
     ln -vs /var/cache/apk /etc/apk/cache \
+    && apk update \
     && apk add ca-certificates tzdata
 
 # Add the Zyte CA cert.

@@ -45,7 +45,10 @@ LABEL org.opencontainers.image.description="Scheduler service for Foragd app is 
 LABEL org.opencontainers.image.licenses="AGPL-3.0-or-later"
 
 # Install supporting packages required for certain functionality.
-RUN apk add ca-certificates tzdata
+RUN --mount=type=cache,target=/var/cache/apk \
+    ln -vs /var/cache/apk /etc/apk/cache \
+    && apk update \
+    && apk add ca-certificates tzdata
 
 # Add the Zyte CA cert.
 ADD https://docs.zyte.com/_static/zyte-ca.crt /usr/local/share/ca-certificates/zyte-ca.crt
