@@ -104,7 +104,9 @@ func ExecuteRemoveUnsubscribedFeedJobs(ctx context.Context, job *SerializedJob) 
 	for feed := range slices.Values(feeds.Buckets) {
 		feedID := feed.Key
 		if feed.DocCount == 0 {
-			unsubscribedJobs = append(unsubscribedJobs, existing[feedID])
+			if jobKey, ok := existing[feedID]; ok {
+				unsubscribedJobs = append(unsubscribedJobs, jobKey)
+			}
 		}
 	}
 
@@ -123,7 +125,6 @@ func ExecuteRemoveUnsubscribedFeedJobs(ctx context.Context, job *SerializedJob) 
 			ctx,
 			"Removed job for feed with no subscribers",
 			slog.String("job_id", job.String()),
-			slog.Any("error", err),
 		)
 	}
 
