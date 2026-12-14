@@ -33,7 +33,7 @@ RUN go build -ldflags="-s -w" -o foragd
 # compress binary with upx
 RUN upx --best --lzma foragd
 
-FROM docker.io/alpine:3.25.0@sha256:9a02d613f3a6d99870f9a9dd74a8cd2fe7cd1e61ff8d0b44381464e26b8b8d0d AS scheduler
+FROM docker.io/alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS scheduler
 
 ENV FORAGD_CONTAINER=1
 
