@@ -5,11 +5,6 @@ on:
     branches: ["main"]
   pull_request:
     branches: ["main"]
-  # workflow_run:
-  #   workflows: ["test"]
-  #   branches: [main]
-  #   types:
-  #     - completed
   workflow_dispatch:
 
 permissions:
@@ -17,15 +12,14 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check_release:
     permissions:
       contents: write
       pull-requests: write
-    # if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     outputs:
       release_created: ${{ steps.release_please.outputs.release_created }}
       release_tag: ${{ steps.release_please.outputs.tag_name }}
@@ -45,6 +39,7 @@ jobs:
         id: release_please
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
+          timeout-minutes: 5
 
       - name: Checkout source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -78,10 +73,9 @@ jobs:
   build_container:
     name: Build container (${{ matrix.service }})
     needs: check_release
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
 
     permissions:
-      contents: write
       packages: write
       id-token: write
       attestations: write
@@ -168,9 +162,9 @@ jobs:
           tags: |
             type=ref,event=branch
             type=ref,event=pr,prefix=pr-
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}}
+            type=semver,pattern={{version}},value=${{ needs.check_release.outputs.release_tag }},enable=${{ needs.check_release.outputs.release_created == 'true' }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ needs.check_release.outputs.release_tag }},enable=${{ needs.check_release.outputs.release_created == 'true' }}
+            type=semver,pattern={{major}},value=${{ needs.check_release.outputs.release_tag }},enable=${{ needs.check_release.outputs.release_created == 'true' }}
             type=sha,prefix=sha-,format=short
             type=raw,value=latest,enable={{is_default_branch}}
             type=raw,value=${{ needs.check_release.outputs.app_version }}
@@ -185,37 +179,38 @@ jobs:
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
+          push: ${{ github.event_name != 'pull_request' }}
           file: ${{ matrix.service }}.Dockerfile
           context: .
           provenance: mode=max
           labels: ${{ steps.meta.outputs.labels }}
           annotations: ${{ steps.meta.outputs.annotations }}
           tags: ${{ steps.meta.outputs.tags }}
-          outputs: type=image,name=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.service }},push=true
+          # outputs: type=image,name=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.service }},push=true
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
           build-args: |
             APPVERSION=${{ needs.check_release.outputs.app_version }}
 
-      - name: Sign image with a key
-        run: |
-          images=""
-          for tag in ${TAGS}; do
-            images+="${tag}@${DIGEST} "
-          done
-          cosign sign --yes ${images}
+      - name: Sign image
+        if: github.event_name != 'pull_request'
+        run: cosign sign --yes ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.service }}@${DIGEST}
         env:
           TAGS: ${{ steps.meta.outputs.tags }}
           DIGEST: ${{ steps.build.outputs.digest }}
 
       - name: Generate SBOM with Syft
+        if: github.event_name != 'pull_request'
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
-          image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.service }}@${{ steps.build.outputs.digest }}
+          image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.service }}@${DIGEST}
           format: cyclonedx-json
           output-file: sbom.cyclonedx.json
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
 
       - name: Attest SBOM with cosign
+        if: github.event_name != 'pull_request'
         env:
           CONTAINER: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.service }}@${{ steps.build.outputs.digest }}
         run: |
@@ -226,10 +221,11 @@ jobs:
 
       # -----------------------------------------------------------------------
       - name: Print cosign verify command
+        if: github.event_name != 'pull_request'
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
           REPO: ${{ github.repository }}
-          CONTAINER: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.service }}@${DIGEST}
+          CONTAINER: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.service }}@${{ steps.build.outputs.digest }}
         run: |
           echo ""
           echo "╔══════════════════════════════════════════════════════════════╗"
