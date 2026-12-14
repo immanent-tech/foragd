@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.7.1](https://github.com/immanent-tech/foragd/compare/v1.7.0...v1.7.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **container:** ⬆️ update go/apline in containers ([93b4d1c](https://github.com/immanent-tech/foragd/commit/93b4d1c83aaae5882d37f6c9dbc0e6a58e43674e))
+* **container:** 🔧 update before install ([dc0f87a](https://github.com/immanent-tech/foragd/commit/dc0f87aae26beb2f0e283ca5d98abb48426197f9))
+* **templates/articles:** 🔧 fix auto-mark article read swapping in wrong place ([7492ed4](https://github.com/immanent-tech/foragd/commit/7492ed45f85fd21a9045b02021497da891dddc45))
+
 ## [1.7.0](https://github.com/immanent-tech/foragd/compare/v1.6.4...v1.7.0) (2026-12-14)
 
 
