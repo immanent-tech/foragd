@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.8.0](https://github.com/immanent-tech/foragd/compare/v1.7.1...v1.8.0) (2026-12-15)
+
+
+### Features
+
+* **providers/opensearch:** ➕ support specifying min_doc_count for terms aggregation ([0334a8f](https://github.com/immanent-tech/foragd/commit/0334a8f47eb0e417537a0bb1443be95cc3ff92a8))
+* **scheduler:** ➕ add a job to remove update feed jobs for feeds without any subscribers ([650700f](https://github.com/immanent-tech/foragd/commit/650700f6bffde2ebb4b989e2b0e82a5325f19c75))
+* **templates/settings:** ➕ add description in subscriptions table ([69d04c9](https://github.com/immanent-tech/foragd/commit/69d04c9704e1832c83172c661d03ed438a74b0b3))
+
+
+### Bug Fixes
+
+* **scheduler:** 🔧 check for job for unsubscribed feed before removing ([14b4d96](https://github.com/immanent-tech/foragd/commit/14b4d96eabfa08444c55eb07eb69ca7150226d4b))
+* **service:** 🔧 calculate stats on unread search results only ([1ad7580](https://github.com/immanent-tech/foragd/commit/1ad7580da86b786315afbb75bf6a75406e852ff3))
+* **service:** 🔧 use published field for sorting items ([174513d](https://github.com/immanent-tech/foragd/commit/174513dfea4d8b8b14ee105c4bef916c5f452b8c))
+
+
+### Performance Improvements
+
+* **handlers:** 🔧 combine templ templates into single render ([26555ac](https://github.com/immanent-tech/foragd/commit/26555ac48e233448f8eb557b8019d195887e515d))
+* **templates:** 🔧 don't re-render json-ld meta when updating page title ([4f41fd3](https://github.com/immanent-tech/foragd/commit/4f41fd30f78b10fe97f32619fb311ccf686d9313))
+
 ## [1.7.1](https://github.com/immanent-tech/foragd/compare/v1.7.0...v1.7.1) (2026-12-14)
 
 
