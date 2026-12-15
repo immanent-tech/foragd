@@ -786,6 +786,11 @@ func (s *SubscriptionService) UpdateSubscriptionDynamicInfo(
 		return nil
 	}
 
+	feedSubscriptions := subscriptions.FilterByType(models.SubscriptionTypeFeed)
+	emailSubscriptions := subscriptions.FilterByType(models.SubscriptionTypeEmail)
+	groupSubscriptiopns := subscriptions.FilterByType(models.SubscriptionTypeGroup)
+	searchSubscriptions := subscriptions.FilterByType(models.SubscriptionTypeSearch)
+
 	user := models.UserFromCtx(ctx)
 	if user == nil {
 		span.RecordError(models.ErrCtxValueNotFound)
@@ -796,74 +801,81 @@ func (s *SubscriptionService) UpdateSubscriptionDynamicInfo(
 	fetchJobs, jobCtx := errgroup.WithContext(ctx)
 
 	// Get unread count per feed.
-	var unreadCounts map[models.FeedID]int64
-	fetchJobs.Go(func() error {
-		var err error
-		unreadCounts, err = s.getSubscriptionUnreadCounts(jobCtx, subscriptions)
-		if err != nil {
-			span.RecordError(err)
-			span.SetStatus(codes.Error, err.Error())
-			return fmt.Errorf("get unread counts: %w", err)
-		}
-		return nil
-	})
-
-	// For search subscriptions, run queries directly to add unread count and last update.
-	fetchJobs.Go(func() error {
-		// Derive from jobCtx so that a failing sibling job cancels these queries too.
-		searchJobs, searchCtx := errgroup.WithContext(jobCtx)
-		// Bound the fan-out so users with many search subscriptions don't flood OpenSearch.
-		searchJobs.SetLimit(min(runtime.GOMAXPROCS(0)*4, 100))
-		for subscription := range slices.Values(subscriptions.FilterByType(models.SubscriptionTypeSearch)) {
-			searchJobs.Go(func() error {
-				request := subscription.SearchData.Search
-				request.Sort = models.SortNewestFirst
-				request.View = models.ViewUnread
-
-				// Get timestamp of latest search result.
-				lastUpdate, totalHits, err := s.itemsSvc.getSearchResultsStats(searchCtx, &request)
-				if err != nil {
-					return fmt.Errorf("get search last update: %w", err)
-				}
-				subscription.SetLastUpdate(lastUpdate)
-				subscription.SetUnreadCount(int(totalHits))
-				return nil
-			})
-		}
-		if err := searchJobs.Wait(); err != nil {
-			slogctx.FromCtx(jobCtx).
-				Warn("Add subscription dynamic info, could not update all search subscriptions.",
-					slog.Any("error", err),
-				)
-		}
-		return nil
-	})
-
-	// Feed IDs are needed by the jobs below; compute them once.
-	feedIDs := subscriptions.GetFeedIDs()
-
-	// Get last update (latest item timestamp) per feed.
-	var lastUpdate map[models.FeedID]time.Time
-	fetchJobs.Go(func() error {
-		var err error
-		lastUpdate, err = s.feedsSvc.getFeedLastUpdates(jobCtx, feedIDs...)
-		if err != nil {
-			return fmt.Errorf("get last update: %w", err)
-		}
-		return nil
-	})
-
-	var avgDailyUpdates map[models.FeedID]float64
-	if user.GetSettings().ShowSubscriptionStats {
-		// Get average daily updates per feed
+	unreadCounts := make(map[models.FeedID]int64)
+	if len(feedSubscriptions)+len(emailSubscriptions) > 0 {
 		fetchJobs.Go(func() error {
 			var err error
-			avgDailyUpdates, err = s.feedsSvc.getFeedAverageDailyUpdates(jobCtx, feedIDs...)
+			unreadCounts, err = s.getSubscriptionUnreadCounts(
+				jobCtx,
+				slices.Concat(feedSubscriptions, emailSubscriptions),
+			)
 			if err != nil {
-				return fmt.Errorf("get average daily updates: %w", err)
+				span.RecordError(err)
+				span.SetStatus(codes.Error, err.Error())
+				return fmt.Errorf("get unread counts: %w", err)
 			}
 			return nil
 		})
+	}
+
+	// For search subscriptions, run queries directly to add unread count and last update.
+	if len(searchSubscriptions) > 0 {
+		fetchJobs.Go(func() error {
+			// Derive from jobCtx so that a failing sibling job cancels these queries too.
+			searchJobs, searchCtx := errgroup.WithContext(jobCtx)
+			// Bound the fan-out so users with many search subscriptions don't flood OpenSearch.
+			searchJobs.SetLimit(min(runtime.GOMAXPROCS(0)*4, 100))
+			for subscription := range slices.Values(searchSubscriptions) {
+				searchJobs.Go(func() error {
+					request := subscription.SearchData.Search
+					request.Sort = models.SortNewestFirst
+					request.View = models.ViewUnread
+
+					// Get timestamp of latest search result.
+					lastUpdate, totalHits, err := s.itemsSvc.getSearchResultsStats(searchCtx, &request)
+					if err != nil {
+						return fmt.Errorf("get search last update: %w", err)
+					}
+					subscription.SetLastUpdate(lastUpdate)
+					subscription.SetUnreadCount(int(totalHits))
+					return nil
+				})
+			}
+			if err := searchJobs.Wait(); err != nil {
+				slogctx.FromCtx(jobCtx).
+					Warn("Add subscription dynamic info, could not update all search subscriptions.",
+						slog.Any("error", err),
+					)
+			}
+			return nil
+		})
+	}
+
+	feedIDs := slices.Concat(feedSubscriptions.GetFeedIDs(), emailSubscriptions.GetFeedIDs())
+	lastUpdate := make(map[models.FeedID]time.Time)
+	avgDailyUpdates := make(map[models.FeedID]float64)
+	if len(feedIDs) > 0 {
+		// Get last update (latest item timestamp) per feed.
+		fetchJobs.Go(func() error {
+			var err error
+			lastUpdate, err = s.feedsSvc.getFeedLastUpdates(jobCtx, feedIDs...)
+			if err != nil {
+				return fmt.Errorf("get last update: %w", err)
+			}
+			return nil
+		})
+
+		if user.GetSettings().ShowSubscriptionStats {
+			// Get average daily updates per feed
+			fetchJobs.Go(func() error {
+				var err error
+				avgDailyUpdates, err = s.feedsSvc.getFeedAverageDailyUpdates(jobCtx, feedIDs...)
+				if err != nil {
+					return fmt.Errorf("get average daily updates: %w", err)
+				}
+				return nil
+			})
+		}
 	}
 
 	if err := fetchJobs.Wait(); err != nil {
@@ -873,7 +885,7 @@ func (s *SubscriptionService) UpdateSubscriptionDynamicInfo(
 	}
 
 	// For feed subscriptions, add stats.
-	if feedSubscriptions := subscriptions.FilterByType(models.SubscriptionTypeFeed); len(feedSubscriptions) > 0 {
+	if len(feedSubscriptions) > 0 {
 		for subscription := range slices.Values(feedSubscriptions) {
 			subscription.SetUnreadCount(int(unreadCounts[subscription.GetFeedID()]))
 			subscription.SetLastUpdate(lastUpdate[subscription.GetFeedID()])
@@ -884,7 +896,7 @@ func (s *SubscriptionService) UpdateSubscriptionDynamicInfo(
 	}
 
 	// For email subscriptions, add stats.
-	if emailSubscriptions := subscriptions.FilterByType(models.SubscriptionTypeEmail); len(emailSubscriptions) > 0 {
+	if len(emailSubscriptions) > 0 {
 		for subscription := range slices.Values(emailSubscriptions) {
 			subscription.SetUnreadCount(int(unreadCounts[subscription.GetFeedID()]))
 			subscription.SetLastUpdate(lastUpdate[subscription.GetFeedID()])
@@ -895,47 +907,49 @@ func (s *SubscriptionService) UpdateSubscriptionDynamicInfo(
 	}
 
 	// For group subscriptions, calculate stats from other subscriptions.
-	for subscription := range slices.Values(subscriptions.FilterByType(models.SubscriptionTypeGroup)) {
-		var unreadCount int
-		avgDailyUpdates := make([]float64, 0, len(subscription.GroupData.GetGroupedSubscriptionFeedIDs()))
-		lastUpdates := make([]time.Time, 0, len(subscription.GroupData.GetGroupedSubscriptionFeedIDs()))
-		// Get the avg daily updates and last update for each subscription in the group.
-		allSubscriptions := models.SubscriptionsFromCtx(ctx)
-		if len(allSubscriptions) == 0 {
-			span.RecordError(models.ErrCtxValueNotFound)
-			span.SetStatus(codes.Error, models.ErrCtxValueNotFound.Error())
-			return fmt.Errorf("get user subscriptions: %w", models.ErrCtxValueNotFound)
-		}
-		groupedSubscriptions := allSubscriptions.FilterByIDs(subscription.GroupData.GetGroupedSubscriptionIDs()...)
-		for groupedSubscription := range slices.Values(groupedSubscriptions) {
-			// Collate statistics from child subscription.
-			if user.GetSettings().ShowSubscriptionStats {
-				avgDailyUpdates = append(avgDailyUpdates, groupedSubscription.GetAvgDailyUpdates())
+	if len(groupSubscriptiopns) > 0 {
+		for subscription := range slices.Values(subscriptions.FilterByType(models.SubscriptionTypeGroup)) {
+			var unreadCount int
+			avgDailyUpdates := make([]float64, 0, len(subscription.GroupData.GetGroupedSubscriptionFeedIDs()))
+			lastUpdates := make([]time.Time, 0, len(subscription.GroupData.GetGroupedSubscriptionFeedIDs()))
+			// Get the avg daily updates and last update for each subscription in the group.
+			allSubscriptions := models.SubscriptionsFromCtx(ctx)
+			if len(allSubscriptions) == 0 {
+				span.RecordError(models.ErrCtxValueNotFound)
+				span.SetStatus(codes.Error, models.ErrCtxValueNotFound.Error())
+				return fmt.Errorf("get user subscriptions: %w", models.ErrCtxValueNotFound)
 			}
-			unreadCount += groupedSubscription.GetUnreadCount()
-			lastUpdates = append(lastUpdates, groupedSubscription.GetLastUpdate())
-		}
-		if user.GetSettings().ShowSubscriptionStats && len(avgDailyUpdates) > 0 {
-			// Use the highest avg daily updates as the avg daily updates of the group.
-			maxAvgDailyUpdates := avgDailyUpdates[0]
-			for _, updates := range avgDailyUpdates[1:] {
-				if updates > maxAvgDailyUpdates {
-					maxAvgDailyUpdates = updates
+			groupedSubscriptions := allSubscriptions.FilterByIDs(subscription.GroupData.GetGroupedSubscriptionIDs()...)
+			for groupedSubscription := range slices.Values(groupedSubscriptions) {
+				// Collate statistics from child subscription.
+				if user.GetSettings().ShowSubscriptionStats {
+					avgDailyUpdates = append(avgDailyUpdates, groupedSubscription.GetAvgDailyUpdates())
 				}
+				unreadCount += groupedSubscription.GetUnreadCount()
+				lastUpdates = append(lastUpdates, groupedSubscription.GetLastUpdate())
 			}
-			subscription.SetAvgDailyUpdates(maxAvgDailyUpdates)
-		}
-		// Unread count is total unread count from all subscriptions in the group.
-		subscription.SetUnreadCount(unreadCount)
-		// LastUpdate is the timestamp of the most recent update across all subscriptions in the group.
-		if len(lastUpdates) > 0 {
-			maxLastUpdate := lastUpdates[0]
-			for _, update := range lastUpdates[1:] {
-				if update.After(maxLastUpdate) {
-					maxLastUpdate = update
+			if user.GetSettings().ShowSubscriptionStats && len(avgDailyUpdates) > 0 {
+				// Use the highest avg daily updates as the avg daily updates of the group.
+				maxAvgDailyUpdates := avgDailyUpdates[0]
+				for _, updates := range avgDailyUpdates[1:] {
+					if updates > maxAvgDailyUpdates {
+						maxAvgDailyUpdates = updates
+					}
 				}
+				subscription.SetAvgDailyUpdates(maxAvgDailyUpdates)
 			}
-			subscription.SetLastUpdate(maxLastUpdate)
+			// Unread count is total unread count from all subscriptions in the group.
+			subscription.SetUnreadCount(unreadCount)
+			// LastUpdate is the timestamp of the most recent update across all subscriptions in the group.
+			if len(lastUpdates) > 0 {
+				maxLastUpdate := lastUpdates[0]
+				for _, update := range lastUpdates[1:] {
+					if update.After(maxLastUpdate) {
+						maxLastUpdate = update
+					}
+				}
+				subscription.SetLastUpdate(maxLastUpdate)
+			}
 		}
 	}
 
@@ -992,6 +1006,7 @@ func (s *SubscriptionService) getFeedSubscriptionLatestItems(
 			)
 		}
 	}
+
 	resp, err := search.Search(ctx, s.osc, s.osc.IndexReadAlias(schema.ItemsIndex),
 		search.WithQuery(
 			search.BoolQuery(
@@ -1274,8 +1289,7 @@ func (s *SubscriptionService) getSubscriptionUnreadCounts(
 
 	feedIDs := subscriptions.GetFeedIDs()
 
-	// Perform aggregation.
-	resp, err := search.Search(ctx, s.osc, s.osc.IndexReadAlias(schema.ItemsIndex),
+	searchOpts := []search.SearchOption{
 		search.WithQuery(
 			search.BoolQuery(
 				search.WithBoolFilter(
@@ -1284,25 +1298,38 @@ func (s *SubscriptionService) getSubscriptionUnreadCounts(
 				),
 			),
 		),
-		search.WithAggregation(
-			"grouped",
-			search.FiltersAggregation(search.WithFiltersAggregationFilters(groupedFilters)),
-			search.WithChildAggregation("feed",
-				search.TermsAggregation(
-					search.WithTermsAggregationField("feed_id"),
-					search.WithTermsAggregationSize(maxSize),
-				),
-			),
-		),
-		search.WithAggregation(
-			"individual",
-			search.FiltersAggregation(search.WithFiltersAggregationFilters(individualFilters)),
-		),
 		search.WithSize(0),
 		search.WithSort(search.NewSortOptions(search.WithSortField("_doc"))),
 		search.WithTrackTotalHits(false),
 		search.WithTrackScores(false),
-	)
+	}
+
+	if len(groupedFilters) > 0 {
+		searchOpts = append(searchOpts,
+			search.WithAggregation(
+				"grouped",
+				search.FiltersAggregation(search.WithFiltersAggregationFilters(groupedFilters)),
+				search.WithChildAggregation("feed",
+					search.TermsAggregation(
+						search.WithTermsAggregationField("feed_id"),
+						search.WithTermsAggregationSize(maxSize),
+					),
+				),
+			),
+		)
+	}
+
+	if len(individualFilters) > 0 {
+		searchOpts = append(searchOpts,
+			search.WithAggregation(
+				"individual",
+				search.FiltersAggregation(search.WithFiltersAggregationFilters(individualFilters)),
+			),
+		)
+	}
+
+	// Perform aggregation.
+	resp, err := search.Search(ctx, s.osc, s.osc.IndexReadAlias(schema.ItemsIndex), searchOpts...)
 	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, err.Error())

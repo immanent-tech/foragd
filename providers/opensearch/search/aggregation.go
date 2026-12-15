@@ -278,17 +278,19 @@ type FiltersAggregationOption func(*opensearchapi.CommonAggregationsFiltersAggre
 // WithFiltersAggregationFilters option defines named filters that will become the buckets of the [FiltersAggregation].
 func WithFiltersAggregationFilters(filters map[string]QueryOption) FiltersAggregationOption {
 	return func(a *opensearchapi.CommonAggregationsFiltersAggregationFields) {
-		queries := make(map[string]json.RawMessage)
-		for key, query := range filters {
-			f := opensearchapi.CommonQueryDSLQueryContainer{}
-			query(&f)
-			data, err := json.Marshal(&f)
-			if err != nil {
-				continue
+		if len(filters) > 0 {
+			queries := make(map[string]json.RawMessage)
+			for key, query := range filters {
+				f := opensearchapi.CommonQueryDSLQueryContainer{}
+				query(&f)
+				data, err := json.Marshal(&f)
+				if err != nil {
+					continue
+				}
+				queries[key] = data
 			}
-			queries[key] = data
+			a.Filters = new(opensearchapi.NewCommonAggregationsBucketsQueryContainerFromMap(queries))
 		}
-		a.Filters = new(opensearchapi.NewCommonAggregationsBucketsQueryContainerFromMap(queries))
 	}
 }
 
