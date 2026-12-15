@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.8.2](https://github.com/immanent-tech/foragd/compare/v1.8.1...v1.8.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **service/subscriptions:** 🔧 don't process nonexistent aggregations ([6ae78a2](https://github.com/immanent-tech/foragd/commit/6ae78a210ec6848eab55a6e727e81f8cb861e3a9))
+
+
+### Performance Improvements
+
+* **service/subscriptions:** ♻️ don't update dynamic info when generating subscription suggestions ([958b562](https://github.com/immanent-tech/foragd/commit/958b562370def26683976dc2438ebf729c1a90df))
+
 ## [1.8.1](https://github.com/immanent-tech/foragd/compare/v1.8.0...v1.8.1) (2026-12-15)
 
 
