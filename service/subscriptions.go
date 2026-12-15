@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/maypok86/otter/v2"
+	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
 	slogctx "github.com/veqryn/slog-context"
 	"github.com/zeebo/xxh3"
 	"go.opentelemetry.io/otel/codes"
@@ -1205,14 +1206,67 @@ func (s *SubscriptionService) getSubscriptionUnreadCounts(
 		return nil, fmt.Errorf("get user data: %w", models.ErrCtxValueNotFound)
 	}
 
-	// Generate clauses for aggregation filter buckets.
-	subscriptionFilters := make(map[string]search.QueryOption)
+	// Filter based on read/unread/all.
+	grouped := make(map[time.Time]models.Subscriptions)
+	filtered := make(models.Subscriptions, 0)
 	for subscription := range slices.Values(subscriptions) {
-		// Ignore subscriptions with no feed ID (i.e., group subscriptions).
+		// Ignore subscriptions that aren't based on a feed object.
 		if subscription.GetFeedID() == "" {
 			continue
 		}
-		subscriptionFilters[subscription.GetFeedID()] = UnreadItemsForSubscriptionClause(
+		if filters := subscription.GetArticleFilters(); filters != nil && !filters.IsEmpty() {
+			// Record subscriptions with article filters.
+			filtered = append(filtered, subscription)
+		} else {
+			// Group subscriptions by the 5m window in which they were marked read.
+			tsIdx := roundDownTo5Min(subscription.GetMarkedReadAt())
+			g := grouped[tsIdx]
+			g = append(g, subscription)
+			grouped[tsIdx] = g
+		}
+	}
+
+	// Generate filter clauses for the grouped subscriptions.
+	groupedFilters := make(map[string]search.QueryOption)
+	var maxSize int
+	for k, v := range grouped {
+		if len(v) > maxSize {
+			maxSize = len(v)
+		}
+		readItems := make([]models.ItemID, 0)
+		unreadItems := make([]models.ItemID, 0)
+		for s := range slices.Values(v) {
+			readItems = append(readItems, s.GetReadItems()...)
+			unreadItems = append(readItems, s.GetUnreadItems()...)
+		}
+
+		groupedFilters[k.Format(time.DateTime)] = search.BoolQuery(
+			search.WithBoolMustNot(
+				// Don't include read items.
+				search.TermsQuery("item_id", readItems),
+			),
+			// Include unread items.
+			search.WithBoolShould(
+				search.TermsQuery("item_id", unreadItems),
+			),
+			search.WithBoolFilter(
+				// Only grouped subscriptions.
+				search.TermsQuery("feed_id", v.GetFeedIDs()),
+				// Updated/created after timestamp.
+				search.BoolQuery(
+					search.WithBoolMinimumShouldMatch(1),
+					search.WithBoolShould(
+						search.SinceQuery("published", k),
+						search.SinceQuery("updated", k),
+					),
+				),
+			),
+		)
+	}
+	// Generate filter clauses for the individual subscriptions.
+	individualFilters := make(map[string]search.QueryOption)
+	for subscription := range slices.Values(filtered) {
+		individualFilters[subscription.GetFeedID()] = UnreadItemsForSubscriptionClause(
 			subscription,
 			user.GetMaxHistory(),
 		)
@@ -1231,8 +1285,18 @@ func (s *SubscriptionService) getSubscriptionUnreadCounts(
 			),
 		),
 		search.WithAggregation(
-			"UnreadCounts",
-			search.FiltersAggregation(search.WithFiltersAggregationFilters(subscriptionFilters)),
+			"grouped",
+			search.FiltersAggregation(search.WithFiltersAggregationFilters(groupedFilters)),
+			search.WithChildAggregation("feed",
+				search.TermsAggregation(
+					search.WithTermsAggregationField("feed_id"),
+					search.WithTermsAggregationSize(maxSize),
+				),
+			),
+		),
+		search.WithAggregation(
+			"individual",
+			search.FiltersAggregation(search.WithFiltersAggregationFilters(individualFilters)),
 		),
 		search.WithSize(0),
 		search.WithSort(search.NewSortOptions(search.WithSortField("_doc"))),
@@ -1245,44 +1309,68 @@ func (s *SubscriptionService) getSubscriptionUnreadCounts(
 		return nil, fmt.Errorf("unable to get subscription unread counts: %w", err)
 	}
 
-	// Extract the feed aggregation. We need to use a custom type as we cannot access nested aggregations from the typed
-	// API at the moment.
-	type latestItemsAggs struct {
-		Aggregations struct {
-			Feed struct {
-				Buckets map[string]struct {
-					DocCount int64 `json:"doc_count"`
-				} `json:"buckets"`
-			} `json:"UnreadCounts"`
-		} `json:"aggregations"`
-	}
-	var latestItemsResults latestItemsAggs
-	if err := json.NewDecoder(resp.RawBody()).Decode(&latestItemsResults); err != nil {
+	stats := make(map[models.FeedID]int64)
+
+	// Process individual subscription aggregations.
+	individualResults, err := search.ExtractAggregation[opensearchapi.CommonAggregationsFiltersAggregate](
+		"individual",
+		resp.Aggregations,
+	)
+	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, err.Error())
 		return nil, fmt.Errorf("extract aggregation results: %w", err)
 	}
-
-	// Loop over the feed buckets.
-	// Build a set for O(1) membership tests instead of scanning feedIDs per bucket.
-	feedIDSet := make(map[models.FeedID]struct{}, len(feedIDs))
-	for _, feedID := range feedIDs {
-		feedIDSet[feedID] = struct{}{}
+	if m, err := individualResults.Buckets.Map(); err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
+		return nil, fmt.Errorf("extract aggregation results: %w", err)
+	} else {
+		type docCount struct {
+			DocCount int64 `json:"doc_count"`
+		}
+		for k, v := range m {
+			var c docCount
+			if err := json.Unmarshal(v, &c); err == nil {
+				stats[k] = c.DocCount
+			}
+		}
 	}
-	stats := make(map[models.SubscriptionID]int64)
-	for feedID, bucket := range latestItemsResults.Aggregations.Feed.Buckets {
-		if feedID == "" {
-			continue
+
+	// Process grouped subscription aggregations.
+	groupedResults, err := search.ExtractAggregation[opensearchapi.CommonAggregationsFiltersAggregate](
+		"grouped",
+		resp.Aggregations,
+	)
+	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
+		return nil, fmt.Errorf("extract aggregation results: %w", err)
+	}
+	if m, err := groupedResults.Buckets.Map(); err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
+		return nil, fmt.Errorf("extract aggregation results: %w", err)
+	} else {
+		type counts struct {
+			DocCount int `json:"doc_count"`
+			Feed     struct {
+				DocCountErrorUpperBound int64 `json:"doc_count_error_upper_bound"`
+				SumOtherDocCount        int64 `json:"sum_other_doc_count"`
+				Buckets                 []struct {
+					Key      string `json:"key"`
+					DocCount int64  `json:"doc_count"`
+				} `json:"buckets"`
+			} `json:"feed"`
 		}
-		if _, ok := feedIDSet[feedID]; !ok {
-			slogctx.FromCtx(ctx).
-				Warn("Could not match feed in aggregation result to a subscription.",
-					slog.String("feed_id", feedID),
-					slog.Int64("doc_count", bucket.DocCount),
-				)
-			continue
+		for _, v := range m {
+			var c counts
+			if err := json.Unmarshal(v, &c); err == nil {
+				for feed := range slices.Values(c.Feed.Buckets) {
+					stats[feed.Key] = feed.DocCount
+				}
+			}
 		}
-		stats[feedID] = bucket.DocCount
 	}
 
 	return stats, nil
