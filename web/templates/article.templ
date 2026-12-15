@@ -550,10 +550,10 @@ templ ListMarkAllArticlesButton(a MarkAction) {
 		</span>
 		<span class="inline-flex items-center gap-1 group-[.htmx-request]:hidden">
 			if a.Read {
-				@tableroutline.MailOpened(templ.Attributes{"class": "mr-3 size-5 stroke-base-content", "aria-hidden": "true"})
+				@tableroutline.MailOpened(templ.Attributes{"class": "mr-3 size-4 stroke-base-content", "aria-hidden": "true"})
 				<span class="text-sm/6">{ a.Label }</span>
 			} else {
-				@tableroutline.Mail(templ.Attributes{"class": "mr-3 size-5 stroke-base-content", "aria-hidden": "true"})
+				@tableroutline.Mail(templ.Attributes{"class": "mr-3 size-4 stroke-base-content", "aria-hidden": "true"})
 				<span class="text-sm/6">{ a.Label }</span>
 			}
 		</span>
@@ -573,7 +573,7 @@ templ listArticlesActions(response *models.ListArticlesResponse) {
 					hx-nonce={ templ.GetNonce(ctx) }
 					class="flex items-center gap-1"
 				>
-					@tableroutline.Edit(templ.Attributes{"class": " size-5 stroke-base-content/80", "aria-hidden": "true"})
+					@tableroutline.Edit(templ.Attributes{"class": " size-4 stroke-base-content/80", "aria-hidden": "true"})
 					Edit Subscription
 				</a>
 			</li>
@@ -610,10 +610,10 @@ templ listArticlesButtons(response *models.ListArticlesResponse) {
 			</span>
 			<span class="inline-flex items-center gap-1 group-[.htmx-request]:hidden">
 				if response.Filters.GetView() == models.ViewUnread {
-					@tableroutline.MailOpened(templ.Attributes{"class": "size-5 stroke-base-content/80", "aria-hidden": "true"})
+					@tableroutline.MailOpened(templ.Attributes{"class": "size-4 stroke-base-content/80", "aria-hidden": "true"})
 					<span class="ml-2">Mark shown read</span>
 				} else {
-					@tableroutline.Mail(templ.Attributes{"class": "size-5 stroke-base-content/80", "aria-hidden": "true"})
+					@tableroutline.Mail(templ.Attributes{"class": "size-4 stroke-base-content/80", "aria-hidden": "true"})
 					<span class="ml-2">Mark shown unread</span>
 				}
 			</span>
@@ -644,10 +644,10 @@ templ listArticlesButtons(response *models.ListArticlesResponse) {
 				</span>
 				<span class="inline-flex items-center gap-1 group-[.htmx-request]:hidden">
 					if response.Filters.GetView() == models.ViewUnread {
-						@tableroutline.MailOpened(templ.Attributes{"class": "size-5 stroke-base-content/80", "aria-hidden": "true"})
+						@tableroutline.MailOpened(templ.Attributes{"class": "size-4 stroke-base-content/80", "aria-hidden": "true"})
 						<span>Mark All Read</span>
 					} else {
-						@tableroutline.Mail(templ.Attributes{"class": "size-5 stroke-base-content/80", "aria-hidden": "true"})
+						@tableroutline.Mail(templ.Attributes{"class": "size-4 stroke-base-content/80", "aria-hidden": "true"})
 						<span>Mark All Unread</span>
 					}
 				</span>

@@ -204,10 +204,10 @@ templ ListMarkAllSubscriptionsButton(a MarkAction) {
 		</span>
 		<span class="inline-flex items-center gap-1 group-[.htmx-request]:hidden">
 			if a.Read {
-				@tableroutline.MailOpened(templ.Attributes{"class": "size-5 stroke-base-content/80", "aria-hidden": "true"})
+				@tableroutline.MailOpened(templ.Attributes{"class": "size-4 stroke-base-content/80", "aria-hidden": "true"})
 				<span class="text-sm/6">{ a.Label }</span>
 			} else {
-				@tableroutline.Mail(templ.Attributes{"class": "size-5 stroke-base-content/80", "aria-hidden": "true"})
+				@tableroutline.Mail(templ.Attributes{"class": "size-4 stroke-base-content/80", "aria-hidden": "true"})
 				<span class="text-sm/6">{ a.Label }</span>
 			}
 		</span>
@@ -227,10 +227,10 @@ templ ListMarkSubscriptionButton(a MarkAction) {
 		</span>
 		<span class="inline-flex items-center gap-1 group-[.htmx-request]:hidden">
 			if a.Read {
-				@tableroutline.MailOpened(templ.Attributes{"class": "size-5 stroke-base-content/80", "aria-hidden": "true"})
+				@tableroutline.MailOpened(templ.Attributes{"class": "size-4 stroke-base-content/80", "aria-hidden": "true"})
 				<span class="text-sm/6">{ a.Label }</span>
 			} else {
-				@tableroutline.Mail(templ.Attributes{"class": "size-5 stroke-base-content/80", "aria-hidden": "true"})
+				@tableroutline.Mail(templ.Attributes{"class": "size-4 stroke-base-content/80", "aria-hidden": "true"})
 				<span class="text-sm/6">{ a.Label }</span>
 			}
 		</span>
@@ -245,11 +245,11 @@ templ listSubscriptionsButtons(response *models.ListSubscriptionsResponse) {
 		if response.Filters.GetView() == models.ViewUnread {
 			mark = models.MarkRead
 			label = "Mark shown as Read"
-			iconClass = "size-5 stroke-base-content/80"
+			iconClass = "size-4 stroke-base-content/80"
 		} else {
 			mark = models.MarkUnread
 			label = "Mark shown as Unread"
-			iconClass = "size-5 stroke-base-content/80"
+			iconClass = "size-4 stroke-base-content/80"
 		}
 	}}
 	<button
@@ -274,7 +274,7 @@ templ listSubscriptionsButtons(response *models.ListSubscriptionsResponse) {
 		hx-nonce={ templ.GetNonce(ctx) }
 		class="btn hidden border-neutral/15 btn-outline btn-sm sm:flex"
 	>
-		@tableroutline.Plus(templ.Attributes{"class": "size-5  stroke-base-content/80", "aria-hidden": "true"})
+		@tableroutline.Plus(templ.Attributes{"class": "size-4  stroke-base-content/80", "aria-hidden": "true"})
 		Add a subscription
 	</button>
 }

@@ -1128,7 +1128,7 @@ templ subscriptionsTable(subscriptions models.Subscriptions) {
 							hx-nonce={ templ.GetNonce(ctx) }
 							data-tip="Mark selected read"
 						>
-							@tableroutline.MailOpened(templ.Attributes{"class": "stroke-primary", "aria-hidden": "true"})
+							@tableroutline.MailOpened(templ.Attributes{"class": "size-4 stroke-primary", "aria-hidden": "true"})
 						</button>
 						// Mark all unread action.
 						<button
@@ -1139,7 +1139,7 @@ templ subscriptionsTable(subscriptions models.Subscriptions) {
 							hx-nonce={ templ.GetNonce(ctx) }
 							data-tip="Mark selected unread"
 						>
-							@tableroutline.Mail(templ.Attributes{"class": "stroke-primary", "aria-hidden": "true"})
+							@tableroutline.Mail(templ.Attributes{"class": "size-4 stroke-primary", "aria-hidden": "true"})
 						</button>
 						// Unsubscribe all action.
 						<button
@@ -1150,7 +1150,7 @@ templ subscriptionsTable(subscriptions models.Subscriptions) {
 							hx-nonce={ templ.GetNonce(ctx) }
 							data-tip="Unsubscribe from selected"
 						>
-							@tableroutline.Trash(templ.Attributes{"class": "stroke-primary", "aria-hidden": "true"})
+							@tableroutline.Trash(templ.Attributes{"class": "size-4 stroke-primary", "aria-hidden": "true"})
 						</button>
 					</div>
 				</td>
