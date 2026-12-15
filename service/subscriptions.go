@@ -1338,63 +1338,67 @@ func (s *SubscriptionService) getSubscriptionUnreadCounts(
 
 	stats := make(map[models.FeedID]int64)
 
-	// Process individual subscription aggregations.
-	individualResults, err := search.ExtractAggregation[opensearchapi.CommonAggregationsFiltersAggregate](
-		"individual",
-		resp.Aggregations,
-	)
-	if err != nil {
-		span.RecordError(err)
-		span.SetStatus(codes.Error, err.Error())
-		return nil, fmt.Errorf("extract aggregation results: %w", err)
-	}
-	if m, err := individualResults.Buckets.Map(); err != nil {
-		span.RecordError(err)
-		span.SetStatus(codes.Error, err.Error())
-		return nil, fmt.Errorf("extract aggregation results: %w", err)
-	} else {
-		type docCount struct {
-			DocCount int64 `json:"doc_count"`
+	if len(individualFilters) > 0 {
+		// Process individual subscription aggregations.
+		individualResults, err := search.ExtractAggregation[opensearchapi.CommonAggregationsFiltersAggregate](
+			"individual",
+			resp.Aggregations,
+		)
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, err.Error())
+			return nil, fmt.Errorf("extract aggregation results: %w", err)
 		}
-		for k, v := range m {
-			var c docCount
-			if err := json.Unmarshal(v, &c); err == nil {
-				stats[k] = c.DocCount
+		if m, err := individualResults.Buckets.Map(); err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, err.Error())
+			return nil, fmt.Errorf("extract aggregation results: %w", err)
+		} else {
+			type docCount struct {
+				DocCount int64 `json:"doc_count"`
+			}
+			for k, v := range m {
+				var c docCount
+				if err := json.Unmarshal(v, &c); err == nil {
+					stats[k] = c.DocCount
+				}
 			}
 		}
 	}
 
-	// Process grouped subscription aggregations.
-	groupedResults, err := search.ExtractAggregation[opensearchapi.CommonAggregationsFiltersAggregate](
-		"grouped",
-		resp.Aggregations,
-	)
-	if err != nil {
-		span.RecordError(err)
-		span.SetStatus(codes.Error, err.Error())
-		return nil, fmt.Errorf("extract aggregation results: %w", err)
-	}
-	if m, err := groupedResults.Buckets.Map(); err != nil {
-		span.RecordError(err)
-		span.SetStatus(codes.Error, err.Error())
-		return nil, fmt.Errorf("extract aggregation results: %w", err)
-	} else {
-		type counts struct {
-			DocCount int `json:"doc_count"`
-			Feed     struct {
-				DocCountErrorUpperBound int64 `json:"doc_count_error_upper_bound"`
-				SumOtherDocCount        int64 `json:"sum_other_doc_count"`
-				Buckets                 []struct {
-					Key      string `json:"key"`
-					DocCount int64  `json:"doc_count"`
-				} `json:"buckets"`
-			} `json:"feed"`
+	if len(groupedFilters) > 0 {
+		// Process grouped subscription aggregations.
+		groupedResults, err := search.ExtractAggregation[opensearchapi.CommonAggregationsFiltersAggregate](
+			"grouped",
+			resp.Aggregations,
+		)
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, err.Error())
+			return nil, fmt.Errorf("extract aggregation results: %w", err)
 		}
-		for _, v := range m {
-			var c counts
-			if err := json.Unmarshal(v, &c); err == nil {
-				for feed := range slices.Values(c.Feed.Buckets) {
-					stats[feed.Key] = feed.DocCount
+		if m, err := groupedResults.Buckets.Map(); err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, err.Error())
+			return nil, fmt.Errorf("extract aggregation results: %w", err)
+		} else {
+			type counts struct {
+				DocCount int `json:"doc_count"`
+				Feed     struct {
+					DocCountErrorUpperBound int64 `json:"doc_count_error_upper_bound"`
+					SumOtherDocCount        int64 `json:"sum_other_doc_count"`
+					Buckets                 []struct {
+						Key      string `json:"key"`
+						DocCount int64  `json:"doc_count"`
+					} `json:"buckets"`
+				} `json:"feed"`
+			}
+			for _, v := range m {
+				var c counts
+				if err := json.Unmarshal(v, &c); err == nil {
+					for feed := range slices.Values(c.Feed.Buckets) {
+						stats[feed.Key] = feed.DocCount
+					}
 				}
 			}
 		}
