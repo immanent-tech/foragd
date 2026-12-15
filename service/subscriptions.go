@@ -616,9 +616,9 @@ func (s *SubscriptionService) GetSubscriptionSuggestions(
 		return nil, fmt.Errorf("search subscriptions: %w", models.ErrNotFound)
 	}
 
-	if err = s.UpdateSubscriptionDynamicInfo(ctx, subscriptions); err != nil {
-		return nil, models.NewAPIError(http.StatusInternalServerError, fmt.Errorf("add dynamic info: %w", err))
-	}
+	// if err = s.UpdateSubscriptionDynamicInfo(ctx, subscriptions); err != nil {
+	// 	return nil, models.NewAPIError(http.StatusInternalServerError, fmt.Errorf("add dynamic info: %w", err))
+	// }
 
 	return subscriptions, nil
 }
