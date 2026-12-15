@@ -440,11 +440,11 @@ func GenerateArticles(
 		article.MarkArticleReadOnView = user.GetSettings().MarkArticleReadOnView
 		// Validate the article.
 		if err := article.Validate(); err != nil {
-			slogctx.FromCtx(ctx).WarnContext(ctx, "Could not generate article from data.",
+			slogctx.FromCtx(ctx).WarnContext(ctx, "Invalid article data.",
 				slog.Any("error", err),
-				slog.String("item_id", item.GetID()),
+				slog.String("feed_id", article.GetFeedID()),
+				slog.String("item_id", article.GetID()),
 			)
-			continue
 		}
 		articles = append(articles, article)
 	}
