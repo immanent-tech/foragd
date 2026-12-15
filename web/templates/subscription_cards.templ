@@ -83,12 +83,12 @@ templ subscriptionCardTitle(sub *models.Subscription) {
 		</div>
 		<div>
 			// Title.
-			<h3 id={ "sub-title-" + sub.GetID() } class="m-0 card-title line-clamp-2 font-serif text-lg text-balance w-full group-hover:underline">{ sub.GetTitle() }</h3>
+			<h3 id={ "sub-title-" + sub.GetID() } class="m-0 min-w-0 card-title line-clamp-2 font-serif text-lg text-balance group-hover:underline">{ sub.GetTitle() }</h3>
 			// Description (if any).
 			if  feed := sub.Feed; feed != nil && feed.GetDescription() != "" {
 				<div class="tooltip tooltip-bottom tooltip-end" data-tip={ feed.GetDescription() }>
 					<p
-						class="mt-2 line-clamp-2 font-serif text-sm/6 break-all w-full"
+						class="mt-2 line-clamp-2 font-serif text-sm/6 w-full"
 						data-disable-scripting
 						hx-ignore
 					>{ feed.GetDescription() }</p>

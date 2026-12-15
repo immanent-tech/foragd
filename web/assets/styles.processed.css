@@ -7851,9 +7851,6 @@
   .text-wrap {
     text-wrap: wrap;
   }
-  .break-all {
-    word-break: break-all;
-  }
   @layer daisyui.l1.l2 {
     .alert-error {
       color: var(--color-error-content);
