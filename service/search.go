@@ -20,22 +20,23 @@ import (
 	"github.com/immanent-tech/foragd/schema"
 )
 
-// buildSearchResultsQuery generates a query that can be used to fetch appropriate results for a given SearchRequest
-// criteria.
-func buildSearchResultsQuery(
-	ctx context.Context,
-	user *models.User,
-	request *models.SearchRequest,
-	clause search.QueryOption,
-) search.QueryOption {
+func standardSearchResultsClause(ctx context.Context, request *models.SearchRequest) search.QueryOption {
+	// Get user.
+	user := models.UserFromCtx(ctx)
+	if user == nil {
+		slogctx.Warn(ctx, "Could not retrieve user from context to build search results clause.")
+		return nil
+	}
 	// Get user subscriptions.
 	allSubscriptions := models.SubscriptionsFromCtx(ctx)
 	if len(allSubscriptions) == 0 {
-		slogctx.Warn(ctx, "Could not retrieve user subscriptions from context.")
+		slogctx.Warn(ctx, "Could not retrieve user subscriptions from context to build search results clause.")
 		return nil
 	}
 	subscriptions := allSubscriptions.FilterByIDs(request.Subscriptions...)
 
+	// Must match either: search term in any of the fields, or, matches directly as a search-as-you-type (same as
+	// search suggestion).
 	return search.BoolQuery(
 		search.WithBoolMust(
 			search.BoolQuery(
@@ -56,36 +57,29 @@ func buildSearchResultsQuery(
 						subscriptions.FilterByView(models.ViewFavorites).GetFeedIDs(),
 						search.WithQueryBoost(2.0),
 					),
+					// Boost items that are close to today's date.
 					search.DistanceFeatureDateQuery("published", "now", request.Pivot()),
 					search.DistanceFeatureDateQuery("updated", "now", request.Pivot()),
 				),
-			),
-			clause,
-		),
-	)
-}
-
-func standardSearchResultsClause(request *models.SearchRequest) search.QueryOption {
-	// Must match either: search term in any of the fields, or, matches directly as a search-as-you-type (same as
-	// search suggestion).
-	return search.BoolQuery(
-		search.WithBoolMust(
-			search.BoolQuery(
-				search.WithBoolShould(
-					// Boost match title exactly.
-					search.TermQuery("title.exact", request.Text, search.WithQueryBoost(10.0)),
-					// Simple query string across most fields. Boost title and description matches.
-					search.SimpleQueryStringQuery(
-						request.Text,
-						[]string{
-							"title^3",
-							"description^2",
-							"content",
-							"categories",
-							"authors",
-							"contributors",
-						},
-						search.WithSimpleQueryStringQueryOperator(search.OperatorAnd),
+				search.WithBoolMust(
+					search.BoolQuery(
+						search.WithBoolShould(
+							// Boost match title exactly.
+							search.TermQuery("title.exact", request.Text, search.WithQueryBoost(10.0)),
+							// Simple query string across most fields. Boost title and description matches.
+							search.SimpleQueryStringQuery(
+								request.Text,
+								[]string{
+									"title^3",
+									"description^2",
+									"content",
+									"categories",
+									"authors",
+									"contributors",
+								},
+								search.WithSimpleQueryStringQueryOperator(search.OperatorAnd),
+							),
+						),
 					),
 				),
 			),
@@ -98,15 +92,56 @@ func semanticSearchResultsClause(request *models.SearchRequest) search.QueryOpti
 	return search.MatchQuery("content_semantic", request.Text)
 }
 
-func searchSuggestionsClause(request *models.SearchRequest) search.QueryOption {
-	// Must match at least one of in title, description, content.
+func searchSuggestionsClause(ctx context.Context, request *models.SearchRequest) search.QueryOption {
+	// Get user.
+	user := models.UserFromCtx(ctx)
+	if user == nil {
+		slogctx.Warn(ctx, "Could not retrieve user from context to build search results clause.")
+		return nil
+	}
+	// Get user subscriptions.
+	allSubscriptions := models.SubscriptionsFromCtx(ctx)
+	if len(allSubscriptions) == 0 {
+		slogctx.Warn(ctx, "Could not retrieve user subscriptions from context to build search results clause.")
+		return nil
+	}
+	subscriptions := allSubscriptions.FilterByIDs(request.Subscriptions...)
+
+	// Must match either: search term in any of the fields, or, matches directly as a search-as-you-type (same as
+	// search suggestion).
 	return search.BoolQuery(
 		search.WithBoolMust(
 			search.BoolQuery(
+				search.WithBoolFilter(
+					search.BoolQuery(
+						// Must satisfy user global filters.
+						ArticleFiltersQueryClause(user.GetSettings().GlobalFilters),
+						// Must be in the given user subscriptions.
+						search.WithBoolShould(
+							BuildItemQueries(user, request.View, subscriptions)...,
+						),
+					),
+				),
 				search.WithBoolShould(
-					search.TermQuery("title.exact", request.Text, search.WithQueryBoost(10.0)),
-					search.SearchAsYouTypeQuery(request.Text, "title"),
-					search.SearchAsYouTypeQuery(request.Text, "description"),
+					// Boost items that are from a favorite subscription.
+					search.TermsQuery(
+						"feed_id",
+						subscriptions.FilterByView(models.ViewFavorites).GetFeedIDs(),
+						search.WithQueryBoost(2.0),
+					),
+					// Boost items that are close to today's date.
+					search.DistanceFeatureDateQuery("published", "now", request.Pivot()),
+					search.DistanceFeatureDateQuery("updated", "now", request.Pivot()),
+				),
+				search.WithBoolMust(
+					search.BoolQuery(
+						search.WithBoolShould(
+							// Search-as-you-type-query.
+							search.TermQuery("title.exact", request.Text, search.WithQueryBoost(10.0)),
+							search.SearchAsYouTypeQuery(request.Text, "title"),
+							search.SearchAsYouTypeQuery(request.Text, "description"),
+						),
+					),
 				),
 			),
 		),
@@ -168,19 +203,7 @@ func (s *ItemService) SuggestItems(
 	ctx, span := tracer.Start(ctx, "SuggestItems")
 	defer span.End()
 
-	user := models.UserFromCtx(ctx)
-	if user == nil {
-		span.RecordError(models.ErrCtxValueNotFound)
-		span.SetStatus(codes.Error, models.ErrCtxValueNotFound.Error())
-		return nil, models.NewAPIError(
-			http.StatusForbidden,
-			fmt.Errorf("get user details: %w", models.ErrCtxValueNotFound),
-		)
-	}
-
-	clause := buildSearchResultsQuery(ctx, user, request, searchSuggestionsClause(request))
-
-	items, _, err := s.QueryItems(ctx, clause, 0, 9, &request.Sort)
+	items, _, err := s.QueryItems(ctx, searchSuggestionsClause(ctx, request), 0, 9, &request.Sort)
 	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, err.Error())
@@ -206,17 +229,16 @@ func (s *ItemService) RetrieveItems(
 		return nil, models.Pagination{}, fmt.Errorf("retrieve items: get user: %w", models.ErrCtxValueNotFound)
 	}
 
-	filter := buildSearchResultsQuery(ctx, user, request, nil)
-
 	resp, err := search.Search(ctx, s.osc, s.osc.IndexReadAlias(schema.ItemsIndex),
 		search.WithQuery(
 			search.HybridQuery(
-				filter,
+				nil,
 				models.DefaultSearchSize*2,
-				standardSearchResultsClause(request),
+				standardSearchResultsClause(ctx, request),
 				// semanticSearchResultsClause(request),
 			),
 		),
+		search.WithSearchPipeline("hybrid-pipeline"), // Workaround until fusion mode supported in opensearch-go
 		search.WithFrom(request.GetFrom()),
 		search.WithSize(request.GetCount()),
 		search.WithSort(ItemSortCombinations(&request.Sort)),
@@ -256,14 +278,12 @@ func (s *ItemService) getSearchResultsStats(
 		return models.UnixEpoch, 0, fmt.Errorf("retrieve items: get user: %w", models.ErrCtxValueNotFound)
 	}
 
-	filter := buildSearchResultsQuery(ctx, user, request, nil)
-
 	resp, err := search.Search(ctx, s.osc, s.osc.IndexReadAlias(schema.ItemsIndex),
 		search.WithQuery(
 			search.HybridQuery(
-				filter,
+				nil,
 				models.DefaultSearchSize*2,
-				standardSearchResultsClause(request),
+				standardSearchResultsClause(ctx, request),
 				// semanticSearchResultsClause(request),
 			),
 		),
@@ -274,6 +294,7 @@ func (s *ItemService) getSearchResultsStats(
 				search.WithMetricAggregationMissingValue(time.UnixMilli(0).UTC().UnixMilli()),
 			),
 		),
+		search.WithSearchPipeline("hybrid-pipeline"), // Workaround until fusion mode supported in opensearch-go
 		search.WithSize(0),
 		search.WithSort(search.NewSortOptions(search.WithSortField("_doc"))),
 		search.WithTrackScores(false),
@@ -328,15 +349,13 @@ func (s *ItemService) CountSearchResults(ctx context.Context, request *models.Se
 	// Override the published within on the search request to last 5 minutes for updates.
 	request.PublishedWithin = models.SearchRequestPublishedWithinLast5mins
 
-	filter := buildSearchResultsQuery(ctx, user, request, nil)
-
 	// Perform search.
 	count, err := search.Count(ctx, s.osc, s.osc.IndexReadAlias(schema.ItemsIndex),
 		search.WithCountQuery(
 			search.HybridQuery(
-				filter,
+				nil,
 				models.DefaultSearchSize*2,
-				standardSearchResultsClause(request),
+				standardSearchResultsClause(ctx, request),
 				// semanticSearchResultsClause(request),
 			),
 		),
@@ -366,18 +385,17 @@ func (s *ItemService) GetTopItemCategoriesForSearchResults(
 		return nil, fmt.Errorf("retrieve items: get user: %w", models.ErrCtxValueNotFound)
 	}
 
-	filter := buildSearchResultsQuery(ctx, user, request, standardSearchResultsClause(request))
-
 	// Perform aggregation.
 	resp, err := search.Search(ctx, s.osc, s.osc.IndexReadAlias(schema.ItemsIndex),
 		search.WithQuery(
 			search.HybridQuery(
-				filter,
+				nil,
 				models.DefaultSearchSize*2,
-				standardSearchResultsClause(request),
+				standardSearchResultsClause(ctx, request),
 				// semanticSearchResultsClause(request),
 			),
 		),
+		search.WithSearchPipeline("hybrid-pipeline"), // Workaround until fusion mode supported in opensearch-go
 		search.WithSize(0),
 		search.WithAggregation(
 			"TopCategories",

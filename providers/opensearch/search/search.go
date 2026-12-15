@@ -108,6 +108,13 @@ func WithTrackScores(value bool) SearchOption {
 	}
 }
 
+// WithSearchPipeline option specifies the search pipeline to use for the query.
+func WithSearchPipeline(pipeline string) SearchOption {
+	return func(req *opensearchapi.SearchReq) {
+		req.Body.SearchPipeline = &pipeline
+	}
+}
+
 // WithSourceFilters options sets the source field includes/excludes for the response.
 //
 // https://docs.opensearch.org/latest/search-plugins/searching-data/retrieve-specific-fields/#including-and-excluding-fields-in-the-same-search
@@ -369,53 +376,6 @@ func (r *SearchAllResponse) ExtractHits[T any]() ([]T, error) {
 
 func (r *SearchAllResponse) TotalHits() int64 {
 	return int64(len(r.Hits))
-}
-
-func Count(ctx context.Context, client *opensearch.Client, index string, options ...CountOption) (int64, error) {
-	// Apply specified options.
-	body := &opensearchapi.CountBody{}
-	for option := range slices.Values(options) {
-		option(body)
-	}
-
-	// Generate request.
-	req := &opensearchapi.CountReq{
-		Indices: []string{index},
-		Header:  opensearch.NewRequestHeaders(ctx),
-		Body:    body,
-	}
-
-	// Perform request.
-	resp, err := client.Count(ctx, req)
-	if err != nil {
-		for _, sub := range opensearchapi.Errors(err) {
-			switch e := sub.(type) {
-			case *opensearchapi.PartialSearchError:
-				slogctx.Warn(ctx, "Partial failure for search request.",
-					slog.Int("failed_shards", e.FailedShards),
-					slog.Int("total_shards", e.TotalShards),
-				)
-			default:
-				return 0, opensearch.HandleError("count", err)
-			}
-		}
-	}
-
-	return resp.Count, nil
-}
-
-// CountOption is a functional option that applies to a count request.
-type CountOption func(*opensearchapi.CountBody)
-
-// WithCountQuery option sets the query used for filtering the count.
-func WithCountQuery(options ...QueryOption) CountOption {
-	return func(req *opensearchapi.CountBody) {
-		query := &opensearchapi.CommonQueryDSLQueryContainer{}
-		for option := range slices.Values(options) {
-			option(query)
-		}
-		req.Query = query
-	}
 }
 
 // EncodePagination will take sort values returned from a query, marshal them to
