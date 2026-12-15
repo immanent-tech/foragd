@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.3](https://github.com/immanent-tech/foragd/compare/v1.8.2...v1.8.3) (2026-12-15)
+
+
+### Bug Fixes
+
+* **templates/subscription:** 🔧 fix word breaking on subscription descriptions ([cfc6a2c](https://github.com/immanent-tech/foragd/commit/cfc6a2c1389acab06d10a93d1b874a2e9390ceec))
+
 ## [1.8.2](https://github.com/immanent-tech/foragd/compare/v1.8.1...v1.8.2) (2026-12-15)
 
 
