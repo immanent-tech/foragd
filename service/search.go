@@ -20,6 +20,8 @@ import (
 	"github.com/immanent-tech/foragd/schema"
 )
 
+// standardSearchResultsClause is the search clause for searching items without semantic search. It can be combined with
+// [semanticSearchResultsClause] to perform a hybrid/fusion search.
 func standardSearchResultsClause(ctx context.Context, request *models.SearchRequest) search.QueryOption {
 	// Get user.
 	user := models.UserFromCtx(ctx)
@@ -87,11 +89,15 @@ func standardSearchResultsClause(ctx context.Context, request *models.SearchRequ
 	)
 }
 
+// semanticSearchResultsClause is the search clause for searching items using semantic search.  It can be combined with
+// [standardSearchResultsClause] to perform a hybrid/fusion search.
 func semanticSearchResultsClause(request *models.SearchRequest) search.QueryOption {
 	// Perform semantic search on content field for text.
 	return search.MatchQuery("content_semantic", request.Text)
 }
 
+// searchSuggestionsClause is the search clause for generating item suggestions. It's a stripped down search optimised
+// for returning results quicker than a regular search.
 func searchSuggestionsClause(ctx context.Context, request *models.SearchRequest) search.QueryOption {
 	// Get user.
 	user := models.UserFromCtx(ctx)
@@ -129,9 +135,6 @@ func searchSuggestionsClause(ctx context.Context, request *models.SearchRequest)
 						subscriptions.FilterByView(models.ViewFavorites).GetFeedIDs(),
 						search.WithQueryBoost(2.0),
 					),
-					// Boost items that are close to today's date.
-					search.DistanceFeatureDateQuery("published", "now", request.Pivot()),
-					search.DistanceFeatureDateQuery("updated", "now", request.Pivot()),
 				),
 				search.WithBoolMust(
 					search.BoolQuery(
@@ -148,8 +151,7 @@ func searchSuggestionsClause(ctx context.Context, request *models.SearchRequest)
 	)
 }
 
-// QueryItems will search the items index for items matching the given [query.Option]. coutn, [models.Sort] and
-// [models.Pagination] values are optional.
+// QueryItems will search the items index for items matching the given [search.QueryOption].
 func (s *ItemService) QueryItems(
 	ctx context.Context,
 	query search.QueryOption,
@@ -196,6 +198,7 @@ func (s *ItemService) QueryItems(
 	return items, newPagination, nil
 }
 
+// SuggestItems will return item suggestions based on the [models.SearchRequest] values.
 func (s *ItemService) SuggestItems(
 	ctx context.Context,
 	request *models.SearchRequest,
