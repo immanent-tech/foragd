@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.8.1](https://github.com/immanent-tech/foragd/compare/v1.8.0...v1.8.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **search:** 🔧 fix duplicate search results ([b4adedc](https://github.com/immanent-tech/foragd/commit/b4adedca5057f0726c8f34c51de3c5612f2b7d00))
+* **service/subscriptions:** 🔧 protect subscription update jobs against running empty queries ([03b4add](https://github.com/immanent-tech/foragd/commit/03b4addabf91038ba6632e5053909c31dd0a1d24))
+
+
+### Performance Improvements
+
+* **service/subscriptions:** ⚡ group subscription by timestamp to aggregate on unread counts ([1b3c1f1](https://github.com/immanent-tech/foragd/commit/1b3c1f146b544c2c301f9657870488453b5d6fb1))
+
 ## [1.8.0](https://github.com/immanent-tech/foragd/compare/v1.7.1...v1.8.0) (2026-12-15)
 
 
