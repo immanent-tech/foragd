@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.8.4](https://github.com/immanent-tech/foragd/compare/v1.8.3...v1.8.4) (2026-12-16)
+
+
+### Bug Fixes
+
+* **providers/opensearch:** 🔧 don't create container if not needed ([fb83b1d](https://github.com/immanent-tech/foragd/commit/fb83b1dbb027fb6be46b72f474a5f6ba23ac7cc4))
+* **templates/home:** 🔧 use hx-push-url on go-to links on home page ([a60d6c2](https://github.com/immanent-tech/foragd/commit/a60d6c27bee7ab2ceabd9574b775cf9b443d09b8))
+* **templates/layout:** 🔧 all nav links should set hx-push-url ([3bc733b](https://github.com/immanent-tech/foragd/commit/3bc733bb387e48416c6e909878b937288efb426a))
+
 ## [1.8.3](https://github.com/immanent-tech/foragd/compare/v1.8.2...v1.8.3) (2026-12-15)
 
 
