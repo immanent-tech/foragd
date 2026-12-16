@@ -41,9 +41,6 @@ func MatchAllQuery() QueryOption {
 // https://docs.opensearch.org/latest/query-dsl/term/term/
 func TermQuery[V any](field string, query V, options ...CommonQueryOption) QueryOption {
 	return func(q *opensearchapi.CommonQueryDSLQueryContainer) {
-		if q.Term == nil {
-			q.Term = make(map[string]opensearchapi.CommonQueryDSLTermQuery)
-		}
 		fieldValue := newFieldValue(query)
 		if fieldValue == nil {
 			return
@@ -55,6 +52,9 @@ func TermQuery[V any](field string, query V, options ...CommonQueryOption) Query
 		value := opensearchapi.CommonQueryDSLTermQueryValue{
 			CommonQueryDSLQueryBase: base,
 			Value:                   fieldValue,
+		}
+		if q.Term == nil {
+			q.Term = make(map[string]opensearchapi.CommonQueryDSLTermQuery)
 		}
 		q.Term[field] = opensearchapi.NewCommonQueryDSLTermQueryFromValue(value)
 	}
@@ -133,14 +133,14 @@ func MatchQuery[V any](field string, query V, options ...CommonQueryOption) Quer
 		if fieldValue == nil {
 			return
 		}
-		if q.Match == nil {
-			q.Match = make(map[string]opensearchapi.CommonQueryDSLMatchQuery)
-		}
 		value := opensearchapi.CommonQueryDSLMatchQueryQuery{
 			Query: fieldValue,
 		}
 		for option := range slices.Values(options) {
 			option(&value.CommonQueryDSLQueryBase)
+		}
+		if q.Match == nil {
+			q.Match = make(map[string]opensearchapi.CommonQueryDSLMatchQuery)
 		}
 		q.Match[field] = opensearchapi.NewCommonQueryDSLMatchQueryFromQuery(value)
 	}
