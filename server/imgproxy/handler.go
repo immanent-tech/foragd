@@ -175,7 +175,7 @@ func (h *handler) serve(res http.ResponseWriter, req *http.Request) {
 
 	originalURL, err := decodeOriginalURL(lastParam)
 	if err != nil {
-		slogctx.FromCtx(ctx).Warn("Decode image URL failed.", slog.Any("error", err))
+		slogctx.Warn(ctx, "Decode image URL failed.", slog.Any("error", err))
 		http.Error(res, "invalid image URL", http.StatusBadRequest)
 		return
 	}
@@ -274,7 +274,7 @@ func (h *handler) fetchRemoteImage(ctx context.Context, fetchURL, originalURL st
 	}
 	if apiErr, ok := errors.AsType[*models.APIError](err); ok && apiErr.StatusCode == http.StatusForbidden {
 		buf.Reset()
-		return proxyFetchRemoteImage(ctx, originalURL, buf)
+		return h.proxyFetchRemoteImage(ctx, originalURL, buf)
 	}
 	return err
 }
@@ -329,7 +329,7 @@ func (h *handler) directFetchRemoteImage(ctx context.Context, urlStr string, buf
 }
 
 // proxyFetchRemoteImage fetches the image at the given URL via a proxy and writes it into the image buffer.
-func proxyFetchRemoteImage(ctx context.Context, remoteURL string, buf *bytes.Buffer) error {
+func (h *handler) proxyFetchRemoteImage(ctx context.Context, remoteURL string, buf *bytes.Buffer) error {
 	resp, err := zyte.Proxy(
 		ctx,
 		remoteURL,
@@ -504,7 +504,6 @@ func newClient(blockInternal bool) *resty.Client {
 		SetHeader("Accept", "image/*").
 		SetRetryCount(1).
 		SetRetryWaitTime(250 * time.Millisecond).
-		SetRetryMaxWaitTime(2 * time.Second).
 		AddRetryCondition(shouldRetry)
 }
 
