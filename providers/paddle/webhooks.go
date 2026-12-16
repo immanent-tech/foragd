@@ -40,218 +40,220 @@ type Webhook struct {
 	RawBody   []byte                           `json:"-"`
 }
 
-func HandleWebhook(ctx context.Context, userSvc UserService, sender EmailSender, webhook Webhook) {
+func HandleWebhook(ctx context.Context, userSvc UserService, emailSenderSvc EmailSender, webhook Webhook) {
 	ctx = slogctx.With(ctx, "event_id", webhook.EventID)
 	ctx = slogctx.With(ctx, "event_type", webhook.EventType)
 
 	switch webhook.EventType {
 	case paddlenotification.EventTypeNameCustomerCreated:
-		var customer paddlenotification.CustomerCreated
-		if err := json.Unmarshal(webhook.RawBody, &customer); err != nil {
-			slogctx.FromCtx(ctx).Error("Unable to unmarshal customer created event.",
-				slog.Any("error", err),
-			)
-			return
+		if err := handleCustomerCreated(ctx, webhook, userSvc); err != nil {
+			slogctx.Warn(ctx, "Handle customer created webhook failed", slog.Any("error", err))
 		}
-		ctx = slogctx.With(ctx, "customer_id", customer.Data.ID)
-
-		// Retrieve the user associated with the customer email.
-		user, err := userSvc.GetUserByEmail(ctx, customer.Data.Email)
-		if err != nil {
-			slogctx.FromCtx(ctx).Error("Unable to find existing user for new customer.",
-				slog.Any("error", err),
-			)
-			return
-		}
-		ctx = slogctx.With(ctx, "user_id", user.GetID())
-
-		// Update the user's subscription.
-		var userSubscription models.PaddleSubscription
-		if user.HasValidSubscription() {
-			userSubscription, err = user.Subscription.AsPaddleSubscription()
-			if err != nil {
-				slogctx.FromCtx(ctx).Error("Get user subscription failed.",
-					slog.Any("error", err),
-				)
-				return
-			}
-		}
-
-		userSubscription.CustomerID = customer.Data.ID
-		user.Subscription = &models.User_Subscription{}
-		if err := user.Subscription.FromPaddleSubscription(userSubscription); err != nil {
-			slogctx.FromCtx(ctx).Error("Update user subscription failed.",
-				slog.Any("error", err),
-			)
-			return
-		}
-
-		if err := userSvc.UpdateUser(ctx, user, map[string]any{
-			"subscription_type": models.UserSubscriptionTypePaddle,
-			"subscription":      user.Subscription},
-		); err != nil {
-			slogctx.FromCtx(ctx).Error("Could not update user.",
-				slog.Any("error", err),
-			)
-			return
-		}
-
-		slogctx.FromCtx(ctx).Info("Added customer details to user.")
 
 	case paddlenotification.EventTypeNameSubscriptionCreated:
-		var subscription paddlenotification.SubscriptionCreated
-		if err := json.Unmarshal(webhook.RawBody, &subscription); err != nil {
-			slogctx.FromCtx(ctx).Error("Unable to unmarshal subscription created event.",
-				slog.Any("error", err),
-			)
-			return
+		if err := handleSubscriptionCreated(ctx, webhook, userSvc); err != nil {
+			slogctx.Warn(ctx, "Handle subscription created webhook failed", slog.Any("error", err))
 		}
-		ctx = slogctx.With(ctx, "subscription_id", subscription.Data.ID)
-		ctx = slogctx.With(ctx, "customer_id", subscription.Data.CustomerID)
-
-		user, err := userSvc.GetUserByCustomerID(ctx, subscription.Data.CustomerID)
-		switch {
-		case err != nil && !errors.Is(err, models.ErrNotFound):
-			slogctx.FromCtx(ctx).Error("Unable get user for customer.",
-				slog.Any("error", err),
-			)
-			return
-		case err != nil && errors.Is(err, models.ErrNotFound):
-			var err error
-			user, err = addCustomerDetailsToUser(ctx, userSvc, subscription.Data.CustomerID)
-			if err != nil {
-				slogctx.FromCtx(ctx).Error("Unable to update customer details.",
-					slog.Any("error", err),
-				)
-				return
-			}
-		}
-
-		ctx = slogctx.With(ctx, "user_id", user.GetID())
-
-		if err := updateUserSubscription(ctx, userSvc, user, subscription.Data); err != nil {
-			slogctx.FromCtx(ctx).Error("Unable to create subscription for user.",
-				slog.Any("error", err),
-			)
-			return
-		}
-
-		slogctx.FromCtx(ctx).Debug("Subscription created.",
-			slog.String("status", string(subscription.Data.Status)),
-		)
 
 	case paddlenotification.EventTypeNameSubscriptionUpdated:
-		var subscription paddlenotification.SubscriptionUpdated
-		if err := json.Unmarshal(webhook.RawBody, &subscription); err != nil {
-			slogctx.FromCtx(ctx).Error("Unable to unmarshal subscription updated event.",
-				slog.Any("error", err),
-			)
-			return
-		}
-		ctx = slogctx.With(ctx, "subscription_id", subscription.Data.ID)
-		ctx = slogctx.With(ctx, "customer_id", subscription.Data.CustomerID)
-
-		user, err := userSvc.GetUserByCustomerID(ctx, subscription.Data.CustomerID)
-		switch {
-		case err != nil && !errors.Is(err, models.ErrNotFound):
-			slogctx.FromCtx(ctx).Error("Unable get user for customer.",
-				slog.Any("error", err),
-			)
-			return
-		case err != nil && errors.Is(err, models.ErrNotFound):
-			var err error
-			user, err = addCustomerDetailsToUser(ctx, userSvc, subscription.Data.CustomerID)
-			if err != nil {
-				slogctx.FromCtx(ctx).Error("Unable to update customer details.",
-					slog.Any("error", err),
-				)
-				return
-			}
-		}
-
-		ctx = slogctx.With(ctx, "user_id", user.GetID())
-
-		if err := updateUserSubscription(ctx, userSvc, user, subscription.Data); err != nil {
-			slogctx.FromCtx(ctx).Error("Unable to update subscription for user.",
-				slog.Any("error", err),
-			)
-			return
+		if err := handleSubscriptionUpdated(ctx, webhook, userSvc); err != nil {
+			slogctx.Warn(ctx, "Handle subscription updated webhook failed", slog.Any("error", err))
 		}
 
 	case paddlenotification.EventTypeNameSubscriptionCanceled:
-		var subscription paddlenotification.SubscriptionCanceled
-		if err := json.Unmarshal(webhook.RawBody, &subscription); err != nil {
-			slogctx.FromCtx(ctx).Error("Unable to unmarshal subscription cancelled event.",
-				slog.Any("error", err),
-			)
-			return
-		}
-		ctx = slogctx.With(ctx, "subscription_id", subscription.Data.ID)
-		ctx = slogctx.With(ctx, "customer_id", subscription.Data.CustomerID)
-
-		user, err := userSvc.GetUserByCustomerID(ctx, subscription.Data.CustomerID)
-		switch {
-		case err != nil && !errors.Is(err, models.ErrNotFound):
-			slogctx.FromCtx(ctx).Error("Unable get user for customer.",
-				slog.Any("error", err),
-			)
-			return
-		case err != nil && errors.Is(err, models.ErrNotFound):
-			var err error
-			user, err = addCustomerDetailsToUser(ctx, userSvc, subscription.Data.CustomerID)
-			if err != nil {
-				slogctx.FromCtx(ctx).Error("Unable to update customer details.",
-					slog.Any("error", err),
-				)
-				return
-			}
-		}
-
-		ctx = slogctx.With(ctx, "user_id", user.GetID())
-
-		if err := updateUserSubscription(ctx, userSvc, user, subscription.Data); err != nil {
-			slogctx.FromCtx(ctx).Error("Unable to cancel subscription for user.",
-				slog.Any("error", err),
-			)
-			return
+		if err := handleSubscriptionCancelled(ctx, webhook, userSvc); err != nil {
+			slogctx.Warn(ctx, "Handle subscription cancelled webhook failed", slog.Any("error", err))
 		}
 
 	case paddlenotification.EventTypeNameTransactionCompleted:
-		var transaction paddlenotification.TransactionCompleted
-		if err := json.Unmarshal(webhook.RawBody, &transaction); err != nil {
-			slogctx.FromCtx(ctx).Error("Unable to unmarshal transaction completed event.",
-				slog.Any("error", err),
-			)
-			return
-		}
-		ctx = slogctx.With(ctx, "transaction_id", transaction.Data.ID)
-		if transaction.Data.CustomerID == nil {
-			return
+		if err := handleTransactionCompleted(ctx, webhook, userSvc, emailSenderSvc); err != nil {
+			slogctx.Warn(ctx, "Handle transaction completed webhook failed", slog.Any("error", err))
 		}
 
-		ctx = slogctx.With(ctx, "customer_id", transaction.Data.CustomerID)
-
-		user, err := userSvc.GetUserByCustomerID(ctx, *transaction.Data.CustomerID)
-		switch {
-		case err != nil && !errors.Is(err, models.ErrNotFound):
-			slogctx.FromCtx(ctx).Error("Unable get user for customer.",
-				slog.Any("error", err),
-			)
-			return
-		case err != nil && errors.Is(err, models.ErrNotFound):
-			var err error
-			user, err = addCustomerDetailsToUser(ctx, userSvc, *transaction.Data.CustomerID)
-			if err != nil {
-				slogctx.FromCtx(ctx).Error("Unable to update customer details.",
-					slog.Any("error", err),
-				)
-				return
-			}
+	case paddlenotification.EventTypeNameTransactionPaymentFailed:
+		if err := handlePaymentFailed(ctx, webhook); err != nil {
+			slogctx.Warn(ctx, "Handle payment failed webhook failed", slog.Any("error", err))
 		}
 
-		ctx = slogctx.With(ctx, "user_id", user.GetID())
+	default:
+		slogctx.FromCtx(ctx).Warn("Unhandled webhook event.",
+			slog.String("event_type", string(webhook.EventType)),
+		)
+	}
+}
 
-		// Create and send thank you email to user.
+func handleCustomerCreated(ctx context.Context, webhook Webhook, userSvc UserService) error {
+	var customer paddlenotification.CustomerCreated
+	if err := json.Unmarshal(webhook.RawBody, &customer); err != nil {
+		return fmt.Errorf("unmarshal webhook: %w", err)
+	}
+	ctx = slogctx.With(ctx, "customer_id", customer.Data.ID)
+
+	// Retrieve the user associated with the customer email.
+	user, err := userSvc.GetUserByEmail(ctx, customer.Data.Email)
+	if err != nil {
+		return fmt.Errorf("get user by email: %w", err)
+	}
+	ctx = slogctx.With(ctx, "user_id", user.GetID())
+
+	// Update the user's subscription.
+	var userSubscription models.PaddleSubscription
+	if user.HasValidSubscription() {
+		userSubscription, err = user.Subscription.AsPaddleSubscription()
+		if err != nil {
+			return fmt.Errorf("get user subscription: %w", err)
+		}
+	}
+
+	userSubscription.CustomerID = customer.Data.ID
+	user.Subscription = &models.User_Subscription{}
+	if err := user.Subscription.FromPaddleSubscription(userSubscription); err != nil {
+		return fmt.Errorf("update user subscription: %w", err)
+	}
+
+	if err := userSvc.UpdateUser(ctx, user, map[string]any{
+		"subscription_type": models.UserSubscriptionTypePaddle,
+		"subscription":      user.Subscription},
+	); err != nil {
+		return fmt.Errorf("update user: %w", err)
+	}
+
+	slogctx.FromCtx(ctx).Info("Added customer details to user.")
+	return nil
+}
+
+func handleSubscriptionCreated(ctx context.Context, webhook Webhook, userSvc UserService) error {
+	var subscription paddlenotification.SubscriptionCreated
+	if err := json.Unmarshal(webhook.RawBody, &subscription); err != nil {
+		return fmt.Errorf("unmarshal webhook: %w", err)
+	}
+	ctx = slogctx.With(ctx, "subscription_id", subscription.Data.ID)
+	ctx = slogctx.With(ctx, "customer_id", subscription.Data.CustomerID)
+
+	user, err := userSvc.GetUserByCustomerID(ctx, subscription.Data.CustomerID)
+	switch {
+	case err != nil && !errors.Is(err, models.ErrNotFound):
+		return fmt.Errorf("get user by customer id: %w", err)
+	case err != nil && errors.Is(err, models.ErrNotFound):
+		var err error
+		user, err = addCustomerDetailsToUser(ctx, userSvc, subscription.Data.CustomerID)
+		if err != nil {
+			return fmt.Errorf("add customer details to user: %w", err)
+		}
+	}
+
+	ctx = slogctx.With(ctx, "user_id", user.GetID())
+
+	if err := updateUserSubscription(ctx, userSvc, user, subscription.Data); err != nil {
+		return fmt.Errorf("update user subscription: %w", err)
+	}
+
+	slogctx.FromCtx(ctx).Debug("Subscription created.",
+		slog.String("status", string(subscription.Data.Status)),
+	)
+
+	return nil
+}
+
+func handleSubscriptionUpdated(ctx context.Context, webhook Webhook, userSvc UserService) error {
+	var subscription paddlenotification.SubscriptionUpdated
+	if err := json.Unmarshal(webhook.RawBody, &subscription); err != nil {
+		return fmt.Errorf("unmarshal webhook: %w", err)
+	}
+	ctx = slogctx.With(ctx, "subscription_id", subscription.Data.ID)
+	ctx = slogctx.With(ctx, "customer_id", subscription.Data.CustomerID)
+
+	user, err := userSvc.GetUserByCustomerID(ctx, subscription.Data.CustomerID)
+	switch {
+	case err != nil && !errors.Is(err, models.ErrNotFound):
+		return fmt.Errorf("get user by customer id: %w", err)
+	case err != nil && errors.Is(err, models.ErrNotFound):
+		var err error
+		user, err = addCustomerDetailsToUser(ctx, userSvc, subscription.Data.CustomerID)
+		if err != nil {
+			return fmt.Errorf("add customer details to user: %w", err)
+		}
+	}
+
+	ctx = slogctx.With(ctx, "user_id", user.GetID())
+
+	if err := updateUserSubscription(ctx, userSvc, user, subscription.Data); err != nil {
+		return fmt.Errorf("update user subscription: %w", err)
+	}
+
+	slogctx.FromCtx(ctx).Debug("Subscription updated.",
+		slog.String("status", string(subscription.Data.Status)),
+	)
+
+	return nil
+}
+
+func handleSubscriptionCancelled(ctx context.Context, webhook Webhook, userSvc UserService) error {
+	var subscription paddlenotification.SubscriptionCanceled
+	if err := json.Unmarshal(webhook.RawBody, &subscription); err != nil {
+		return fmt.Errorf("unmarshal webhook: %w", err)
+	}
+	ctx = slogctx.With(ctx, "subscription_id", subscription.Data.ID)
+	ctx = slogctx.With(ctx, "customer_id", subscription.Data.CustomerID)
+
+	user, err := userSvc.GetUserByCustomerID(ctx, subscription.Data.CustomerID)
+	switch {
+	case err != nil && !errors.Is(err, models.ErrNotFound):
+		return fmt.Errorf("get user by customer id: %w", err)
+	case err != nil && errors.Is(err, models.ErrNotFound):
+		var err error
+		user, err = addCustomerDetailsToUser(ctx, userSvc, subscription.Data.CustomerID)
+		if err != nil {
+			return fmt.Errorf("add customer details to user: %w", err)
+		}
+	}
+
+	ctx = slogctx.With(ctx, "user_id", user.GetID())
+
+	if err := updateUserSubscription(ctx, userSvc, user, subscription.Data); err != nil {
+		return fmt.Errorf("update user subscription: %w", err)
+	}
+
+	slogctx.FromCtx(ctx).Debug("Subscription cancelled.",
+		slog.String("status", string(subscription.Data.Status)),
+	)
+
+	return nil
+}
+
+func handleTransactionCompleted(
+	ctx context.Context,
+	webhook Webhook,
+	userSvc UserService,
+	emailSenderSvc EmailSender,
+) error {
+	var transaction paddlenotification.TransactionCompleted
+	if err := json.Unmarshal(webhook.RawBody, &transaction); err != nil {
+		return fmt.Errorf("unmarshal webhook: %w", err)
+	}
+	ctx = slogctx.With(ctx, "transaction_id", transaction.Data.ID)
+	if transaction.Data.CustomerID == nil {
+		return nil
+	}
+
+	ctx = slogctx.With(ctx, "customer_id", transaction.Data.CustomerID)
+
+	user, err := userSvc.GetUserByCustomerID(ctx, *transaction.Data.CustomerID)
+	switch {
+	case err != nil && !errors.Is(err, models.ErrNotFound):
+		return fmt.Errorf("get user by customer id: %w", err)
+	case err != nil && errors.Is(err, models.ErrNotFound):
+		var err error
+		user, err = addCustomerDetailsToUser(ctx, userSvc, *transaction.Data.CustomerID)
+		if err != nil {
+			return fmt.Errorf("add customer details to user: %w", err)
+		}
+	}
+
+	ctx = slogctx.With(ctx, "user_id", user.GetID())
+
+	// Create and send thank you email to user.
+	if emailSenderSvc != nil {
 		email, err := resend.NewTemplatedEmail(
 			"subscription-thank-you",
 			resend.WithTo(user.GetEmail()),
@@ -259,38 +261,30 @@ func HandleWebhook(ctx context.Context, userSvc UserService, sender EmailSender,
 			resend.WithVariable("USER_NICKNAME", user.GetNickname()),
 		)
 		if err != nil {
-			slogctx.FromCtx(ctx).Error("Unable to generate thank you email.",
-				slog.Any("error", err),
-			)
-			return
+			return fmt.Errorf("generate thank you email: %w", err)
 		}
-		if err := sender.Send(ctx, resend.WithExistingEmail(email)); err != nil {
-			slogctx.FromCtx(ctx).Error("Unable to send thank you email.",
-				slog.Any("error", err),
-			)
-			return
+		if err := emailSenderSvc.Send(ctx, resend.WithExistingEmail(email)); err != nil {
+			return fmt.Errorf("send thank you email: %w", err)
 		}
-
-		slogctx.FromCtx(ctx).Info("Transaction completed.")
-
-	case paddlenotification.EventTypeNameTransactionPaymentFailed:
-		var transaction paddlenotification.TransactionPaymentFailed
-		if err := json.Unmarshal(webhook.RawBody, &transaction); err != nil {
-			slogctx.FromCtx(ctx).Error("Unable to unmarshal transaction failed event.",
-				slog.Any("error", err),
-			)
-			return
-		}
-		slogctx.FromCtx(ctx).Debug("Transaction payment failed.",
-			slog.String("transaction_id", transaction.Data.ID),
-			slog.String("customer_id", *transaction.Data.CustomerID),
-		)
-		// TODO: Notify customer, handle dunning.
-
-	default:
-		slogctx.FromCtx(ctx).Warn("Unhandled webhook event.",
-			slog.String("event_type", string(webhook.EventType)),
-		)
+	} else {
+		slogctx.Warn(ctx, "Not sending email. No sender service configured.")
 	}
 
+	slogctx.FromCtx(ctx).Info("Transaction completed.")
+
+	return nil
+}
+
+func handlePaymentFailed(ctx context.Context, webhook Webhook) error {
+	var transaction paddlenotification.TransactionPaymentFailed
+	if err := json.Unmarshal(webhook.RawBody, &transaction); err != nil {
+		return fmt.Errorf("unmarshal webhook: %w", err)
+	}
+	slogctx.FromCtx(ctx).Debug("Transaction payment failed.",
+		slog.String("transaction_id", transaction.Data.ID),
+		slog.String("customer_id", *transaction.Data.CustomerID),
+	)
+	// TODO: Notify customer, handle dunning.
+
+	return nil
 }
