@@ -7,14 +7,13 @@
 package layout
 
 import (
-	"github.com/dimmerz92/go-icons/tabler-filled"
-	tableroutline "github.com/dimmerz92/go-icons/tabler-outline"
 	"github.com/immanent-tech/foragd/web/templates/element"
 )
 
 templ InternalPageDock(options ...element.PropertiesOption) {
 	{{
 		currentNav := NavFromCtx(ctx)
+		navItems := NavItems()
 		props := element.NewProperties(options...)
 	}}
 	<footer
@@ -23,54 +22,28 @@ templ InternalPageDock(options ...element.PropertiesOption) {
 		class="dock border-t border-neutral/20 bg-base-200 px-safe text-base-content shadow-sm lg:hidden"
 		{ props.GetAllAttributes()... }
 	>
-		@dockItem("/home",
-			"Home",
-			tablerfilled.Home(templ.Attributes{
-				"class":       "size-6 shrink-0 fill-base-content transition-transform duration-150 ease-in-out group-hover:scale-[1.05] group-active:scale-[0.9]",
-				"aria-hidden": "true"}),
-			currentNav == NavHome,
-		)
-		@dockItem("/subscriptions",
-			"Subscriptions",
-			tableroutline.Rss(templ.Attributes{
-				"class":       "size-6 shrink-0 text-base-content transition-transform duration-150 ease-in-out group-hover:scale-[1.05] group-active:scale-[0.9]",
-				"aria-hidden": "true"}),
-			currentNav == NavSubscriptions,
-		)
-		@dockItem("/articles",
-			"Articles",
-			tablerfilled.FileRss(templ.Attributes{
-				"class":       "size-6 shrink-0 fill-base-content transition-transform duration-150 ease-in-out group-hover:scale-[1.05] group-active:scale-[0.9]",
-				"aria-hidden": "true"}),
-			currentNav == NavArticles,
-		)
-		@dockItem("/favorites",
-			"Favorites",
-			tablerfilled.Heart(templ.Attributes{
-				"class":       "size-6 shrink-0 fill-base-content transition-transform duration-150 ease-in-out group-hover:scale-[1.05] group-active:scale-[0.9]",
-				"aria-hidden": "true"}),
-			currentNav == NavFavorites,
-		)
-		@dockItem("/discover",
-			"Discover",
-			tableroutline.WorldSearch(templ.Attributes{
-				"class":       "size-6 shrink-0 text-base-content transition-transform duration-150 ease-in-out group-hover:scale-[1.05] group-active:scale-[0.9]",
-				"aria-hidden": "true"}),
-			currentNav == NavDiscover,
-		)
+		for _, item := range navItems {
+			@dockItem(item, currentNav == item.Nav)
+		}
 	</footer>
 }
 
-templ dockItem(link, label string, icon templ.Component, highlighted bool) {
+templ dockItem(item NavItem, highlighted bool) {
+	{{
+		icon := item.Icon(templ.Attributes{
+			"class":       item.IconClass("size-6"),
+			"aria-hidden": "true",
+		})
+	}}
 	<a
-		hx-get={ link }
+		hx-get={ item.Path }
 		hx-target={ ContentID.Target() }
 		hx-swap="innerMorph transition:true show:top"
 		hx-sync="#page-dock:drop"
 		hx-push-url="true"
 		hx-browser-indicator="true"
 		hx-nonce={ templ.GetNonce(ctx) }
-		class={ "group", templ.KV("rounded-lg bg-primary/25",highlighted) }
+		class={ "group", templ.KV("rounded-lg bg-primary/25", highlighted) }
 	>
 		<span class="hidden items-center group-[.htmx-request]:inline-flex">
 			<span class="loading loading-md loading-spinner text-base-content"></span>
@@ -78,6 +51,6 @@ templ dockItem(link, label string, icon templ.Component, highlighted bool) {
 		<span class="inline-flex items-center group-[.htmx-request]:hidden">
 			@icon
 		</span>
-		<span class="not-sr-only dock-label">{ label }</span>
+		<span class="not-sr-only dock-label">{ item.Label }</span>
 	</a>
 }

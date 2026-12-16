@@ -7452,9 +7452,6 @@
   .fill-accent {
     fill: var(--color-accent);
   }
-  .fill-base-content {
-    fill: var(--color-base-content);
-  }
   .fill-primary {
     fill: var(--color-primary);
   }
@@ -8499,9 +8496,6 @@
     --tw-scale-y: 95%;
     --tw-scale-z: 95%;
     scale: var(--tw-scale-x) var(--tw-scale-y);
-  }
-  :is(:where(.group):active .group-active\:scale-\[0\.9\]) {
-    scale: 0.9;
   }
   :is(:where(.group):active .group-active\:scale-\[0\.96\]) {
     scale: 0.96;

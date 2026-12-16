@@ -6,15 +6,15 @@
 package layout
 
 import (
-	"github.com/dimmerz92/go-icons/tabler-filled"
-	"github.com/dimmerz92/go-icons/tabler-outline"
-	"github.com/immanent-tech/foragd/models"
+	"fmt"
+
 	"github.com/immanent-tech/foragd/web/templates/element"
 )
 
 templ InternalPageSideBar(options ...element.PropertiesOption) {
 	{{
 		currentNav := NavFromCtx(ctx)
+		navItems := NavItems()
 		props := element.NewProperties(options...)
 	}}
 	<nav
@@ -26,136 +26,43 @@ templ InternalPageSideBar(options ...element.PropertiesOption) {
 		<div class="flex grow flex-col gap-y-5 overflow-y-auto px-6 pb-4">
 			<div class="flex flex-1 flex-col place-items-center">
 				<ul role="list" class="my-auto flex flex-1 flex-col gap-y-8 py-16">
-					<li class={ "w-full flex justify-center", templ.KV("bg-primary/25 rounded-lg border-l-4 border-primary", currentNav == NavHome) }>
-						<a
-							hx-trigger="click,globalShortcutHome"
-							hx-get="/home"
-							hx-target={ ContentID.Target() }
-							hx-swap="innerMorph show:top transition:true"
-							hx-sync="#page-sidebar:drop"
-							hx-push-url="true"
-							hx-browser-indicator="true"
-							hx-nonce={ templ.GetNonce(ctx) }
-							class="group flex shrink-0 cursor-pointer touch-manipulation flex-col items-center justify-center p-2"
-							_="on keydown from body if the event's key is 'h' and event.altKey then send globalShortcutHome end"
-						>
-							<span class="sr-only">Go to Home Page</span>
-							<span class="hidden items-center group-[.htmx-request]:inline-flex">
-								<span class="loading loading-xl loading-spinner text-base-content"></span>
-							</span>
-							<span class="inline-flex items-center group-[.htmx-request]:hidden">
-								@tablerfilled.Home(templ.Attributes{
-									"class":       "size-8 shrink-0 fill-base-content transition-transform duration-150 ease-in-out group-hover:scale-[1.05] group-active:scale-[0.9]",
-									"aria-hidden": "true"})
-							</span>
-							<span class="not-sr-only text-base font-semibold text-base-content">Home</span>
-						</a>
-					</li>
-					{{ filters := models.NewListFilters() }}
-					<li class={ "w-full flex justify-center", templ.KV("bg-primary/25 rounded-lg border-l-4 border-primary", currentNav == NavSubscriptions) }>
-						<a
-							hx-trigger="click,globalShortcutSubscriptions"
-							hx-get="/subscriptions"
-							hx-vals={ templ.JSONString(filters) }
-							hx-target={ ContentID.Target() }
-							hx-swap="innerMorph show:top transition:true"
-							hx-sync="#page-sidebar:drop"
-							hx-browser-indicator="true"
-							hx-nonce={ templ.GetNonce(ctx) }
-							class="group flex shrink-0 cursor-pointer touch-manipulation flex-col items-center justify-center p-2"
-							_="on keydown from body if the event's key is 's' and event.altKey then send globalShortcutSubscriptions end"
-						>
-							<span class="sr-only">Go to Subscriptions</span>
-							<span class="hidden items-center group-[.htmx-request]:inline-flex">
-								<span class="loading loading-xl loading-spinner text-base-content"></span>
-							</span>
-							<span class="inline-flex items-center group-[.htmx-request]:hidden">
-								@tableroutline.Rss(templ.Attributes{
-									"class":       "size-8 shrink-0 text-base-content transition-transform duration-150 ease-in-out group-hover:scale-[1.05] group-active:scale-[0.9]",
-									"aria-hidden": "true"})
-							</span>
-							<span class="not-sr-only text-base font-semibold text-base-content">Subscriptions</span>
-						</a>
-					</li>
-					<li
-						class={ "w-full flex justify-center", templ.KV("bg-primary/25 rounded-lg border-l-4 border-primary", currentNav == NavArticles) }
-					>
-						<a
-							hx-trigger="click,globalShortcutArticles"
-							hx-get="/articles"
-							hx-vals={ templ.JSONString(filters) }
-							hx-target={ ContentID.Target() }
-							hx-swap="innerMorph show:top transition:true"
-							hx-sync="#page-sidebar:drop"
-							hx-browser-indicator="true"
-							hx-nonce={ templ.GetNonce(ctx) }
-							class="group flex shrink-0 cursor-pointer touch-manipulation flex-col items-center justify-center p-2"
-							_="on keydown from body if the event's key is 'a' and event.altKey then send globalShortcutArticles end"
-						>
-							<span class="sr-only">Go to Articles</span>
-							<span class="hidden items-center group-[.htmx-request]:inline-flex">
-								<span class="loading loading-xl loading-spinner text-base-content"></span>
-							</span>
-							<span class="inline-flex items-center group-[.htmx-request]:hidden">
-								@tablerfilled.FileRss(templ.Attributes{
-									"class":       "size-8 shrink-0 fill-base-content transition-transform duration-150 ease-in-out group-hover:scale-[1.05] group-active:scale-[0.9]",
-									"aria-hidden": "true"})
-							</span>
-							<span class="not-sr-only text-base font-semibold text-base-content">Articles</span>
-						</a>
-					</li>
-					<li class={ "w-full flex justify-center", templ.KV("bg-primary/25 rounded-lg border-l-4 border-primary", currentNav ==NavFavorites) }>
-						<a
-							hx-trigger="click,globalShortcutFavorites"
-							hx-get="/favorites"
-							hx-target={ ContentID.Target() }
-							hx-swap="innerMorph show:top transition:true"
-							hx-sync="#page-sidebar:drop"
-							hx-push-url="true"
-							hx-browser-indicator="true"
-							hx-nonce={ templ.GetNonce(ctx) }
-							class="group flex shrink-0 cursor-pointer touch-manipulation flex-col items-center justify-center p-2"
-							_="on keydown from body if the event's key is 'f' and event.altKey then send globalShortcutFavorites end"
-						>
-							<span class="sr-only">Go to Favorites</span>
-							<span class="hidden items-center group-[.htmx-request]:inline-flex">
-								<span class="loading loading-xl loading-spinner text-base-content"></span>
-							</span>
-							<span class="inline-flex items-center group-[.htmx-request]:hidden">
-								@tablerfilled.Heart(templ.Attributes{
-									"class":       "size-8 shrink-0 fill-base-content transition-transform duration-150 ease-in-out group-hover:scale-[1.05] group-active:scale-[0.9]",
-									"aria-hidden": "true"})
-							</span>
-							<span class="not-sr-only text-base font-semibold text-base-content">Favorites</span>
-						</a>
-					</li>
-					<li class={ "w-full flex justify-center", templ.KV("bg-primary/25 rounded-lg border-l-4 border-primary", currentNav ==NavDiscover) }>
-						<a
-							hx-trigger="click,globalShortcutDiscover"
-							hx-get="/discover"
-							hx-target={ ContentID.Target() }
-							hx-swap="innerMorph show:top transition:true"
-							hx-sync="#page-sidebar:drop"
-							hx-push-url="true"
-							hx-browser-indicator="true"
-							hx-nonce={ templ.GetNonce(ctx) }
-							class="group flex shrink-0 cursor-pointer touch-manipulation flex-col items-center justify-center p-2"
-							_="on keydown from body if the event's key is 'n' and event.altKey then send globalShortcutAdd end"
-						>
-							<span class="sr-only">Discover Feeds</span>
-							<span class="hidden items-center group-[.htmx-request]:inline-flex">
-								<span class="loading loading-xl loading-spinner text-base-content"></span>
-							</span>
-							<span class="inline-flex items-center group-[.htmx-request]:hidden">
-								@tableroutline.WorldSearch(templ.Attributes{
-									"class":       "size-8 shrink-0 text-base-content transition-transform duration-150 ease-in-out group-hover:scale-[1.05] group-active:scale-[0.9]",
-									"aria-hidden": "true"})
-							</span>
-							<span class="not-sr-only text-base font-semibold text-base-content">Discover</span>
-						</a>
-					</li>
+					for _, item := range navItems {
+						@sideBarItem(item, currentNav == item.Nav)
+					}
 				</ul>
 			</div>
 		</div>
 	</nav>
+}
+
+templ sideBarItem(item NavItem, active bool) {
+	{{
+		icon := item.Icon(templ.Attributes{
+			"class":       item.IconClass("size-8"),
+			"aria-hidden": "true",
+		})
+	}}
+	<li class={ "w-full flex justify-center", templ.KV("bg-primary/25 rounded-lg border-l-4 border-primary", active) }>
+		<a
+			hx-trigger={ "click," + item.Shortcut }
+			hx-get={ item.Path }
+			hx-target={ ContentID.Target() }
+			hx-swap="innerMorph show:top transition:true"
+			hx-sync="#page-sidebar:drop"
+			hx-browser-indicator="true"
+			hx-nonce={ templ.GetNonce(ctx) }
+			class="group flex shrink-0 cursor-pointer touch-manipulation flex-col items-center justify-center p-2"
+			_={ fmt.Sprintf("on keydown from body if the event's key is '%s' and event.altKey then send %s end", item.Key, item.KeyEvent) }
+			{ item.LinkAttrs()... }
+		>
+			<span class="sr-only">{ item.SRLabel }</span>
+			<span class="hidden items-center group-[.htmx-request]:inline-flex">
+				<span class="loading loading-xl loading-spinner text-base-content"></span>
+			</span>
+			<span class="inline-flex items-center group-[.htmx-request]:hidden">
+				@icon
+			</span>
+			<span class="not-sr-only text-base font-semibold text-base-content">{ item.Label }</span>
+		</a>
+	</li>
 }
