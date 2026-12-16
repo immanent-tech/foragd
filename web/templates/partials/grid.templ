@@ -9,7 +9,7 @@ templ Grid(options ...element.PropertiesOption) {
 	{{ props := element.NewProperties(options...) }}
 	<masonry-grid
 		id="grid-objects"
-		class={ "grid relative grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3 xl:gap-8 p-2", props.GetClasses() }
+		class={ "grid relative grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3 xl:gap-4 p-2", props.GetClasses() }
 		{ props.GetAllAttributes()... }
 		hx-nonce={ templ.GetNonce(ctx) }
 	>

@@ -9566,6 +9566,9 @@
     .xl\:grid-cols-3 {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
+    .xl\:gap-4 {
+      gap: calc(var(--spacing) * 4);
+    }
     .xl\:gap-8 {
       gap: calc(var(--spacing) * 8);
     }
