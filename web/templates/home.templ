@@ -103,6 +103,7 @@ templ homeArticles(articles models.Articles) {
 					hx-get={ routeArticles.String() }
 					hx-target={ layout.ContentID.Target() }
 					hx-swap="innerMorph show:top transition:true"
+					hx-push-url="true"
 					hx-nonce={ templ.GetNonce(ctx) }
 					class="link text-sm text-secondary link-hover"
 				>
@@ -126,6 +127,7 @@ templ homeSubscriptions(subscriptions models.Subscriptions) {
 				<a
 					class="link text-sm text-secondary link-hover"
 					hx-get="/subscriptions"
+					hx-push-url="true"
 					hx-target={ layout.ContentID.Target() }
 					hx-nonce={ templ.GetNonce(ctx) }
 				>All</a>
