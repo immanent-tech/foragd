@@ -502,12 +502,11 @@ templ filterMenu[V ~string](id, label string, currentValue V) {
 				"aria-hidden": "true"})
 		</button>
 		<el-options
-			id={ id }
 			anchor="bottom start"
 			popover
 			class="max-h-60 text-sm w-fit overflow-auto rounded-field bg-base-200 shadow-lg outline-1 outline-neutral/5 [--anchor-gap:--spacing(1)]"
 		>
-			<ul class="menu">
+			<ul id={ id } class="menu">
 				{ children... }
 			</ul>
 		</el-options>
