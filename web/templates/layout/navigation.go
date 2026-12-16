@@ -9,8 +9,9 @@ import (
 	"context"
 
 	"github.com/a-h/templ"
-	"github.com/dimmerz92/go-icons/tabler-filled"
-	"github.com/dimmerz92/go-icons/tabler-outline"
+	tablerfilled "github.com/dimmerz92/go-icons/tabler-filled"
+	tableroutline "github.com/dimmerz92/go-icons/tabler-outline"
+
 	"github.com/immanent-tech/foragd/models"
 )
 
@@ -102,6 +103,7 @@ func NavItems() []NavItem {
 			Key:      "s",
 			KeyEvent: "globalShortcutSubscriptions",
 			Vals:     filters,
+			PushURL:  true,
 			Icon:     tableroutline.Rss,
 		},
 		{
@@ -113,6 +115,7 @@ func NavItems() []NavItem {
 			Key:      "a",
 			KeyEvent: "globalShortcutArticles",
 			Vals:     filters,
+			PushURL:  true,
 			Filled:   true,
 			Icon:     tablerfilled.FileRss,
 		},
