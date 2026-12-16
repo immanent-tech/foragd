@@ -134,13 +134,13 @@ func TestNavItems(t *testing.T) {
 			name: "subscriptions", idx: 1, nav: layout.NavSubscriptions,
 			path: "/subscriptions", label: "Subscriptions", srLabel: "Go to Subscriptions",
 			shortcut: "globalShortcutSubscriptions", key: "s", keyEvent: "globalShortcutSubscriptions",
-			vals: true,
+			pushURL: true, vals: true,
 		},
 		{
 			name: "articles", idx: 2, nav: layout.NavArticles,
 			path: "/articles", label: "Articles", srLabel: "Go to Articles",
 			shortcut: "globalShortcutArticles", key: "a", keyEvent: "globalShortcutArticles",
-			vals: true, filled: true,
+			pushURL: true, vals: true, filled: true,
 		},
 		{
 			name: "favorites", idx: 3, nav: layout.NavFavorites,
@@ -209,7 +209,7 @@ func TestInternalPageSideBar(t *testing.T) {
 	assert.Equal(t, "true", items.Eq(3).Find("a").AttrOr("hx-push-url", ""))
 	assert.Equal(t, "true", items.Eq(4).Find("a").AttrOr("hx-push-url", ""))
 	_, ok = items.Eq(1).Find("a").Attr("hx-push-url")
-	assert.False(t, ok, "subscriptions should not push url")
+	assert.True(t, ok, "subscriptions should push url")
 
 	// hx-vals carries the default list filters as JSON.
 	vals := items.Eq(1).Find("a").AttrOr("hx-vals", "")
