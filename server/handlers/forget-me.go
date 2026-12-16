@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/a-h/templ"
+	slogctx "github.com/veqryn/slog-context"
 
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/providers/resend"
@@ -38,6 +39,11 @@ func (m *Manager) HandleForgetMe() http.HandlerFunc {
 
 func (m *Manager) HandleSubmitForgetMe(emailSender EmailSender) http.HandlerFunc {
 	return func(res http.ResponseWriter, req *http.Request) {
+		if emailSender == nil {
+			slogctx.Warn(req.Context(), "Ignoring forget me request. No email service configured.")
+			return
+		}
+
 		contact, err := mail.ParseAddress(req.FormValue("contact_email"))
 		if err != nil {
 			m.HandleExternalError(&models.APIError{

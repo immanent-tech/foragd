@@ -481,41 +481,25 @@ func (m *Manager) HandleDeactivateAccount(
 				return
 			}
 
-			// If the user added reasons or comments for deactivation, send an email containing those.
-			if len(request.Reasons) > 0 || (request.Comments != nil && *request.Comments != "") {
-				var bodyBuilder strings.Builder
-				bodyBuilder.WriteString("User ID: ")
-				bodyBuilder.WriteString(user.GetID())
-				bodyBuilder.WriteRune('\n')
-				bodyBuilder.WriteString("Contact Email: ")
-				bodyBuilder.WriteString(user.GetEmail())
-				bodyBuilder.WriteRune('\n')
-				bodyBuilder.WriteRune('\n')
-				if len(request.Reasons) > 0 {
-					bodyBuilder.WriteString("Reasons: ")
-					bodyBuilder.WriteString(strings.Join(request.Reasons, ","))
-					bodyBuilder.WriteRune('\n')
+			if emailSender != nil {
+				// If the user added reasons or comments for deactivation, send an email containing those.
+				if len(request.Reasons) > 0 || (request.Comments != nil && *request.Comments != "") {
+					emailBody := buildDeactivateAccountEmail(user, request)
+					if err := emailSender.Send(req.Context(),
+						resend.WithFrom[*resend.Email]("no-reply@foragd.app"),
+						resend.WithReplyTo[*resend.Email](user.GetEmail()),
+						resend.WithTo("support@immanent.tech"),
+						resend.WithSubject[*resend.Email]("Deactivation Details for "+user.GetNickname()),
+						resend.WithTextContent(emailBody),
+						resend.WithTag(resend.TagCategory, resend.TagCategorySupport),
+						resend.WithTag(resend.TagUserID, user.GetID()),
+					); err != nil {
+						slogctx.Warn(req.Context(), "Unable to send email containing deactivation reasons.",
+							slog.Any("error", err))
+					}
 				}
-				if *request.Comments != "" {
-					bodyBuilder.WriteRune('\n')
-					bodyBuilder.WriteString("Comments:")
-					bodyBuilder.WriteRune('\n')
-					bodyBuilder.WriteString(*request.Comments)
-					bodyBuilder.WriteRune('\n')
-				}
-
-				if err := emailSender.Send(req.Context(),
-					resend.WithFrom[*resend.Email]("no-reply@foragd.app"),
-					resend.WithReplyTo[*resend.Email](user.GetEmail()),
-					resend.WithTo("support@immanent.tech"),
-					resend.WithSubject[*resend.Email]("Deactivation Details for "+user.GetNickname()),
-					resend.WithTextContent(bodyBuilder.String()),
-					resend.WithTag(resend.TagCategory, resend.TagCategorySupport),
-					resend.WithTag(resend.TagUserID, user.GetID()),
-				); err != nil {
-					slogctx.Warn(req.Context(), "Unable to send email containing deactivation reasons.",
-						slog.Any("error", err))
-				}
+			} else {
+				slogctx.Warn(req.Context(), "Cannot send confirmation email. Email service not configured.")
 			}
 
 			// Handle deactivation appropriately.
@@ -541,24 +525,28 @@ func (m *Manager) HandleDeactivateAccount(
 
 				slogctx.FromCtx(req.Context()).Info("Deleted trial user.")
 
-				// Create and send deactivation email confirmation.
-				email, err := resend.NewTemplatedEmail(
-					"user-deactivated",
-					resend.WithTo(user.GetEmail()),
-					resend.WithTag(resend.TagCategory, resend.TagCategoryAccount),
-					resend.WithTag(resend.TagUserID, user.GetID()),
-				)
-				if err != nil {
-					slogctx.FromCtx(req.Context()).Warn("Unable to create deactivation email.",
-						slog.String("user_id", user.GetID()),
-						slog.Any("error", err),
+				if emailSender != nil {
+					// Create and send deactivation email confirmation.
+					email, err := resend.NewTemplatedEmail(
+						"user-deactivated",
+						resend.WithTo(user.GetEmail()),
+						resend.WithTag(resend.TagCategory, resend.TagCategoryAccount),
+						resend.WithTag(resend.TagUserID, user.GetID()),
 					)
-				}
-				if err := emailSender.Send(req.Context(), resend.WithExistingEmail(email)); err != nil {
-					slogctx.FromCtx(req.Context()).Warn("Unable to send deactivation email.",
-						slog.String("user_id", user.GetID()),
-						slog.Any("error", err),
-					)
+					if err != nil {
+						slogctx.FromCtx(req.Context()).Warn("Unable to create deactivation email.",
+							slog.String("user_id", user.GetID()),
+							slog.Any("error", err),
+						)
+					}
+					if err := emailSender.Send(req.Context(), resend.WithExistingEmail(email)); err != nil {
+						slogctx.FromCtx(req.Context()).Warn("Unable to send deactivation email.",
+							slog.String("user_id", user.GetID()),
+							slog.Any("error", err),
+						)
+					}
+				} else {
+					slogctx.Warn(req.Context(), "Cannot send confirmation email. Email service not configured.")
 				}
 
 				// Pass to logout handler.
@@ -600,6 +588,31 @@ func (m *Manager) HandleDeactivateAccount(
 			m.NewPartial(templates.DeactivateAccountModal()).Handle().ServeHTTP(res, req)
 		}
 	}
+}
+
+func buildDeactivateAccountEmail(user *models.User, request *models.DeactivationRequest) string {
+	var bodyBuilder strings.Builder
+	bodyBuilder.WriteString("User ID: ")
+	bodyBuilder.WriteString(user.GetID())
+	bodyBuilder.WriteRune('\n')
+	bodyBuilder.WriteString("Contact Email: ")
+	bodyBuilder.WriteString(user.GetEmail())
+	bodyBuilder.WriteRune('\n')
+	bodyBuilder.WriteRune('\n')
+	if len(request.Reasons) > 0 {
+		bodyBuilder.WriteString("Reasons: ")
+		bodyBuilder.WriteString(strings.Join(request.Reasons, ","))
+		bodyBuilder.WriteRune('\n')
+	}
+	if *request.Comments != "" {
+		bodyBuilder.WriteRune('\n')
+		bodyBuilder.WriteString("Comments:")
+		bodyBuilder.WriteRune('\n')
+		bodyBuilder.WriteString(*request.Comments)
+		bodyBuilder.WriteRune('\n')
+	}
+
+	return bodyBuilder.String()
 }
 
 // HandleAddFeedset handles adding a feedset as subscriptions.

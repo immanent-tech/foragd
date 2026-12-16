@@ -172,8 +172,12 @@ func (m *Manager) HandleLoginCallback(
 				m.HandleExternalError(errCreate).ServeHTTP(res, req)
 				return
 			}
-			if err := m.sendNewUserEmails(ctx, emailSender, user); err != nil {
-				log.Warn("Could not send welcome emails.", slog.Any("error", err))
+			if emailSender != nil {
+				if err := m.sendNewUserEmails(ctx, emailSender, user); err != nil {
+					log.Warn("Could not send welcome emails.", slog.Any("error", err))
+				}
+			} else {
+				slogctx.Warn(ctx, "Cannot send new user mail. Email service not configured.")
 			}
 
 		default: // Existing user.
@@ -301,7 +305,18 @@ func (m *Manager) ValidateSubscriptionLimits(
 					m.HandleInternalError(http.StatusInternalServerError, err).ServeHTTP(res, req.WithContext(ctx))
 					return
 				}
-				sendLimitExceededEmail(ctx, senderSvc, user, "subscriptions", nonEmailCount, models.MaxSubscriptions)
+				if senderSvc != nil {
+					sendLimitExceededEmail(
+						ctx,
+						senderSvc,
+						user,
+						"subscriptions",
+						nonEmailCount,
+						models.MaxSubscriptions,
+					)
+				} else {
+					slogctx.Warn(req.Context(), "Cannot send limit exceeded email. No email service configured.")
+				}
 				m.HandleInternalError(
 					http.StatusTooManyRequests,
 					models.ErrSubscriptionLimitExceeded,

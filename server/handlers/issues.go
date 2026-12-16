@@ -61,6 +61,11 @@ func (m *Manager) HandleReportIssue() http.HandlerFunc {
 // HandleSubmitIssue handles processing the user submitted subscription issues form.
 func (m *Manager) HandleSubmitIssue(cache ImageCache, emailSender EmailSender) http.HandlerFunc {
 	return func(res http.ResponseWriter, req *http.Request) {
+		if emailSender == nil {
+			slogctx.Warn(req.Context(), "Ignoring submit issue request. No email service configured.")
+			return
+		}
+
 		// Validate the subscription issue request.
 		request, err := parseMultipartForm[*models.ReportIssueRequest](req)
 		if err != nil {

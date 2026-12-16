@@ -77,6 +77,12 @@ func ExecuteUserEmail(ctx context.Context, job *SerializedJob) error {
 		return errors.New("no services in context")
 	}
 
+	// Bail if no email sender service configured.
+	if services.EmailSender == nil {
+		slogctx.Warn(ctx, "Not running user email job. No sender service configured.")
+		return nil
+	}
+
 	start := time.Now()
 
 	// Get user details.

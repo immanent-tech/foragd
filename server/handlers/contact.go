@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"strings"
 
+	slogctx "github.com/veqryn/slog-context"
+
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/providers/resend"
 	"github.com/immanent-tech/foragd/web/templates"
@@ -31,6 +33,11 @@ func (m *Manager) HandleContact() http.HandlerFunc {
 
 func (m *Manager) HandleSubmitContact(emailSender EmailSender) http.HandlerFunc {
 	return func(res http.ResponseWriter, req *http.Request) {
+		if emailSender == nil {
+			slogctx.Warn(req.Context(), "Ignoring submit contact. No email service configured.")
+			return
+		}
+
 		// Validate the subscription issue request.
 		request, err := parseMultipartForm[*models.ContactRequest](req)
 		if err != nil {
