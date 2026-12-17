@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.9.0](https://github.com/immanent-tech/foragd/compare/v1.8.4...v1.9.0) (2026-12-17)
+
+
+### Features
+
+* ♻️ start making resend an optional component ([725e11c](https://github.com/immanent-tech/foragd/commit/725e11ccd4121babe62722dbcad6adc0d91a084f))
+* **models:** ✨ normalize any language tags in feed/item sources before indexing ([e1f7c31](https://github.com/immanent-tech/foragd/commit/e1f7c31e98c698c430c5a34c6848fee95e8f7365))
+* **service/feeds:** ✨ improved feed updates ([d01a2e8](https://github.com/immanent-tech/foragd/commit/d01a2e84a6b2c9c3beeae2567a7b2383f14c936d))
+
 ## [1.8.4](https://github.com/immanent-tech/foragd/compare/v1.8.3...v1.8.4) (2026-12-16)
 
 
