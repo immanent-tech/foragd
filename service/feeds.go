@@ -23,6 +23,7 @@ import (
 	"sync"
 	"time"
 
+	"codeberg.org/readeck/go-readability/v2"
 	"github.com/go-resty/resty/v2"
 	"github.com/maypok86/otter/v2"
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
@@ -462,6 +463,9 @@ func (s *FeedService) updateFeedData(ctx context.Context, oldData, newData *mode
 		changes["title"] = Change{Old: oldData.GetTitle(), New: newData.GetTitle()}
 	}
 	// Accept any description change.
+	if newData.GetDescription() == "" {
+		s.fetchFeedDescription(ctx, newData)
+	}
 	if oldData.GetDescription() != newData.GetDescription() {
 		changes["description"] = Change{Old: oldData.GetDescription(), New: newData.GetDescription()}
 	}
@@ -470,7 +474,10 @@ func (s *FeedService) updateFeedData(ctx context.Context, oldData, newData *mode
 		changes["link"] = Change{Old: oldData.GetLink(), New: newData.GetLink()}
 	}
 	// Only change domain where new domain is not empty.
-	if newData.Domain != "" && oldData.Domain != newData.Domain {
+	if newData.Domain == "" {
+		updateFeedDomain(ctx, newData)
+	}
+	if oldData.Domain != newData.Domain {
 		changes["domain"] = Change{Old: oldData.Domain, New: newData.Domain}
 	}
 	// Accept any source type change.
@@ -542,6 +549,87 @@ func (s *FeedService) updateFeedData(ctx context.Context, oldData, newData *mode
 	// 	}
 	// }
 	return changes
+}
+
+// fetchFeedDescription attempts to fetch a description for a feed from the opengraph data, or, by extracting
+// readability information from the feed's website.
+func (s *FeedService) fetchFeedDescription(ctx context.Context, feed *models.Feed) {
+	var (
+		og  *htmlx.OpenGraph
+		err error
+	)
+
+	if strings.Contains(feed.GetTitle(), "Google Alert") {
+		feed.Description = new(feed.GetTitle())
+		return
+	}
+
+	log := slogctx.FromCtx(ctx)
+
+	link, err := url.Parse(feed.GetLink())
+	if err != nil {
+		log.Warn("Could not parse feed link", slog.Any("error", err))
+	}
+	sourceURL, err := url.Parse(feed.GetSourceURLs()[0])
+	if err != nil {
+		log.Warn("Could not parse source URL", slog.Any("error", err))
+	}
+
+	// Fetch opengraph data.
+	if link != nil {
+		og, err = htmlx.GetOpengraphData(ctx, s.httpClient, link.String())
+	} else {
+		og, err = htmlx.GetOpengraphData(ctx, s.httpClient, sourceURL.String())
+	}
+	if err != nil {
+		log.Error("Could not get opengraph data.", slog.Any("error", err))
+		feed.Description = nil
+	} else if og.Description != "" {
+		feed.Description = &og.Description
+		log.Info(
+			"Set feed description from opengraph data",
+			slog.String("feed_description", feed.GetDescription()),
+		)
+		return
+	}
+
+	var rd readability.Article
+	if link != nil {
+		rd, err = readability.FromURL(link.String(), 30*time.Second)
+	} else {
+		rd, err = readability.FromURL(sourceURL.String(), 30*time.Second)
+	}
+	if err != nil {
+		log.Error("Could not get readability data.", slog.Any("error", err))
+		feed.Description = nil
+	} else {
+		if rd.Byline() != "" {
+			feed.Description = new(rd.Byline())
+			log.Info(
+				"Set feed description from readability data",
+				slog.String("feed_description", feed.GetDescription()),
+			)
+		}
+	}
+}
+
+// updateFeedDomain sets the domain field for the feed to the domain from either the link or source URL of the feed.
+func updateFeedDomain(ctx context.Context, feed *models.Feed) {
+	link, err := url.Parse(feed.GetLink())
+	if err != nil {
+		slogctx.Warn(ctx, "Could not parse feed link", slog.Any("error", err))
+	}
+	sourceURL, err := url.Parse(feed.GetSourceURLs()[0])
+	if err != nil {
+		slogctx.Warn(ctx, "Could not parse source URL", slog.Any("error", err))
+		return
+	}
+	switch {
+	case link != nil:
+		feed.Domain = link.Host
+	default:
+		feed.Domain = sourceURL.Host
+	}
 }
 
 // SuggestYoutubeFeeds will return a list of youtube feeds that match the given text.
