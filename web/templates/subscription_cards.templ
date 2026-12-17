@@ -186,9 +186,7 @@ templ subscriptionCardFooter(sub *models.Subscription) {
 		</div>
 		<div class="flex items-center justify-between">
 			// Last updated relative timestamp.
-			<p class="mt-2 text-center text-sm/6 tabular-nums font-semibold">
-				@partials.RelativeTime(sub.GetUpdatedDate())
-			</p>
+			@partials.RelativeTime(sub.GetUpdatedDate(), "mt-2 text-center text-sm/6 tabular-nums font-semibold")
 			@subscriptionCardActions(sub)
 		</div>
 	</div>
