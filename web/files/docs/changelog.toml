@@ -10,10 +10,30 @@
 # - minor
 # - patch
 [[releases]]
-version = "v1.7.0"
+version = "v1.9.0"
 date = "Dec 14, 2026"
 type = "minor"
 is_latest = true
+[[releases.changes]]
+type = "new"
+description = """
+Feeds now show their description in the subscriptions settings table.
+"""
+[[releases.changes]]
+type = "improved"
+description = """
+Tweaks to layout of cards to reduce "cavernous" whitespace.
+"""
+[[releases.changes]]
+type = "improved"
+description = """
+More tweaks for performance of various page loads.
+"""
+
+[[releases]]
+version = "v1.7.0"
+date = "Dec 14, 2026"
+type = "minor"
 [[releases.changes]]
 type = "new"
 description = """
