@@ -144,9 +144,8 @@ templ homeSubscriptions(subscriptions models.Subscriptions) {
 					{ generateSubscriptionViewAttributes(ctx,subscription)... }
 				>
 					@subscriptionCardTitle(subscription)
-					<p class="mt-2 text-center text-sm/6 tabular-nums">
-						Updated&nbsp;
-						@partials.RelativeTime(subscription.GetUpdatedDate(), "font-semibold")
+					<p class="mt-2 text-center text-sm/6 tabular-nums font-semibold">
+						@partials.RelativeTime(subscription.GetUpdatedDate())
 					</p>
 				</li>
 			}

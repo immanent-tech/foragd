@@ -191,9 +191,8 @@ templ articleCardBody(article Article) {
 templ articleCardFooter(article Article) {
 	<div class="flex items-center justify-between">
 		// Last updated relative timestamp.
-		<p class="mt-2 text-center text-sm/6 tabular-nums">
-			Updated&nbsp;
-			@partials.RelativeTime(article.GetUpdatedDate(), "font-semibold")
+		<p class="mt-2 text-center text-sm/6 tabular-nums font-semibold">
+			@partials.RelativeTime(article.GetUpdatedDate())
 		</p>
 		@articleCardActions(article)
 	</div>
