@@ -136,7 +136,7 @@ templ Viewer(feed *models.Feed, errMsg *models.UserMessage) {
 									id="url"
 									type="url"
 									name="url"
-									placeholder="https://some.site…"
+									placeholder="https://foragd.app…"
 									class="input join-item w-full bg-base-300/90 input-primary"
 									required
 									spellcheck="false"
@@ -207,15 +207,12 @@ templ Viewer(feed *models.Feed, errMsg *models.UserMessage) {
 					<el-disclosure id="advanced-usage-info" class="contents" hidden>
 						<div class="mt-2 pr-12">
 							<p class="mt-4">
-								You can directly search for feed content for any website from the browser bar by navigating to:
+								You can directly search for feed content for any website from the browser bar by navigating to, for example:
 							</p>
-							<pre class="mt-4 overflow-x-auto text-sm">
-								https://foragd.app/viewer/url/https://some.site
-							</pre>
-							<p class="mt-4">As an example, try this link:</p>
 							<a
 								href="https://foragd.app/viewer/url/https://foragd.app"
-								class="link font-mono text-sm"
+								class="tooltip link font-mono text-sm"
+								data-tip="Click to test the viewer on https://foragd.app"
 							>https://foragd.app/viewer/url/https://foragd.app</a>
 							<p class="mt-4">
 								You can also use this the following bookmarklet. Click the button below to copy the bookmarklet code. In your browser, create a new bookmark and paste the code as the URL.
