@@ -35,22 +35,24 @@ templ SubscriptionCard(idx int, sub *models.Subscription) {
 		element.WithHXNonce(templ.GetNonce(ctx)),
 	) {
 		<input type="hidden" name="selected_subscriptions" value={ sub.GetID() }/>
-		// Show unread count in badge at top right if user wants stats shown.
-		<div class="absolute top-2 right-2">
-			if user := models.UserFromCtx(ctx); user != nil && user.GetSettings().ShowSubscriptionStats {
-				<span class="badge badge-sm badge-primary">
-					if sub.GetUnreadCount() >= 100 {
-						99+ Unread
-					} else {
-						{ sub.GetUnreadCount() } Unread
-					}
-				</span>
-			}
-		</div>
 		// Main card content.
 		<div class="cursor-pointer touch-manipulation" { generateSubscriptionViewAttributes(ctx,sub)... }>
-			@partials.CardHeader(element.WithClasses("pt-12")) {
-				@subscriptionCardHeader(sub)
+			if user := models.UserFromCtx(ctx); user != nil && user.GetSettings().ShowSubscriptionStats {
+				// User requested stats, show unread indicator in top-right.
+				@partials.CardHeader() {
+					<div class="indicator w-full">
+						if sub.GetUnreadCount() >= 100 {
+							<span class="indicator-item badge badge-primary mr-1">99+</span>
+						} else {
+							<span class="indicator-item badge badge-primary mr-1">{ sub.GetUnreadCount() }</span>
+						}
+						@subscriptionCardHeader(sub)
+					</div>
+				}
+			} else {
+				@partials.CardHeader() {
+					@subscriptionCardHeader(sub)
+				}
 			}
 			@partials.CardBody(element.WithClasses("flex-1")) {
 				if templ.GetChildren(ctx) != nil {
@@ -65,35 +67,41 @@ templ SubscriptionCard(idx int, sub *models.Subscription) {
 }
 
 templ subscriptionCardHeader(sub *models.Subscription) {
-	// Thumbnail and title.
-	@subscriptionCardTitle(sub)
-	// List of categories (if any).
-	if len(sub.GetCategories(0)) > 0 {
-		<div class="mt-2">
-			@subscriptionCategoryBadges(sub)
-		</div>
-	}
+	<div class="flex flex-col">
+		// Thumbnail and title.
+		@subscriptionCardTitle(sub)
+		// Description (if any).
+		if  feed := sub.Feed; feed != nil && feed.GetDescription() != "" {
+			<div class="tooltip tooltip-bottom tooltip-end" data-tip={ feed.GetDescription() }>
+				<p
+					class="mt-2 line-clamp-2 font-serif text-sm/6 w-full"
+					data-disable-scripting
+					hx-ignore
+				>{ feed.GetDescription() }</p>
+			</div>
+		}
+		// List of categories (if any).
+		if len(sub.GetCategories(0)) > 0 {
+			<div class="mt-2">
+				@subscriptionCategoryBadges(sub)
+			</div>
+		}
+	</div>
 }
 
 // subscriptionCardTitle renders a thumbnail and title for the description.
 templ subscriptionCardTitle(sub *models.Subscription) {
 	<div class="flex">
-		<div class="mr-4 shrink-0">
+		<div class="mr-4 shrink-0 self-center">
 			@thumbnail(models.NewRemoteImage(sub.GetImage(), sub.GetTitle()), sub.GetTitle())
 		</div>
 		<div>
-			// Title.
-			<h3 id={ "sub-title-" + sub.GetID() } class="m-0 min-w-0 card-title line-clamp-2 font-serif text-lg text-balance group-hover:underline">{ sub.GetTitle() }</h3>
-			// Description (if any).
-			if  feed := sub.Feed; feed != nil && feed.GetDescription() != "" {
-				<div class="tooltip tooltip-bottom tooltip-end" data-tip={ feed.GetDescription() }>
-					<p
-						class="mt-2 line-clamp-2 font-serif text-sm/6 w-full"
-						data-disable-scripting
-						hx-ignore
-					>{ feed.GetDescription() }</p>
-				</div>
-			}
+			<h3
+				id={ "sub-title-" + sub.GetID() }
+				class="m-0 min-w-0 card-title line-clamp-2 font-serif text-lg text-balance group-hover:underline"
+			>
+				{ sub.GetTitle() }
+			</h3>
 		</div>
 	</div>
 }
