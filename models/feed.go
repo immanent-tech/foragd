@@ -98,8 +98,14 @@ func NewFeed(ctx context.Context, feedURLStr string, existingID FeedID, source *
 		Authors:      source.GetAuthors(),
 		Contributors: source.GetContributors(),
 		Copyright:    source.GetRights(),
-		Language:     source.GetLanguage(),
 		Categories:   source.GetCategories(),
+	}
+
+	// If the feed has a language tag, normalize and add it.
+	if source.GetLanguage() != nil {
+		if lang, err := NormalizeLang(*source.GetLanguage()); err != nil {
+			feed.Language = &lang
+		}
 	}
 
 	// Set the published date. If no published date in the source, set it to unix epoch.

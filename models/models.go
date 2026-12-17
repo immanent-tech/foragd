@@ -11,7 +11,10 @@ import (
 	"fmt"
 	"iter"
 	"net/mail"
+	"strings"
 	"time"
+
+	"golang.org/x/text/language"
 )
 
 func init() {
@@ -57,6 +60,17 @@ func ValidateDatetime(dt time.Time) (bool, error) {
 	default:
 		return true, nil
 	}
+}
+
+// NormalizeLang will normalize a string containing any kind of language code into a properly formatted BCP 47 language
+// code.
+func NormalizeLang(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	tag, err := language.BCP47.Parse(raw) // case-insensitive, accepts "_" or "-"
+	if err != nil && tag == language.Und {
+		return "", err
+	}
+	return tag.String(), nil
 }
 
 type Email interface {

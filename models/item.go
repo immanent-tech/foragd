@@ -143,12 +143,18 @@ func NewFeedItem(source *feeds.Item, feed *Feed) *Item {
 		Authors:      source.GetAuthors(),
 		Contributors: source.GetContributors(),
 		Copyright:    source.GetRights(),
-		Language:     source.GetLanguage(),
 		Categories:   source.GetCategories(),
 		FeedTitle:    feed.GetTitle(),
 	}
 
 	// Add additional optional fields if present
+
+	// If the item has a language tag, normalize and add it.
+	if source.GetLanguage() != nil {
+		if lang, err := NormalizeLang(*source.GetLanguage()); err != nil {
+			item.Language = &lang
+		}
+	}
 
 	// Comments RSS feed.
 	if commentsRSS := source.GetCommentRSS(); commentsRSS != "" {
