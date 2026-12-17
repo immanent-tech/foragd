@@ -27,6 +27,8 @@ var cfg = Config{
 type Config struct {
 	// ProjectID is the project ID. Sourced from the environment, otherwise the internal metadata server.
 	ProjectID string `koanf:"project" validate:"required"`
+	// Is the GCP region in which the project is active.
+	Region string `koanf:"region" validate:"required"`
 	// InstanceID is the ID of the instances. Sourced from the internal metadata server. Will be an empty string if not
 	// running in GCP.
 	InstanceID string
