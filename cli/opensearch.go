@@ -181,12 +181,11 @@ func (c *OSMLInitCmd) Run() error {
 		return fmt.Errorf("create ml client: %w", err)
 	}
 
-	connectorID, modelID, err := mlc.Configure(ctx)
-	if err != nil {
+	if err := schema.ConfigureMLConnectors(ctx, mlc); err != nil {
 		return fmt.Errorf("configure connector: %w", err)
 	}
 
-	slogctx.Info(ctx, "ML Configured", slog.String("connector_id", connectorID), slog.String("model_id", modelID))
+	slogctx.Info(ctx, "ML Configured")
 
 	return nil
 }

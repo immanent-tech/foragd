@@ -6,7 +6,6 @@
 package ml
 
 import (
-	"context"
 	"fmt"
 
 	"github.com/opensearch-project/opensearch-go/v5/plugins/ml"
@@ -52,31 +51,13 @@ func NewClient(osc *opensearch.Client) (*Client, error) {
 	if err != nil {
 		return nil, fmt.Errorf("load config: %w", err)
 	}
-	return &Client{Client: ml.NewClient(osc.Client.Client), cfg: cfg}, nil
+	client := &Client{
+		Client: ml.NewClient(osc.Client.Client),
+		cfg:    cfg,
+	}
+	return client, nil
 }
 
-// Configure performs initial configuration or updates of the OpenSearch ML config. This includes creating/updating the
-// model connector and the models themselves.
-func (c *Client) Configure(ctx context.Context) (string, string, error) {
-	// If the model already exists, undeploy it first.
-	// if exists, err := c.modelExists(ctx, c.cfg.ModelID); err == nil && exists {
-	// 	resp, err := c.Model.UndeployModel(ctx, ml.UndeployModelReq{
-	// 		ModelID: c.cfg.ModelID,
-	// 	})
-	// 	if err != nil {
-	// 		return "", "", opensearch.HandleError("undeploy model", resp, err)
-	// 	}
-	// }
-	// Configure the connector.
-	// connectorID, err := c.ConfigureMLConnector(ctx)
-	// if err != nil {
-	// 	return "", "", fmt.Errorf("configure connector: %w", err)
-	// }
-	// Configure the model.
-	// modelID, err := c.ConfigureModel(ctx, connectorID)
-	// if err != nil {
-	// 	return "", "", fmt.Errorf("configure model: %w", err)
-	// }
-	// return connectorID, modelID, nil
-	return "", "", nil
+func (c *Client) GetEnvironment() config.Environment {
+	return c.cfg.app.GetAppEnvironment()
 }

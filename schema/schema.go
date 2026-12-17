@@ -13,9 +13,13 @@ import (
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
 	slogctx "github.com/veqryn/slog-context"
 
+	"github.com/immanent-tech/go-base/config"
+
+	gcp "github.com/immanent-tech/foragd/providers/google"
 	"github.com/immanent-tech/foragd/providers/opensearch"
 	"github.com/immanent-tech/foragd/providers/opensearch/indices"
 	"github.com/immanent-tech/foragd/providers/opensearch/indices/ism"
+	"github.com/immanent-tech/foragd/providers/opensearch/ml"
 )
 
 const (
@@ -176,6 +180,7 @@ func (c *IndexConfig) UpdateTemplates(ctx context.Context, osc *opensearch.Clien
 	// Perform any index specific actions.
 	switch c.index {
 	case ItemsIndex:
+		//
 		// Items ingest pipeline.
 		// if err := ingest.NewIngestPipeline(
 		// 	ctx,
@@ -243,5 +248,46 @@ func (c *IndexConfig) UpdateAlias(ctx context.Context, osc *opensearch.Client, a
 		slog.String("alias", alias),
 		slog.String("target", c.Name),
 	)
+	return nil
+}
+
+// ConfigureMLConnectors configures ML connectors.
+func ConfigureMLConnectors(ctx context.Context, client *ml.Client) error {
+	// Determine connector(s) to use based on the environment.
+	switch client.GetEnvironment() {
+	case config.EnvProduction:
+		gcpCfg, err := gcp.LoadConfig()
+		if err != nil {
+			return fmt.Errorf("load gcp config: %w", err)
+		}
+		if err := ml.ConfigureMLConnectors(
+			ctx,
+			client.Connector,
+			ItemsVertexAIConnectorDoc(gcpCfg.ProjectID, gcpCfg.Region, 1),
+			ItemsVertexAIConnectorQuery(gcpCfg.ProjectID, gcpCfg.Region, 1),
+		); err != nil {
+			return fmt.Errorf("configure ML connectors: %w", err)
+		}
+	}
+	// If the model already exists, undeploy it first.
+	// if exists, err := c.modelExists(ctx, c.cfg.ModelID); err == nil && exists {
+	// 	resp, err := c.Model.UndeployModel(ctx, ml.UndeployModelReq{
+	// 		ModelID: c.cfg.ModelID,
+	// 	})
+	// 	if err != nil {
+	// 		return "", "", opensearch.HandleError("undeploy model", resp, err)
+	// 	}
+	// }
+	// Configure the connector.
+	// connectorID, err := c.ConfigureMLConnector(ctx)
+	// if err != nil {
+	// 	return "", "", fmt.Errorf("configure connector: %w", err)
+	// }
+	// Configure the model.
+	// modelID, err := c.ConfigureModel(ctx, connectorID)
+	// if err != nil {
+	// 	return "", "", fmt.Errorf("configure model: %w", err)
+	// }
+	// return connectorID, modelID, nil
 	return nil
 }

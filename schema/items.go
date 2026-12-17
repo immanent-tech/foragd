@@ -182,7 +182,7 @@ const (
 	MLModelQueryID     = "vertexai-model-query"
 )
 
-func NewVertexAIConnectorDoc(projectID, region string, version int) *ml.VertexAIConnector {
+func ItemsVertexAIConnectorDoc(projectID, region string, version int) *ml.VertexAIConnector {
 	return &ml.VertexAIConnector{
 		ID:          MLConnectorDocID,
 		Name:        "Vertex AI embeddings (documents)",
@@ -227,7 +227,7 @@ func NewVertexAIConnectorDoc(projectID, region string, version int) *ml.VertexAI
 	}
 }
 
-func NewVertexAIConnectorQuery(projectID, region string, version int) *ml.VertexAIConnector {
+func ItemsVertexAIConnectorQuery(projectID, region string, version int) *ml.VertexAIConnector {
 	return &ml.VertexAIConnector{
 		ID:          MLConnectorQueryID,
 		Name:        "Vertex AI embeddings (queries)",
