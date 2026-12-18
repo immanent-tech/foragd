@@ -17,6 +17,8 @@ import 'leaflet-html'
 import './android-billing'
 // Custom masonry grid.
 import './hx-masonry'
+// Scroll position save/restore for htmx history navigations.
+import './scroll-restore'
 
 // Make sure back button after logout does not show cached data.
 //
