@@ -178,23 +178,31 @@ func NewFeedItem(source *feeds.Item, feed *Feed) *Item {
 	}
 
 	// Add timestamps.
-
-	if pubDate := source.GetPublishedDate(); pubDate != nil {
-		item.Published = pubDate.UTC()
-	} else {
+	sourcePublished := source.GetPublishedDate()
+	sourceUpdated := source.GetUpdatedDate()
+	switch {
+	case sourcePublished != nil:
+		// Item only has published timestamp. Set published.
+		item.Published = sourcePublished.UTC()
+	case sourceUpdated != nil:
+		// Item only has updated timestamp. Set published = updated.
+		item.Published = sourceUpdated.UTC()
+		item.Updated = new(sourceUpdated.UTC())
+	case !feed.GetTimestamp().IsZero():
+		// Item has no published timestamp but feed has timestamp. Use feed timestamp.
+		item.Published = feed.GetTimestamp()
+	default:
+		// Item has no published or updated timestamps. Set published = timestamp.
 		item.Published = item.Timestamp
 	}
-	if updDate := source.GetUpdatedDate(); updDate != nil {
-		item.Updated = new(updDate.UTC())
-	}
-
-	// Add YouTube extension data if found.
-	addYoutubeExtension(source, item)
 
 	// Check for a valid published timestamp. If not valid, set the published timestamp to the feed's updated timestamp.
 	if valid, _ := ValidateDatetime(item.Published); !valid {
 		item.Published = feed.GetTimestamp()
 	}
+
+	// Add YouTube extension data if found.
+	addYoutubeExtension(source, item)
 
 	return item
 }
