@@ -1255,6 +1255,8 @@ func (s *SubscriptionService) getSubscriptionUnreadCounts(
 			unreadItems = append(readItems, s.GetUnreadItems()...)
 		}
 
+		since := mostRecent(k, user.GetMaxHistory()).Format("2006-01-02T15:04:05Z")
+
 		groupedFilters[k.Format(time.DateTime)] = search.BoolQuery(
 			search.WithBoolMustNot(
 				// Don't include read items.
@@ -1271,8 +1273,8 @@ func (s *SubscriptionService) getSubscriptionUnreadCounts(
 				search.BoolQuery(
 					search.WithBoolMinimumShouldMatch(1),
 					search.WithBoolShould(
-						search.SinceQuery("published", k),
-						search.SinceQuery("updated", k),
+						search.SinceQuery("published", since),
+						search.SinceQuery("updated", since),
 					),
 				),
 			),
