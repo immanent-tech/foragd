@@ -463,7 +463,7 @@ func (s *FeedService) updateFeedData(ctx context.Context, oldData, newData *mode
 		changes["title"] = Change{Old: oldData.GetTitle(), New: newData.GetTitle()}
 	}
 	// Accept any description change.
-	if newData.GetDescription() == "" {
+	if oldData.GetDescription() == "" && newData.GetDescription() == "" {
 		s.fetchFeedDescription(ctx, newData)
 	}
 	if oldData.GetDescription() != newData.GetDescription() {
@@ -474,7 +474,7 @@ func (s *FeedService) updateFeedData(ctx context.Context, oldData, newData *mode
 		changes["link"] = Change{Old: oldData.GetLink(), New: newData.GetLink()}
 	}
 	// Only change domain where new domain is not empty.
-	if newData.Domain == "" {
+	if oldData.Domain == "" && newData.Domain == "" {
 		updateFeedDomain(ctx, newData)
 	}
 	if oldData.Domain != newData.Domain {
