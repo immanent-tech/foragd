@@ -157,7 +157,7 @@ templ listSubscriptionsGrid(response *models.ListSubscriptionsResponse) {
 templ SubscriptionLatestArticles(articles []*models.Article) {
 	if len(articles) > 0 {
 		<div class="mt-auto h-full">
-			<ul class="latest-items menu menu-vertical">
+			<ul class="latest-items menu menu-vertical w-full">
 				for article := range slices.Values(articles) {
 					@latestItemSummary(&article.Item)
 				}
