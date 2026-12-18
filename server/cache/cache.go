@@ -55,6 +55,7 @@ func (d *dirCache) Copy(_ context.Context, key string, buf io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("open file: %w", err)
 	}
+	defer data.Close()
 
 	_, err = io.Copy(buf, data)
 	if err != nil {
