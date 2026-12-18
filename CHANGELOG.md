@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.11.0](https://github.com/immanent-tech/foragd/compare/v1.10.0...v1.11.0) (2026-12-18)
+
+
+### Features
+
+* **templates:** ✨ improved scroll restore ([8c3a20b](https://github.com/immanent-tech/foragd/commit/8c3a20b67c3103a916daa98fcbe23bcdd3ab5480))
+
+
+### Bug Fixes
+
+* **service/subscriptions:** 🔧 fix view filter ([ae05ae9](https://github.com/immanent-tech/foragd/commit/ae05ae91aba4ea5102a27272ade56d9cce750d8a))
+
 ## [1.10.0](https://github.com/immanent-tech/foragd/compare/v1.9.0...v1.10.0) (2026-12-18)
 
 
