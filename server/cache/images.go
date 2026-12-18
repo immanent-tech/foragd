@@ -179,6 +179,8 @@ func HandleImage(cache *ImageCache) http.HandlerFunc {
 		imgType := chi.URLParam(req, "imgType")
 		imgKey := chi.URLParam(req, "*")
 
+		res.Header().Set("Cache-Control", cacheControlHeaderValue)
+
 		imgBuf, ok := bufPool.Get().(*bytes.Buffer)
 		if !ok {
 			res.WriteHeader(http.StatusInternalServerError)
@@ -223,7 +225,6 @@ func HandleImage(cache *ImageCache) http.HandlerFunc {
 		}
 
 		// Return success.
-		res.Header().Set("Cache-Control", cacheControlHeaderValue)
 		res.WriteHeader(http.StatusOK)
 	}
 }
