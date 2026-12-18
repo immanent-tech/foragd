@@ -46,7 +46,7 @@ const (
 	maxPooledBufSize = 1 << 20
 
 	// fetchTimeout bounds the whole upstream fetch (including any Zyte fallback), independent of the client.
-	fetchTimeout = 45 * time.Second
+	fetchTimeout = 10 * time.Second
 	// saveTimeout bounds the background cache write.
 	saveTimeout = 15 * time.Second
 )
