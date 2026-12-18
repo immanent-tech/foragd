@@ -63,7 +63,6 @@ func buildRouter(services *services, appCfg *config.AppConfig) *chi.Mux {
 		middlewares.SetClient,
 		middlewares.Otel,
 		middleware.Compress(cfg.CompressionLevel, cfg.CompressionMimetypes...),
-		services.session.LoadAndSave,
 		htmx.SetupHTMX,
 	)
 
@@ -94,6 +93,7 @@ func buildRouter(services *services, appCfg *config.AppConfig) *chi.Mux {
 
 	// External Pages.
 	router.Group(func(r chi.Router) {
+		r.Use(services.session.LoadAndSave)
 		// Landing and features.
 		r.Get("/", handlerMgr.HandleLanding())
 		r.Route("/features", func(r chi.Router) {
@@ -184,6 +184,7 @@ func buildRouter(services *services, appCfg *config.AppConfig) *chi.Mux {
 	// Authenticated routes.
 	router.Group(func(r chi.Router) {
 		r.Use(
+			services.session.LoadAndSave,
 			services.breadcrumbs.Recorder,
 			middlewares.ExtractUserFromSession(services.users, services.auth, services.session),
 			middlewares.RequireValidUser,
