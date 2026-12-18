@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.10.0](https://github.com/immanent-tech/foragd/compare/v1.9.0...v1.10.0) (2026-12-18)
+
+
+### Features
+
+* **providers/google/gcs:** ⚡ implement a size-based in-memory cache in front of gcs buckets ([14c388d](https://github.com/immanent-tech/foragd/commit/14c388dc5e3982cd0f9a3e717aef905bbe567488))
+* **providers/google:** ➕ expose region as a config option ([caadf5a](https://github.com/immanent-tech/foragd/commit/caadf5a80d2b202f0c516c9331dde722001eca63))
+
+
+### Bug Fixes
+
+* **models:** 🔧 fix setting published/updated on items ([e2ea183](https://github.com/immanent-tech/foragd/commit/e2ea18396feb658efeaa8d3a83f59cfa0d21ec73))
+* **server:** ⚡ don't use session on every route ([4414951](https://github.com/immanent-tech/foragd/commit/4414951513e772cbac5196ebb84e219c5c9b91e1))
+* **server:** 🔧 close file when method returns ([2c5a023](https://github.com/immanent-tech/foragd/commit/2c5a02306ed4077ccbdaf3db013017e11555f385))
+* **server:** 🔧 make sure header is saved before first write ([ea8aea5](https://github.com/immanent-tech/foragd/commit/ea8aea5b2c8f1ce8e5cf08e70915eaf2fa8e6977))
+* **service/feed:** 🔧 fix update logic ([e27ad68](https://github.com/immanent-tech/foragd/commit/e27ad684df8fb711b0f7d1bdcc3e6a61f68e58c7))
+* **templates/subscriptions:** 🔧 latest articles lists should be full width ([5c0fa9c](https://github.com/immanent-tech/foragd/commit/5c0fa9c7deb8dffebc939b4582e8a6fbaa1df71f))
+
+
+### Performance Improvements
+
+* **server:** ⚡ reduce fetch timeout for image proxy requests ([8a3fb55](https://github.com/immanent-tech/foragd/commit/8a3fb55d418f8e87299ffc6fe523c01d020c56b3))
+
 ## [1.9.0](https://github.com/immanent-tech/foragd/compare/v1.8.4...v1.9.0) (2026-12-17)
 
 
