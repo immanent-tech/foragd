@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.11.1](https://github.com/immanent-tech/foragd/compare/v1.11.0...v1.11.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **models:** 🔧 actually respect upto for paginating subscriptions ([1d47a41](https://github.com/immanent-tech/foragd/commit/1d47a41e2b76dbc79f80c24ee20c4afb1be85f23))
+* **service/subscriptions:** 🔧 warn instead of returning error when search subscription stats cannot be calculated ([ea5848c](https://github.com/immanent-tech/foragd/commit/ea5848c8ec567ba2d336355a816f44f79280a9a7))
+
 ## [1.11.0](https://github.com/immanent-tech/foragd/compare/v1.10.0...v1.11.0) (2026-12-18)
 
 
