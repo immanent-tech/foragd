@@ -775,7 +775,12 @@ func (s Subscriptions) Sort(sort Sort) Subscriptions {
 // Paginate will paginate through a slice of subscriptions, returning a new slice of subscriptions and the next
 // pagination value (if any).
 func (s Subscriptions) Paginate(filters *ListFilters) (Subscriptions, Pagination) {
-	upto := filters.GetFrom() + filters.GetSize()
+	var upto int
+	if filters.Upto != nil {
+		upto = *filters.Upto
+	} else {
+		upto = filters.GetFrom() + filters.GetSize()
+	}
 	return s[filters.GetFrom():min(upto, len(s))], Pagination{From: upto, Size: new(DefaultSize)}
 }
 
