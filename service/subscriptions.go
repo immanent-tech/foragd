@@ -834,7 +834,12 @@ func (s *SubscriptionService) UpdateSubscriptionDynamicInfo(
 					// Get timestamp of latest search result.
 					lastUpdate, totalHits, err := s.itemsSvc.getSearchResultsStats(searchCtx, &request)
 					if err != nil {
-						return fmt.Errorf("get search last update: %w", err)
+						slogctx.Warn(
+							ctx,
+							"Could not get search subscription stats",
+							slog.String("subscription_id", subscription.GetID()),
+							slog.Any("error", err),
+						)
 					}
 					subscription.SetLastUpdate(lastUpdate)
 					subscription.SetUnreadCount(int(totalHits))
