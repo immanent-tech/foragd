@@ -582,7 +582,7 @@ func (s *FeedService) fetchFeedDescription(ctx context.Context, feed *models.Fee
 		og, err = htmlx.GetOpengraphData(ctx, s.httpClient, sourceURL.String())
 	}
 	if err != nil {
-		log.Error("Could not get opengraph data.", slog.Any("error", err))
+		log.Debug("Could not get opengraph data.", slog.Any("error", err))
 		feed.Description = nil
 	} else if og.Description != "" {
 		feed.Description = &og.Description
@@ -600,7 +600,7 @@ func (s *FeedService) fetchFeedDescription(ctx context.Context, feed *models.Fee
 		rd, err = readability.FromURL(sourceURL.String(), 30*time.Second)
 	}
 	if err != nil {
-		log.Error("Could not get readability data.", slog.Any("error", err))
+		log.Debug("Could not get readability data.", slog.Any("error", err))
 		feed.Description = nil
 	} else {
 		if rd.Byline() != "" {
