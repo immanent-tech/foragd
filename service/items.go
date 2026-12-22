@@ -152,7 +152,7 @@ func (s *ItemService) GetItems(ctx context.Context, ids ...models.ItemID) (model
 	if err != nil {
 		return nil, fmt.Errorf("bulk get items: %w", err)
 	}
-	if len(items) > len(ids) {
+	if len(items) < len(ids) {
 		slogctx.Warn(ctx, "Fetched items is less than requested items.")
 	}
 	// Otter's bulk loader can return values that are nil. Filter those out.
