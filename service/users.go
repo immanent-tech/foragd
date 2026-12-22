@@ -58,11 +58,16 @@ func LoadUsersService(ctx context.Context, osc *opensearch.Client) (*UserService
 				)
 				switch {
 				case err == nil:
-					if users, _, err := resp.ExtractHits[*models.User](); err != nil {
+					users, _, err := resp.ExtractHits[*models.User]()
+					if err != nil {
 						return models.User{}, fmt.Errorf("extract user: %w", err)
-					} else {
-						return *users[0], nil
 					}
+					if len(users) == 0 {
+						// Zero hits: report otter.ErrNotFound so GetUserByExternalID maps it to
+						// models.ErrNotFound instead of panicking on an empty hit list.
+						return models.User{}, fmt.Errorf("get doc: %w", otter.ErrNotFound)
+					}
+					return *users[0], nil
 				case isNotFound(err):
 					return models.User{}, fmt.Errorf("get doc: %w: %w", otter.ErrNotFound, err)
 				default:
@@ -195,7 +200,7 @@ func (s *UserService) getUserBy(ctx context.Context, query search.QueryOption) (
 			return users[0], nil
 		}
 	case err == nil && len(resp.Hits.Hits) == 0:
-		return nil, fmt.Errorf("get doc: %w: %w", models.ErrNotFound, err)
+		return nil, fmt.Errorf("get doc: %w", models.ErrNotFound)
 	default:
 		return nil, fmt.Errorf("get doc: %w", err)
 	}
