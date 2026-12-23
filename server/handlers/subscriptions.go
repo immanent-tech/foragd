@@ -954,6 +954,9 @@ func (m *Manager) HandleAddSearchSubscription(
 			if err != nil {
 				m.HandleInternalError(http.StatusUnprocessableEntity, err).ServeHTTP(res, req)
 			}
+			if request == nil {
+				request = models.NewSearchRequest()
+			}
 			page := &AddSubscription{
 				Page: m.NewPage("/subscriptions/add",
 					WithSummary("Add a Subscription"),
