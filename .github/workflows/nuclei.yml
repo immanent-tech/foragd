@@ -17,7 +17,7 @@ jobs:
           persist-credentials: false
 
       - name: Run Nuclei and export SARIF
-        uses: projectdiscovery/nuclei-action@v3
+        uses: projectdiscovery/nuclei-action@cc153d0541e1adf8a42bbe31c0a4fb2376147538 # v3.1.1
         with:
           config: |
             target:
@@ -25,7 +25,7 @@ jobs:
             sarif-export: results.sarif
 
       - name: Upload SARIF
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         if: success()
         with:
           sarif_file: results.sarif
