@@ -810,66 +810,82 @@ templ manageGroupSubscription(action string, request *models.GroupSubscriptionRe
 							<legend class="text-lg font-medium">Subscriptions</legend>
 							<label class="fieldset">
 								<span class="label">Add Subscriptions</span>
-								<div class="join mt-2 sm:mt-0">
-									<el-autocomplete id="suggestions" class="join">
-										<input
-											id="subscription-suggestion"
-											name="suggestion_text"
-											class="input join-item bg-base-300 brightness-95 input-primary"
-											placeholder="Subscription..."
-											_="on keydown[key=='Enter'] send subscriptionSuggestionSelected then halt the event"
-										/>
-										<button
-											type="button"
-											class="btn join-item btn-primary"
-											aria-label="Show subscription suggestions"
-										>
-											@tableroutline.ChevronDown(templ.Attributes{"class": "transform not-in-aria-expanded:rotate-0 in-aria-expanded:-rotate-180"})
-										</button>
-										<el-options
-											popover
-											anchor="bottom start"
-											class="max-h-60 w-(--input-width) overflow-auto rounded-box bg-base-200 shadow-lg outline-1 outline-neutral/5 [--anchor-gap:--spacing(1)]"
-										>
-											<ul class="menu">
-												for subscription := range slices.Values(request.SuggestedSubscriptions) {
-													<li>
-														<el-option value={ subscription.GetTitle() }>
-															<input type="hidden" name={ "suggestions[" + subscription.GetID() + "]" } value={ subscription.GetTitle() }/>
-															{ subscription.GetTitle() }
-														</el-option>
-													</li>
-												}
-											</ul>
-										</el-options>
-									</el-autocomplete>
-									<button
-										hx-post="/subscriptions/group/add"
-										hx-target="#subscriptions"
-										hx-encoding="application/x-www-form-urlencoded"
-										hx-include="#suggestions,#subscriptions"
-										hx-swap="beforeend"
-										hx-trigger="click, subscriptionSuggestionSelected from:body"
+								<div class="input input-primary relative mt-2 w-full bg-base-300/80">
+									<input
+										id="subscription-suggestion"
+										type="text"
+										name="suggestion_text"
+										placeholder="Search for a subscription…"
+										autocomplete="off"
+										role="combobox"
+										aria-expanded="false"
+										aria-controls="subscription-search-results"
+										hx-get="/subscriptions/search"
+										hx-trigger="keyup changed delay:300ms from:#subscription-suggestion"
+										hx-include="#subscription-suggestion,#subscriptions"
+										hx-target="#subscription-search-results"
+										hx-swap="innerHTML"
+										hx-indicator="#subscription-search-loading"
 										hx-nonce={ templ.GetNonce(ctx) }
+										_="on htmx:after:request(successful) call #subscription-suggestions-popover.showPopover()"
+									/>
+									<button
+										popovertarget="subscription-suggestions-popover"
 										type="button"
-										class="btn join-item btn-secondary"
-										_="on htmx:after:request set #subscription-suggestion.value to ''"
-										aria-label="Add subscription to group"
+										class="focus:outline-primary"
 									>
-										@tableroutline.Plus(templ.Attributes{"aria-hidden": "true"})
+										<span class="sr-only">Show/hide suggestions</span>
+										@tableroutline.ChevronDown(templ.Attributes{"class": "pointer-events-none flex-none transform text-base-content transition-transform duration-200 not-in-aria-expanded:rotate-0 in-aria-expanded:-rotate-180", "aria-hidden": "true"})
 									</button>
+									<span
+										id="subscription-search-loading"
+										class="loading loading-spinner loading-sm htmx-indicator absolute top-1/2 right-3 -translate-y-1/2"
+									></span>
+									<el-popover
+										id="subscription-suggestions-popover"
+										anchor="bottom end"
+										popover
+										role="listbox"
+										aria-label="Search suggestions"
+										class="max-h-[90dvh] w-full divide-y divide-primary/80 overflow-y-auto rounded-box bg-base-200 shadow-sm outline-1 -outline-offset-1 outline-base-content/15 [--anchor-gap:22px] sm:max-w-3xl sm:[--anchor-offset:22px]"
+									>
+										<ul
+											id="subscription-search-results"
+											role="listbox"
+										></ul>
+									</el-popover>
 								</div>
 							</label>
 							<div class="fieldset">
-								<span class="label">Existing Subscriptions</span>
+								<span class="label">
+									Subscriptions in Group
+									(<span id="subscriptions-count" _="on groupSubscriptionsChanged from document put #subscriptions.querySelectorAll('button').length into me">{ len(request.Subscriptions) }</span>)
+								</span>
 								<div
 									id="subscriptions"
-									class="flex flex-wrap items-center gap-2"
+									class="flex max-h-48 flex-wrap items-center gap-2 overflow-y-auto"
 								>
 									for id, name := range request.Subscriptions {
 										@AddSubscriptionToGroup(id, name)
 									}
 								</div>
+								if len(request.Subscriptions) == 0 {
+									<p
+										id="no-subscriptions"
+										class="text-sm italic opacity-70"
+										_="
+                                        on groupSubscriptionsChanged from document
+                                            if #subscriptions.querySelectorAll('button').length > 0
+                                                add .hidden to me
+                                            else
+                                                remove .hidden from me
+                                            end
+                                        "
+									>
+										No subscriptions added yet. Search above and select subscriptions to add to this
+										group.
+									</p>
+								}
 							</div>
 						</fieldset>
 						// Article Filters.
@@ -889,13 +905,48 @@ templ manageGroupSubscription(action string, request *models.GroupSubscriptionRe
 templ AddSubscriptionToGroup(id, name string) {
 	<button
 		class="btn btn-outline btn-sm hover:btn-error"
-		_="on click remove me"
+		data-subscription-id={ id }
+		_="on click remove me then send groupSubscriptionsChanged to document"
 		aria-label={ "Remove " + name + " from group" }
 	>
 		<input type="hidden" name={ "subscriptions[" + id + "]" } value={ name }/>
 		{ name }
 		@tableroutline.X(templ.Attributes{"class": "size-4", "aria-hidden": "true"})
 	</button>
+}
+
+// SubscriptionSearchResults renders subscriptions matching a search query as options for adding to a group
+// subscription. Each option posts the subscription's ID to the server, which responds with a chip for the group.
+templ SubscriptionSearchResults(subscriptions models.Subscriptions) {
+	for subscription := range slices.Values(subscriptions) {
+		<li role="option">
+			<button
+				type="button"
+				class="btn btn-ghost btn-sm w-full justify-start gap-2 font-normal"
+				data-subscription-id={ string(subscription.GetID()) }
+				hx-post="/subscriptions/group/add"
+				hx-vals={ fmt.Sprintf(`{"subscription_id":"%s"}`, subscription.GetID()) }
+				hx-target="#subscriptions"
+				hx-swap="beforeend"
+				_="on htmx:after:swap send groupSubscriptionsChanged"
+				hx-nonce={ templ.GetNonce(ctx) }
+			>
+				@tableroutline.Plus(templ.Attributes{"class": "size-4 shrink-0", "aria-hidden": "true"})
+				<span class="truncate">{ subscription.GetTitle() }</span>
+			</button>
+		</li>
+	}
+}
+
+// NoSubscriptionSearchResults renders a message shown when no subscriptions match the given search text.
+templ NoSubscriptionSearchResults(text string) {
+	<li class="px-3 py-2 text-sm italic opacity-70">
+		if text != "" {
+			No subscriptions match “{ text }”.
+		} else {
+			No subscriptions available to add.
+		}
+	</li>
 }
 
 templ EditEmailSubscription(request *models.EditEmailSubscriptionRequest, breadcrumbs Breadcrumbs) {

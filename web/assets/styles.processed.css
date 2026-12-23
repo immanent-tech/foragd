@@ -2482,6 +2482,9 @@
   .top-0 {
     top: 0px;
   }
+  .top-1\/2 {
+    top: calc(1 / 2 * 100%);
+  }
   .top-2 {
     top: calc(var(--spacing) * 2);
   }
@@ -2500,6 +2503,9 @@
   }
   .right-2 {
     right: calc(var(--spacing) * 2);
+  }
+  .right-3 {
+    right: calc(var(--spacing) * 3);
   }
   .right-5 {
     right: calc(var(--spacing) * 5);
@@ -6403,6 +6409,9 @@
   .max-h-40 {
     max-height: calc(var(--spacing) * 40);
   }
+  .max-h-48 {
+    max-height: calc(var(--spacing) * 48);
+  }
   .max-h-60 {
     max-height: calc(var(--spacing) * 60);
   }
@@ -6435,15 +6444,15 @@
     .loading-md {
       width: calc(var(--size-selector, 0.25rem) * 6);
     }
+    .loading-sm {
+      width: calc(var(--size-selector, 0.25rem) * 5);
+    }
     .loading-xl {
       width: calc(var(--size-selector, 0.25rem) * 8);
     }
     .loading-xs {
       width: calc(var(--size-selector, 0.25rem) * 4);
     }
-  }
-  .w-\(--input-width\) {
-    width: var(--input-width);
   }
   .w-0 {
     width: 0px;
@@ -6582,6 +6591,10 @@
   }
   .-translate-x-1\/2 {
     --tw-translate-x: calc(calc(1 / 2 * 100%) * -1);
+    translate: var(--tw-translate-x) var(--tw-translate-y);
+  }
+  .-translate-y-1\/2 {
+    --tw-translate-y: calc(calc(1 / 2 * 100%) * -1);
     translate: var(--tw-translate-x) var(--tw-translate-y);
   }
   .translate-y-4 {
@@ -7247,6 +7260,12 @@
   }
   .bg-base-300 {
     background-color: var(--color-base-300);
+  }
+  .bg-base-300\/80 {
+    background-color: var(--color-base-300);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-base-300) 80%, transparent);
+    }
   }
   .bg-base-300\/90 {
     background-color: var(--color-base-300);
@@ -8111,6 +8130,9 @@
   }
   .opacity-60 {
     opacity: 60%;
+  }
+  .opacity-70 {
+    opacity: 70%;
   }
   .opacity-90 {
     opacity: 90%;
@@ -9427,6 +9449,9 @@
     }
     .sm\:\[--anchor-offset\:12px\] {
       --anchor-offset: 12px;
+    }
+    .sm\:\[--anchor-offset\:22px\] {
+      --anchor-offset: 22px;
     }
     .sm\:\[--anchor-offset\:42px\] {
       --anchor-offset: 42px;

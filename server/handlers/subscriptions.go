@@ -585,10 +585,6 @@ func (m *Manager) HandleEditSubscription(subSvc SubscriptionsService) http.Handl
 				groupedSubscriptions.GetFeedIDs(),
 				groupedSubscriptions.GetCategories(),
 			)
-			request.SuggestedSubscriptions = allSubscriptions.
-				FilterByType(models.SubscriptionTypeFeed).
-				ExcludeIDs(subscription.GroupData.GetGroupedSubscriptionIDs()...)
-
 			// Generate page template.
 			page.template = templates.EditGroupSubscription(request, m.Breadcrumbs)
 		case models.SubscriptionTypeEmail:
@@ -1081,23 +1077,13 @@ func (m *Manager) HandleAddGroupSubscription(
 		case http.MethodGet:
 			// Get suggested categories from existing subscriptions.
 			suggestedCategories := getCategorySuggestions(req.Context()).Limit(10).GetCategories()
-			// Get suggested suggested subscriptions.
-			allSubscriptions := models.SubscriptionsFromCtx(req.Context())
-			if allSubscriptions == nil {
-				m.HandleInternalError(
-					http.StatusInternalServerError,
-					fmt.Errorf("get user subscriptions: %w", models.ErrCtxValueNotFound),
-				).ServeHTTP(res, req)
-				return
-			}
-			suggestedSubscriptions := allSubscriptions.FilterByType(models.SubscriptionTypeFeed)
 
 			page := &AddSubscription{
 				Page: m.NewPage("/subscriptions/add",
 					WithSummary("Add a Subscription"),
 					WithDescription("Add a new group subscription"),
 					WithTemplate(templates.AddGroupSubscription(
-						models.NewGroupSubscriptionRequest(suggestedSubscriptions, suggestedCategories),
+						models.NewGroupSubscriptionRequest(nil, suggestedCategories),
 						m.Breadcrumbs,
 					)),
 				),
@@ -1151,22 +1137,68 @@ func (m *Manager) HandleAddSubscriptionToGroup() http.HandlerFunc {
 			m.HandleInternalError(http.StatusUnprocessableEntity, err).ServeHTTP(res, req)
 			return
 		}
-
-		// Ignore request to add subscription that is already in the group.
-		if slices.Contains(slices.Collect(maps.Values(request.ExistingSubscriptions)), request.SuggestionText) {
-			m.HandleInternalError(http.StatusConflict, errors.New("subscription already in group")).ServeHTTP(res, req)
+		// Ignore if subscription already added.
+		if slices.Contains(slices.Collect(maps.Keys(request.ExistingSubscriptions)), request.SubscriptionID) {
+			res.WriteHeader(http.StatusConflict)
 			return
 		}
-		for subscriptionID, subscriptionName := range request.Suggestions {
-			if subscriptionName == request.SuggestionText {
-				m.NewPartial(templates.AddSubscriptionToGroup(
-					subscriptionID,
-					subscriptionName,
-				)).Handle().ServeHTTP(res, req)
-				return
+
+		allSubscriptions := models.SubscriptionsFromCtx(req.Context())
+		if allSubscriptions == nil {
+			m.HandleInternalError(
+				http.StatusInternalServerError,
+				fmt.Errorf("get user subscriptions: %w", models.ErrCtxValueNotFound),
+			).ServeHTTP(res, req)
+			return
+		}
+
+		subscription := allSubscriptions.GetByID(request.SubscriptionID)
+		if subscription == nil {
+			m.HandleInternalError(
+				http.StatusNotFound,
+				fmt.Errorf("add subscription to group: subscription %s not found", request.SubscriptionID),
+			).ServeHTTP(res, req)
+			return
+		}
+		m.NewPartial(templates.AddSubscriptionToGroup(
+			string(subscription.GetID()),
+			subscription.GetTitle(),
+		)).Handle().ServeHTTP(res, req)
+	}
+}
+
+// groupSubscriptionSearchLimit is the maximum number of subscription suggestions returned when searching for
+// subscriptions to add to a group subscription.
+const groupSubscriptionSearchLimit = 15
+
+// HandleSearchSubscriptionsForGroup handles search requests for subscriptions to add to a group subscription. Only a
+// small page of results is returned, so the user's full subscription list is never sent to the client. Subscriptions
+// already added to the group are excluded from the results.
+func (m *Manager) HandleSearchSubscriptionsForGroup(svc SubscriptionsService) http.HandlerFunc {
+	return func(res http.ResponseWriter, req *http.Request) {
+		text := validation.SanitizeInput(req.FormValue("suggestion_text"))
+		// Collect the IDs of the subscriptions already added to the group, so they aren't suggested again.
+		var ignored []models.SubscriptionID
+		for key := range req.Form {
+			if id, ok := strings.CutPrefix(key, "subscriptions["); ok {
+				ignored = append(ignored, models.SubscriptionID(strings.TrimSuffix(id, "]")))
 			}
 		}
-		res.WriteHeader(http.StatusNoContent)
+		subscriptions, err := svc.GetSubscriptionSuggestions(req.Context(), text, groupSubscriptionSearchLimit, ignored)
+		if err != nil && !errors.Is(err, models.ErrNotFound) {
+			slogctx.FromCtx(req.Context()).Error("Unable to search subscriptions.",
+				slog.Any("error", err),
+			)
+			res.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		// Only feed subscriptions may be added to a group.
+		subscriptions = subscriptions.FilterByType(models.SubscriptionTypeFeed)
+		if errors.Is(err, models.ErrNotFound) || len(subscriptions) == 0 {
+			m.NewPartial(templates.NoSubscriptionSearchResults(text)).Handle().ServeHTTP(res, req)
+			return
+		}
+		m.NewPartial(templates.SubscriptionSearchResults(subscriptions)).Handle().ServeHTTP(res, req)
 	}
 }
 

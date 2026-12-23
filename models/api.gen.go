@@ -105,11 +105,8 @@ type AddSubscriptionToGroupRequest struct {
 	// ExistingSubscriptions is the existing subscriptions in the group.
 	ExistingSubscriptions map[SubscriptionID]string `form:"subscriptions" json:"existing_subscriptions,omitempty"`
 
-	// SuggestionText is the name of the new subscription to add.
-	SuggestionText string `form:"suggestion_text" json:"suggestion_text" validate:"required"`
-
-	// Suggestions is the subscription suggestions.
-	Suggestions map[SubscriptionID]string `form:"suggestions" json:"suggestions"`
+	// SubscriptionID is the unique ID of a subscription.
+	SubscriptionID SubscriptionID `form:"subscription_id" json:"subscription_id" validate:"required,startswith=sub_"`
 }
 
 // AddSubscriptionToSearchRequest is a request to add a new subscription to a search subscription.

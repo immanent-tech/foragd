@@ -160,22 +160,8 @@ components:
         is a request to add a new subscription to a group subscription.
       type: object
       required:
-        - suggestion_text
-        - suggestions
+        - subscription_id
       properties:
-        suggestion_text:
-          description: >
-            is the name of the new subscription to add.
-          type: string
-          x-oapi-codegen-extra-tags:
-            form: "suggestion_text"
-            validate: "required"
-        suggestions:
-          description: >
-            is the subscription suggestions.
-          x-go-type: "map[SubscriptionID]string"
-          x-oapi-codegen-extra-tags:
-            form: "suggestions"
         existing_subscriptions:
           description: >
             is the existing subscriptions in the group.
@@ -183,6 +169,8 @@ components:
           x-oapi-codegen-extra-tags:
             form: "subscriptions"
           x-go-type-skip-optional-pointer: true
+        subscription_id:
+          $ref: "models.yaml#/components/schemas/SubscriptionID"
     AddSubscriptionToSearchRequest:
       description: >
         is a request to add a new subscription to a search subscription.

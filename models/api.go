@@ -116,12 +116,9 @@ func (r *AddSubscriptionToGroupRequest) Validate() error {
 }
 
 func (r *AddSubscriptionToGroupRequest) Sanitise() error {
-	r.SuggestionText = validation.SanitizeInput(r.SuggestionText)
+	r.SubscriptionID = validation.SanitizeInput(r.SubscriptionID)
 	for k, v := range r.ExistingSubscriptions {
 		r.ExistingSubscriptions[k] = validation.SanitizeInput(v)
-	}
-	for k, v := range r.Suggestions {
-		r.Suggestions[k] = validation.SanitizeInput(v)
 	}
 	return nil
 }
