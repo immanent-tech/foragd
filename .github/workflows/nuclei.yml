@@ -1,0 +1,32 @@
+name: nuclei-sarif
+
+on:
+  push: {}
+  pull_request: {}
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Run Nuclei and export SARIF
+        uses: projectdiscovery/nuclei-action@v3
+        with:
+          config: |
+            target:
+              - https://foragd.app
+            sarif-export: results.sarif
+
+      - name: Upload SARIF
+        uses: github/codeql-action/upload-sarif@v3
+        if: success()
+        with:
+          sarif_file: results.sarif
+          category: nuclei-results
