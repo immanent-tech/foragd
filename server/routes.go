@@ -224,6 +224,8 @@ func buildRouter(services *services, appCfg *config.AppConfig) *chi.Mux {
 			r.Get("/", handlerMgr.HandleListSubscriptions(services.subscriptions))
 			r.Group(func(r chi.Router) {
 				r.Use(htmx.RequireHTMX)
+				// Search subscriptions to add to a group subscription.
+				r.Get("/search", handlerMgr.HandleSearchSubscriptionsForGroup(services.subscriptions))
 				r.Post("/categories", handlerMgr.ListCategories(services.subscriptions, services.items))
 				r.Post("/languages", handlerMgr.ListLanguages(services.subscriptions, services.items))
 				r.Post("/updates", handlerMgr.HandleListSubscriptionsUpdates(services.items))
@@ -237,6 +239,8 @@ func buildRouter(services *services, appCfg *config.AppConfig) *chi.Mux {
 			})
 			r.Route("/add", func(r chi.Router) {
 				r.Get("/", handlerMgr.HandleAddSubscription())
+				r.Get("/group", handlerMgr.HandleAddGroupSubscription(services.subscriptions, services.users))
+				r.Get("/search", handlerMgr.HandleAddSearchSubscription(services.subscriptions, services.users))
 				r.Group(func(r chi.Router) {
 					r.Use(htmx.RequireHTMX)
 					r.Post("/suggestions", handlerMgr.HandleSuggestFeeds(services.feeds))
@@ -249,11 +253,7 @@ func buildRouter(services *services, appCfg *config.AppConfig) *chi.Mux {
 							services.emailSender,
 						),
 					)
-					// Add search subscription.
-					r.Get("/search", handlerMgr.HandleAddSearchSubscription(services.subscriptions, services.users))
 					r.Post("/search", handlerMgr.HandleAddSearchSubscription(services.subscriptions, services.users))
-					// Add group subscription.
-					r.Get("/group", handlerMgr.HandleAddGroupSubscription(services.subscriptions, services.users))
 					r.Post("/group", handlerMgr.HandleAddGroupSubscription(services.subscriptions, services.users))
 					r.Post("/feedset", handlerMgr.HandleAddFeedset(services.feeds, services.subscriptions))
 					r.Post("/category", handlerMgr.HandleSubscriptionCategories())
