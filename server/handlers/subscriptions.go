@@ -892,7 +892,7 @@ func (m *Manager) HandleSuggestFeeds(feeds FeedService) http.HandlerFunc {
 				slogctx.FromCtx(req.Context()).Warn("Unable generate youtube suggestions.",
 					slog.Any("error", err),
 				)
-				m.NewPartial(templates.ShowNoSuggestions(text)).Handle().ServeHTTP(res, req)
+				m.NewPartial(templates.ShowSuggestionError(text)).Handle().ServeHTTP(res, req)
 				return
 			}
 			m.NewPartial(templates.ShowFeedSuggestions(results)).Handle().ServeHTTP(res, req)
@@ -903,7 +903,7 @@ func (m *Manager) HandleSuggestFeeds(feeds FeedService) http.HandlerFunc {
 				slogctx.FromCtx(req.Context()).Warn("Unable generate google news suggestions.",
 					slog.Any("error", err),
 				)
-				m.NewPartial(templates.ShowNoSuggestions(text)).Handle().ServeHTTP(res, req)
+				m.NewPartial(templates.ShowSuggestionError(text)).Handle().ServeHTTP(res, req)
 				return
 			}
 			m.NewPartial(templates.ShowFeedSuggestions(results)).Handle().ServeHTTP(res, req)
@@ -916,7 +916,7 @@ func (m *Manager) HandleSuggestFeeds(feeds FeedService) http.HandlerFunc {
 				slogctx.FromCtx(req.Context()).Warn("Unable generate feed suggestions.",
 					slog.Any("error", err),
 				)
-				m.NewPartial(templates.ShowNoSuggestions(text)).Handle().ServeHTTP(res, req)
+				m.NewPartial(templates.ShowSuggestionError(text)).Handle().ServeHTTP(res, req)
 				return
 			}
 			m.NewPartial(templates.ShowFeedSuggestions(results)).Handle().ServeHTTP(res, req)

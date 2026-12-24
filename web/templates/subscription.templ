@@ -590,6 +590,35 @@ templ ShowNoSuggestions(text string) {
 	</div>
 }
 
+// ShowSuggestionError is rendered when the suggestion service fails. It keeps the empty state honest
+// (the request failed, it did not return no results) and offers a retry affordance.
+templ ShowSuggestionError(text string) {
+	<div class="flex">
+		<div class="mr-4 shrink-0 self-center">
+			@tableroutline.AlertTriangle(templ.Attributes{"class": "size-16 text-error", "aria-hidden": "true"})
+		</div>
+		<div>
+			<h2 class="text-lg font-semibold">Something went wrong.</h2>
+			<p class="mt-1 text-neutral">
+				We could not load suggestions for <strong>{ text }</strong> just now. This is likely a temporary
+				problem. Please try again.
+			</p>
+			<button
+				type="button"
+				class="btn btn-sm btn-outline btn-secondary mt-3"
+				hx-post="/subscriptions/add/suggestions"
+				hx-target="#subscription-suggestions"
+				hx-include="#add-subscription-search,#suggestion-source"
+				hx-indicator="#suggestions-loading"
+				hx-nonce={ templ.GetNonce(ctx) }
+			>
+				@tableroutline.Refresh(templ.Attributes{"class": "size-4", "aria-hidden": "true"})
+				Try again
+			</button>
+		</div>
+	</div>
+}
+
 // AddSearchSubscription is a page for adding a new search subscription.
 templ AddSearchSubscription(request *models.SearchSubscriptionRequest, breadcrumbs Breadcrumbs) {
 	// Change the sort order to newest first as in most cases, when creating a search subscription. Users will be
