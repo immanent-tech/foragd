@@ -394,13 +394,11 @@ templ AddFeedSubscription(request *models.FeedSubscriptionRequest) {
 						</ul>
 						// Loading skeleton.
 						<div id="suggestions-loading" class="group">
-							<div id="discover-loading" class="group">
-								<div class="mt-8 hidden w-full group-[.htmx-request]:inline-flex sm:max-w-5xl">
-									<div class="grid relative grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3 xl:gap-8 p-2">
-										@partials.CardSkeleton()
-										@partials.CardSkeleton()
-										@partials.CardSkeleton()
-									</div>
+							<div class="mt-8 hidden w-full group-[.htmx-request]:inline-flex sm:max-w-5xl">
+								<div class="grid relative grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3 xl:gap-8 p-2">
+									@partials.CardSkeleton()
+									@partials.CardSkeleton()
+									@partials.CardSkeleton()
 								</div>
 							</div>
 						</div>
@@ -420,13 +418,12 @@ templ AddFeedSubscription(request *models.FeedSubscriptionRequest) {
 								@tableroutline.Plus(templ.Attributes{"class": "text-secondary", "aria-hidden": "true"})
 								<div class="card-title text-secondary">Add a Group Subscription</div>
 							</div>
-							<p>Combine muliple feed subscriptions into one. Filter across all articles.</p>
+							<p>Combine multiple feed subscriptions into one. Filter across all articles.</p>
 						</div>
 						<div
 							class="card-body cursor-pointer touch-manipulation rounded-box bg-base-200 hover:border hover:border-secondary hover:shadow-md active:scale-[0.98]"
 							hx-get="/subscriptions/add/search"
 							hx-target={ layout.ContentID.Target() }
-							hx-include="#search-filters"
 							hx-push-url="true"
 							hx-nonce={ templ.GetNonce(ctx) }
 						>
@@ -442,28 +439,30 @@ templ AddFeedSubscription(request *models.FeedSubscriptionRequest) {
 								<div class="card-title text-secondary">Subscribe to email newsletters</div>
 							</div>
 							{{ user := models.UserFromCtx(ctx) }}
-							<div id="subscription-email" class="group">
-								if user.Settings.SubscriptionEmail == nil {
-									<p>Generate an email for subscribing to email newsletters.</p>
-									<button
-										hx-post="/settings/account/newsletters"
-										hx-target="#subscription-email"
-										hx-swap="innerMorph transition:true"
-										hx-nonce={ templ.GetNonce(ctx) }
-										class="btn btn-primary"
-									>
-										<span class="hidden items-center group-[.htmx-request]:inline-flex">
-											<span class="loading mr-3 loading-spinner"></span>
-											<span class="text-sm/6">Processing</span>
-										</span>
-										<span class="inline-flex items-center group-[.htmx-request]:hidden">
-											<span>Generate email address</span>
-										</span>
-									</button>
-								} else {
-									@ShowSubscriptionEmail(*user.Settings.SubscriptionEmail)
-								}
-							</div>
+							if user != nil && user.GetSettings() != nil {
+								<div id="subscription-email" class="group">
+									if user.GetSettings().SubscriptionEmail == nil {
+										<p>Generate an email for subscribing to email newsletters.</p>
+										<button
+											hx-post="/settings/account/newsletters"
+											hx-target="#subscription-email"
+											hx-swap="innerMorph transition:true"
+											hx-nonce={ templ.GetNonce(ctx) }
+											class="btn btn-primary"
+										>
+											<span class="hidden items-center group-[.htmx-request]:inline-flex">
+												<span class="loading mr-3 loading-spinner"></span>
+												<span class="text-sm/6">Processing</span>
+											</span>
+											<span class="inline-flex items-center group-[.htmx-request]:hidden">
+												<span>Generate email address</span>
+											</span>
+										</button>
+									} else {
+										@ShowSubscriptionEmail(*user.GetSettings().SubscriptionEmail)
+									}
+								</div>
+							}
 						</div>
 					</div>
 				</div>

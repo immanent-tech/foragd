@@ -198,7 +198,6 @@ templ feedSuggestion(feed *models.Feed, items models.Items) {
 							hx-disable="this"
 							hx-encoding="multipart/form-data"
 							hx-nonce={ templ.GetNonce(ctx) }
-							data-suggestionid={ "#suggestion-" + feed.GetID() }
 							_="on htmx:after:request(successful) remove me"
 						>
 							<span class="hidden items-center group-[.htmx-request]:inline-flex">
