@@ -580,10 +580,11 @@ templ ShowNoSuggestions(text string) {
 			<h2 class="text-lg font-semibold">No results.</h2>
 			<p class="mt-1 text-neutral">
 				We could not find any good matches for <strong>{ text }</strong>.
-				if !strings.HasPrefix(text,"http") {
-					Try entering the URL of the website you want to subscribe to and Foragd will try to find its feed.
+				if !strings.HasPrefix(text, "http") {
+					Double-check your keywords or add additional ones to focus the search. You can also try entering the
+					URL of the website you want to subscribe to and Foragd will try to find its feed.
 				} else {
-					Double-check the keywords you've entered or add additional ones to focus the search.
+					Double-check the URL for typos, or try entering keywords to search instead.
 				}
 			</p>
 		</div>
