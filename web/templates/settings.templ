@@ -1253,15 +1253,36 @@ templ ShowSubscriptionEmail(email string) {
 		<label for="newsletter-email">This is your unique subscription email. Use it in place of your own email to subscribe to email newsletters.</label>
 	</div>
 	<div class="join w-full join-vertical sm:join-horizontal">
+		<el-copyable id="viewer-bookmarklet" class="hidden">{ viewerBookmarklet }</el-copyable>
+		<button command="--copy" commandfor="viewer-bookmarklet" class="btn btn-neutral">
+			<span class="in-data-copied:hidden">Copy bookmarklet code</span>
+			<span class="not-in-data-copied:hidden">Copied!</span>
+		</button>
 		<input id="newsletter-email" type="text" class="input join-item w-full input-primary" value={ email } readonly/>
 		<button
+			type="button"
 			class="btn join-item btn-outline btn-primary"
-			_={ "on click set currentValue to (my innerHTML) then writeText('" + email + "') on navigator.clipboard put 'Copied!' into me wait 1s put currentValue into me" }
+			aria-label="Copy subscription email address to clipboard"
+			_="on click
+				set currentValue to (my innerHTML)
+				try
+					writeText('{ email }') on navigator.clipboard
+					put 'Copied!' into me
+					put 'Subscription email address copied to clipboard.' into #newsletter-copy-status
+					wait 1s
+					put currentValue into me
+				catch
+					put 'Copy failed.' into me
+					put 'Copy failed. Select the email address and copy it manually.' into #newsletter-copy-status
+				end"
 		>
 			@tableroutline.Copy(templ.Attributes{"aria-hidden": "true"})
 			<span class="sr-only">Copy</span>
 		</button>
 	</div>
+	// Live region so screen reader users hear copy success or failure; the visible button
+	// content changes alone are not announced.
+	<span id="newsletter-copy-status" class="sr-only" aria-live="polite"></span>
 }
 
 templ themeCards() {
