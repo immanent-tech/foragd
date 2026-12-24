@@ -330,7 +330,7 @@ templ AddFeedSubscription(request *models.FeedSubscriptionRequest, source string
 								placeholder = "Search keywords..."
 							}
 						}}
-						<ol>
+						<ol class="list-inside list-decimal">
 							<li>Choose a <span class="font-semibold">source</span> to search in: the web, YouTube, Google News, etc.</li>
 							<li>Enter search terms (see notes below) as appropriate.</li>
 						</ol>
@@ -351,10 +351,10 @@ templ AddFeedSubscription(request *models.FeedSubscriptionRequest, source string
 									placeholder={ placeholder }
 									hx-post="/subscriptions/add/suggestions"
 									hx-target="#subscription-suggestions"
-									hx-trigger="keyup changed delay:500ms, keyup[key=='Enter' && this.value != ''], search[this.value != ''], load[this.value != '']"
+									hx-trigger="keyup[this.value.length >= 2] delay:500ms, keyup[key=='Enter' && this.value.length >= 2], search[this.value.length >= 2], load[this.value != ''], change[this.value.length >= 2] from:#suggestion-source"
 									hx-sync="this:replace"
 									hx-indicator="#suggestions-loading"
-									hx-include="[name='suggestion_source']"
+									hx-include="#suggestion-source"
 									hx-nonce={ templ.GetNonce(ctx) }
 									_="
 									on htmx:before:request set #subscription-suggestions.innerHTML to '' then set @aria-busy of #subscription-suggestions to 'true' then add @hidden to #suggestions-initial
@@ -370,7 +370,6 @@ templ AddFeedSubscription(request *models.FeedSubscriptionRequest, source string
 								<select
 									id="suggestion-source"
 									name="suggestion_source"
-									class="shrink"
 									_="
 									on change if my.value is 'web' set #add-subscription-search.placeholder to 'Text, phrase or URL...' end
 									on change if my.value is 'youtube' set #add-subscription-search.placeholder to 'Channel name, text or phrase...' end
@@ -446,24 +445,26 @@ templ AddFeedSubscription(request *models.FeedSubscriptionRequest, source string
 								</li>
 							</ul>
 						</div>
-						// Loading skeleton.
-						<div id="suggestions-loading" class="group">
-							<div class="mt-8 hidden w-full group-[.htmx-request]:inline-flex sm:max-w-5xl" role="status">
-								<span class="sr-only">Loading suggestions…</span>
-								<div class="grid relative grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3 xl:gap-8 p-2">
-									@partials.CardSkeleton()
-									@partials.CardSkeleton()
-									@partials.CardSkeleton()
+						<div class="mt-8">
+							// Loading skeleton.
+							<div id="suggestions-loading" class="group">
+								<div class="hidden w-full group-[.htmx-request]:inline-flex sm:max-w-5xl" role="status">
+									<span class="sr-only">Loading suggestions…</span>
+									<div class="grid relative grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3 xl:gap-8 p-2">
+										@partials.CardSkeleton()
+										@partials.CardSkeleton()
+										@partials.CardSkeleton()
+									</div>
 								</div>
 							</div>
+							// Initial state for the suggestions region, shown until the first search.
+							<div id="suggestions-initial" class="flex items-center gap-2 text-neutral">
+								@tableroutline.Search(templ.Attributes{"class": "size-6", "aria-hidden": "true"})
+								<p>Enter search terms or a website URL above, and matching feeds will be listed here.</p>
+							</div>
+							// Suggestions.
+							<div id="subscription-suggestions" aria-live="polite"></div>
 						</div>
-						// Initial state for the suggestions region, shown until the first search.
-						<div id="suggestions-initial" class="mt-8 flex items-center gap-2 text-neutral">
-							@tableroutline.Search(templ.Attributes{"class": "size-6", "aria-hidden": "true"})
-							<p>Enter search terms or a website URL above, and matching feeds will be listed here.</p>
-						</div>
-						// Suggestions.
-						<div id="subscription-suggestions" class="mt-8 overflow-x-auto" aria-live="polite"></div>
 					</fieldset>
 					// Other Actions.
 					<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">

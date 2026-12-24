@@ -1191,9 +1191,6 @@
   :is(.validator:user-invalid, .validator:has(:user-invalid), .validator[aria-invalid]:not([aria-invalid="false"]), .validator:has([aria-invalid]:not([aria-invalid="false"]))) ~ .validator-hint {
     display: revert-layer;
   }
-  .visible {
-    visibility: visible;
-  }
   @layer daisyui.l1.l2.l3 {
     .list {
       display: flex;
@@ -6718,6 +6715,9 @@
   }
   .list-inside {
     list-style-position: inside;
+  }
+  .list-decimal {
+    list-style-type: decimal;
   }
   .list-disc {
     list-style-type: disc;
