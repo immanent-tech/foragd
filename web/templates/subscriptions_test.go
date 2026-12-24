@@ -366,3 +366,164 @@ func TestEditSearchSubscription(t *testing.T) {
 		})
 	}
 }
+
+// findHint returns the per-source search hint list containing substr so
+// tests can assert its visibility for the selected source.
+func findHint(t *testing.T, doc *goquery.Document, substr string) *goquery.Selection {
+	t.Helper()
+	var hint *goquery.Selection
+	doc.Find("#add-subscription ul").Each(func(_ int, s *goquery.Selection) {
+		if strings.Contains(s.Text(), substr) {
+			hint = s
+		}
+	})
+	if hint == nil {
+		t.Fatalf("no search hint containing %q", substr)
+	}
+	return hint
+}
+
+func TestAddFeedSubscription(t *testing.T) {
+	tests := []struct {
+		name    string
+		request *models.FeedSubscriptionRequest
+		source  string
+		tests   func(t *testing.T, doc *goquery.Document)
+	}{
+		{
+			name:    "empty source defaults to web",
+			request: &models.FeedSubscriptionRequest{},
+			source:  "",
+			tests: func(t *testing.T, doc *goquery.Document) {
+				assert.Equal(t, "Add a Subscription", strings.TrimSpace(doc.Find("#page-heading").Text()))
+				assert.Equal(t, "web", doc.Find("#suggestion-source option[selected]").AttrOr("value", ""))
+				assert.Equal(t, 3, doc.Find("#suggestion-source option").Length())
+				input := doc.Find("#add-subscription-search")
+				assert.Equal(t, "Text, phrase or URL...", input.AttrOr("placeholder", ""))
+				_, hasValue := input.Attr("value")
+				assert.False(t, hasValue, "search should start empty")
+				_, hidden := findHint(t, doc, "Foragd database").Attr("hidden")
+				assert.False(t, hidden, "web hint should be visible")
+				_, hidden = findHint(t, doc, "@ChannelName").Attr("hidden")
+				assert.True(t, hidden, "youtube hint should be hidden")
+				_, hidden = findHint(t, doc, "when:24h").Attr("hidden")
+				assert.True(t, hidden, "gnews hint should be hidden")
+				// Guard against Go statements between elements leaking into output.
+				assert.NotContains(t, doc.Text(), "placeholder =")
+			},
+		},
+		{
+			name:    "invalid source falls back to web",
+			request: &models.FeedSubscriptionRequest{},
+			source:  "bogus",
+			tests: func(t *testing.T, doc *goquery.Document) {
+				assert.Equal(t, "web", doc.Find("#suggestion-source option[selected]").AttrOr("value", ""))
+				assert.Equal(t, "Text, phrase or URL...", doc.Find("#add-subscription-search").AttrOr("placeholder", ""))
+				_, hidden := findHint(t, doc, "Foragd database").Attr("hidden")
+				assert.False(t, hidden, "web hint should be visible")
+			},
+		},
+		{
+			name:    "youtube source",
+			request: &models.FeedSubscriptionRequest{},
+			source:  "youtube",
+			tests: func(t *testing.T, doc *goquery.Document) {
+				assert.Equal(t, "youtube", doc.Find("#suggestion-source option[selected]").AttrOr("value", ""))
+				assert.Equal(t, "YouTube", doc.Find("#suggestion-source option[value='youtube']").Text())
+				assert.Equal(t, "Channel name, text or phrase...", doc.Find("#add-subscription-search").AttrOr("placeholder", ""))
+				_, hidden := findHint(t, doc, "@ChannelName").Attr("hidden")
+				assert.False(t, hidden, "youtube hint should be visible")
+				_, hidden = findHint(t, doc, "Foragd database").Attr("hidden")
+				assert.True(t, hidden, "web hint should be hidden")
+				_, hidden = findHint(t, doc, "when:24h").Attr("hidden")
+				assert.True(t, hidden, "gnews hint should be hidden")
+			},
+		},
+		{
+			name:    "gnews source",
+			request: &models.FeedSubscriptionRequest{},
+			source:  "gnews",
+			tests: func(t *testing.T, doc *goquery.Document) {
+				assert.Equal(t, "gnews", doc.Find("#suggestion-source option[selected]").AttrOr("value", ""))
+				assert.Equal(t, "Search keywords...", doc.Find("#add-subscription-search").AttrOr("placeholder", ""))
+				_, hidden := findHint(t, doc, "when:24h").Attr("hidden")
+				assert.False(t, hidden, "gnews hint should be visible")
+				_, hidden = findHint(t, doc, "Foragd database").Attr("hidden")
+				assert.True(t, hidden, "web hint should be hidden")
+				_, hidden = findHint(t, doc, "@ChannelName").Attr("hidden")
+				assert.True(t, hidden, "youtube hint should be hidden")
+			},
+		},
+		{
+			name:    "prefills search from request URL",
+			request: &models.FeedSubscriptionRequest{URL: "https://example.com/feed.xml"},
+			source:  "web",
+			tests: func(t *testing.T, doc *goquery.Document) {
+				assert.Equal(t, "https://example.com/feed.xml", doc.Find("#add-subscription-search").AttrOr("value", ""))
+			},
+		},
+		{
+			name:    "search input htmx wiring",
+			request: &models.FeedSubscriptionRequest{},
+			source:  "web",
+			tests: func(t *testing.T, doc *goquery.Document) {
+				input := doc.Find("#add-subscription-search")
+				assert.Equal(t, "/subscriptions/add/suggestions", input.AttrOr("hx-post", ""))
+				assert.Equal(t, "#subscription-suggestions", input.AttrOr("hx-target", ""))
+				assert.Equal(t, "#suggestion-source", input.AttrOr("hx-include", ""))
+				assert.Equal(t, "this:replace", input.AttrOr("hx-sync", ""))
+				assert.Equal(t, "#suggestions-loading", input.AttrOr("hx-indicator", ""))
+
+				trigger := input.AttrOr("hx-trigger", "")
+				// A minimum query length keeps single-character searches from firing requests.
+				assert.Contains(t, trigger, "keyup[this.value.length >= 2] delay:500ms")
+				assert.Contains(t, trigger, "keyup[key=='Enter' && this.value.length >= 2]")
+				assert.Contains(t, trigger, "search[this.value.length >= 2]")
+				// Prefilled shared links fetch regardless of length.
+				assert.Contains(t, trigger, "load[this.value != '']")
+				// Changing source re-runs the search instead of leaving stale results.
+				assert.Contains(t, trigger, "change[this.value.length >= 2] from:#suggestion-source")
+				// The `changed` modifier must not return: combined with the length
+				// filter it stops recording values while the filter blocks, so
+				// retyping a cleared query would never re-fetch.
+				assert.NotContains(t, trigger, "changed")
+			},
+		},
+		{
+			name:    "suggestions area layout",
+			request: &models.FeedSubscriptionRequest{},
+			source:  "web",
+			tests: func(t *testing.T, doc *goquery.Document) {
+				region := doc.Find("#subscription-suggestions")
+				assert.Equal(t, "polite", region.AttrOr("aria-live", ""))
+				// An overflow container here would clip card tooltips and focus rings.
+				assert.False(t, region.HasClass("overflow-x-auto"))
+				assert.False(t, region.HasClass("mt-8"))
+
+				// Skeleton, initial hint and results share a single top margin.
+				assert.Equal(t, 1, doc.Find("div.mt-8 > #suggestions-loading").Length())
+				assert.Equal(t, 1, doc.Find("div.mt-8 > #suggestions-initial").Length())
+				assert.Equal(t, 1, doc.Find("div.mt-8 > #subscription-suggestions").Length())
+				assert.False(t, doc.Find("#suggestions-initial").HasClass("mt-8"))
+				assert.False(t, doc.Find("#suggestions-loading > div").HasClass("mt-8"))
+
+				// Tailwind preflight hides list markers unless classes opt in.
+				assert.Equal(t, 1, doc.Find("#add-subscription ol.list-inside.list-decimal").Length())
+
+				// The no-op shrink class was removed from the source select.
+				selectEl := doc.Find("#suggestion-source")
+				assert.Equal(t, "suggestion_source", selectEl.AttrOr("name", ""))
+				_, hasClass := selectEl.Attr("class")
+				assert.False(t, hasClass)
+			},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := models.UserToCtx(t.Context(), &models.User{})
+			doc := render(t, ctx, templates.AddFeedSubscription(tc.request, tc.source))
+			tc.tests(t, doc)
+		})
+	}
+}
