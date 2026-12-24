@@ -53,7 +53,7 @@ templ GlobalSearch() {
 				hx-post="/search/suggestions"
 				hx-target="#search-suggestions-popover"
 				hx-include="#search-filters,[id='timezone'],[id='global-search']"
-				hx-trigger="keyup[key!='Enter'] delay:500ms changed from:#global-search"
+				hx-trigger="keyup[key!='Enter' && this.value.length >= 2] delay:500ms changed from:#global-search"
 				hx-sync="this:replace"
 				hx-nonce={ templ.GetNonce(ctx) }
 				_="on htmx:after:request if not window._searchSubmitted call #search-suggestions-popover.showPopover()"
