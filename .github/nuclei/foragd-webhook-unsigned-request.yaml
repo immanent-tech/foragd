@@ -1,0 +1,31 @@
+id: foragd-webhook-unsigned-request
+
+info:
+  name: Foragd - Webhook Endpoint Accepts Unsigned Request
+  author: immanent-tech
+  severity: high
+  description: >-
+    The webhook endpoints (/mail/webhooks, /webhooks/paddle,
+    /webhooks/googleplay) are exempted from CSRF protection
+    (security.WithCSRFInsecureBypassPattern) and must therefore validate the
+    provider's signature or payload themselves. Posting an unsigned,
+    malformed body to them must be rejected with a 4xx status; a 2xx response
+    would mean the endpoint acts on unauthenticated input. If a provider's
+    contract is intentionally "acknowledge first, verify asynchronously",
+    adjust or drop the corresponding entry below.
+  tags: foragd,custom,webhooks,auth
+
+http:
+  - method: POST
+    path:
+      - "{{BaseURL}}/mail/webhooks"
+      - "{{BaseURL}}/webhooks/paddle"
+      - "{{BaseURL}}/webhooks/googleplay"
+    headers:
+      Content-Type: application/json
+    body: >-
+      {"probe": "nuclei-ci", "signature": "invalid", "type": "nuclei"}
+    matchers:
+      - type: dsl
+        dsl:
+          - "status_code >= 200 && status_code < 300"

@@ -1,0 +1,22 @@
+id: foragd-auth-protected-route
+
+info:
+  name: Foragd - Authenticated Route Reachable Without a Session
+  author: immanent-tech
+  severity: high
+  description: >-
+    Requests to routes guarded by middlewares.RequireValidUser (/home,
+    /login/refresh) are answered with 403 when no valid session exists. A
+    2xx response to an unauthenticated request would mean the protection is
+    missing or bypassed on that route.
+  tags: foragd,custom,auth,bypass
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/home"
+      - "{{BaseURL}}/login/refresh"
+    matchers:
+      - type: dsl
+        dsl:
+          - "status_code >= 200 && status_code < 300"

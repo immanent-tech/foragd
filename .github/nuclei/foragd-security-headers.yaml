@@ -1,0 +1,25 @@
+id: foragd-security-headers
+
+info:
+  name: Foragd - Missing Security Headers
+  author: immanent-tech
+  severity: medium
+  description: >-
+    Confirms that foragd.app responds with the security headers set by the
+    go-base security middleware stack (see server/routes.go). This template
+    fires when any of the expected headers is absent from the response,
+    which usually means a regression in the middleware chain or a proxy
+    stripping headers. HSTS is deliberately not checked here because it is
+    terminated at the load balancer/CDN, not by the application.
+  reference:
+    - https://github.com/immanent-tech/go-base/blob/main/server/middlewares/security/security.go
+  tags: foragd,custom,headers,misconfiguration
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+    matchers:
+      - type: dsl
+        dsl:
+          - "status_code == 200 && (!contains(tolower(header), 'content-security-policy') || !contains(tolower(header), 'x-frame-options') || !contains(tolower(header), 'x-content-type-options') || !contains(tolower(header), 'referrer-policy') || !contains(tolower(header), 'cross-origin-resource-policy') || !contains(tolower(header), 'cross-origin-opener-policy') || !contains(tolower(header), 'permissions-policy'))"

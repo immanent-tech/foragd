@@ -1,0 +1,25 @@
+id: foragd-cors-origin-reflection
+
+info:
+  name: Foragd - CORS Reflects Untrusted Origin
+  author: immanent-tech
+  severity: high
+  description: >-
+    The app configures CORS with an explicit allowlist of origins and
+    credentialed requests enabled (go-base server/middlewares/security/cors.go,
+    CORS_ environment configuration). If a request carrying an untrusted
+    Origin is answered with that same origin reflected in
+    Access-Control-Allow-Origin, the allowlist is misconfigured and any
+    website could make credentialed cross-origin requests against the app.
+  tags: foragd,custom,cors,misconfiguration
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+    headers:
+      Origin: https://foragd-cors-probe.example
+    matchers:
+      - type: dsl
+        dsl:
+          - "contains(tolower(header), 'access-control-allow-origin: https://foragd-cors-probe.example')"

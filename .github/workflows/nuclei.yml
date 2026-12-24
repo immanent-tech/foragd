@@ -1,28 +1,81 @@
 name: nuclei-sarif
 
 on:
-  push: {}
-  pull_request: {}
+  # Scheduled + on-demand scans of the live site. The previous push/PR
+  # triggers re-scanned production on every commit to every branch; PR code
+  # isn't deployed yet, and fork PRs can't upload SARIF anyway (read-only
+  # token), which turned community PRs red at the upload step.
+  schedule:
+    - cron: "30 4 * * *" # daily 04:30 UTC; nuclei-templates changes often
+  workflow_dispatch:
+
+# Don't let a new scan pile onto a still-running one against production.
+concurrency:
+  group: nuclei-scan
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   scan:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
-      security-events: write
-      contents: read
+      contents: read # checkout + nuclei release/template downloads
+      security-events: write # upload-sarif
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
+          # fetch-depth: 0 removed: nothing here needs git history. Checkout
+          # is only required for the custom templates below.
 
-      - name: Run Nuclei and export SARIF
+      # Optional egress hardening, consistent with zizmor.yml. Enable only
+      # after verifying the endpoint list in a workflow_dispatch run: if
+      # foragd.app:443 were missing, every probe would be dropped and the
+      # scan would silently find nothing. Note that blocking egress also
+      # blocks interactsh (oast.*) callbacks, so OOB-based template matches
+      # wouldn't fire.
+      # - name: Harden Runner
+      #   uses: step-security/harden-runner@<sha> # vX.Y.Z
+      #   with:
+      #     egress-policy: block
+      #     allowed-endpoints: >
+      #       api.github.com:443
+      #       github.com:443
+      #       objects.githubusercontent.com:443
+      #       foragd.app:443
+
+      - name: Run Nuclei (default templates) and export SARIF
         uses: projectdiscovery/nuclei-action@cc153d0541e1adf8a42bbe31c0a4fb2376147538 # v3.1.1
         with:
+          # The action defaults to the latest nuclei release, which stays
+          # compatible with the latest templates (pulled by -ut below).
+          # Uncomment to pin for reproducibility, e.g. `version: v3.11.1`;
+          # dependabot doesn't bump action inputs, so a pin is a manual job.
+          # version: v3.11.1
           config: |
             target:
               - https://foragd.app
             sarif-export: results.sarif
+          # Extra CLI flags, appended after -config (CLI takes precedence
+          # over config-file keys):
+          #   -ut                  refresh nuclei-templates on every run
+          #   -s medium,high,critical
+          #                        skip info/low findings on our own site
+          #   -etags dos,fuzz      keep disruptive/noisy template families
+          #                        away from production
+          #   -rl 50 -c 10         nuclei defaults (150 rps, up to 100
+          #                        parallel templates with adaptive
+          #                        concurrency) are heavy for one small host,
+          args: >-
+            -ut
+            -s medium,high,critical
+            -etags dos,fuzz
+            -rl 50
+            -c 10
 
       - name: Upload SARIF
         uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
@@ -30,3 +83,22 @@ jobs:
         with:
           sarif_file: results.sarif
           category: nuclei-results
+
+      # Custom app-specific checks live in .github/nuclei. Note: passing -t
+      # REPLACES the default template set (nuclei only falls back to the full
+      # library when no -t is given), so these run as a second scan instead
+      # of an extra flag on the first one.
+      - name: Run Nuclei (custom foragd templates) and export SARIF
+        uses: projectdiscovery/nuclei-action@cc153d0541e1adf8a42bbe31c0a4fb2376147538 # v3.1.1
+        with:
+          args: >-
+            -u https://foragd.app
+            -t .github/nuclei
+            -se results-custom.sarif
+
+      - name: Upload custom SARIF
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        if: success()
+        with:
+          sarif_file: results-custom.sarif
+          category: nuclei-custom
