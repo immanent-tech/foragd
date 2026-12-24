@@ -71,7 +71,6 @@ jobs:
           #                        parallel templates with adaptive
           #                        concurrency) are heavy for one small host,
           args: >-
-            -ut
             -s medium,high,critical
             -etags dos,fuzz
             -rl 50
