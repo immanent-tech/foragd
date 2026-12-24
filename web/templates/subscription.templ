@@ -317,6 +317,7 @@ templ AddFeedSubscription(request *models.FeedSubscriptionRequest) {
 				}
 				<div id="add-subscription" class="space-y-8 divide-y divide-base-content/15">
 					<fieldset class="fieldset min-w-0 py-8">
+						<legend class="sr-only">Find a feed</legend>
 						<ol>
 							<li>Choose from <span class="font-semibold">sources</span> drop-down on right to search Youtube, Google News, etc.</li>
 							<li>Enter search terms (see notes below) as appropriate.</li>
@@ -324,7 +325,7 @@ templ AddFeedSubscription(request *models.FeedSubscriptionRequest) {
 						<div class="join mt-2 w-full join-vertical items-center sm:join-horizontal">
 							<label class="input join-item w-full p-2 input-primary sm:w-2/3 sm:p-0">
 								<span class="label">
-									@tableroutline.Search(templ.Attributes{"class": "sm:ml-1 stroke-primary"})
+									@tableroutline.Search(templ.Attributes{"class": "sm:ml-1 stroke-primary", "aria-hidden": "true"})
 								</span>
 								<input
 									id="add-subscription-search"
@@ -334,6 +335,7 @@ templ AddFeedSubscription(request *models.FeedSubscriptionRequest) {
 										value={ request.URL }
 									}
 									autocomplete="off"
+									aria-label="Search for feeds by text, phrase or URL"
 									placeholder="Text, phrase or URL..."
 									hx-post="/subscriptions/add/suggestions"
 									hx-target="#subscription-suggestions"
@@ -343,7 +345,8 @@ templ AddFeedSubscription(request *models.FeedSubscriptionRequest) {
 									hx-include="[name='suggestion_source']"
 									hx-nonce={ templ.GetNonce(ctx) }
 									_="
-									on htmx:before:request set #subscription-suggestions.innerHTML to ''
+									on htmx:before:request set #subscription-suggestions.innerHTML to '' then set @aria-busy of #subscription-suggestions to 'true'
+									on htmx:afterRequest remove @aria-busy from #subscription-suggestions
 									on keydown[key=='Enter'] halt the event
 									"
 								/>
@@ -366,35 +369,36 @@ templ AddFeedSubscription(request *models.FeedSubscriptionRequest) {
 								</select>
 							</label>
 						</div>
-						<ul class="mt-4 block list-inside list-disc text-neutral">
-							<div _="on change from #suggestion-source if its value is 'web' remove @hidden from me else add @hidden to me">
+						<div class="mt-4" aria-live="polite">
+							<ul class="block list-inside list-disc text-neutral" _="on change from #suggestion-source if its value is 'web' remove @hidden from me else add @hidden to me">
 								<li>
 									Enter text or a phrase to search feed titles, descriptions and categories in the Foragd database.
 								</li>
 								<li>
 									Enter a URL to fetch and parse the website for a suitable feed.
 								</li>
-							</div>
-							<div _="on change from #suggestion-source if its value is 'youtube' remove @hidden from me else add @hidden to me" hidden>
+							</ul>
+							<ul class="block list-inside list-disc text-neutral" hidden _="on change from #suggestion-source if its value is 'youtube' remove @hidden from me else add @hidden to me">
 								<li>
 									Enter <span class="italic">{ `@ChannelName` }</span> to fetch a specific channel's feed.
 								</li>
 								<li>
 									Enter keywords or a phrase to search YouTube for channels or playlists that match.
 								</li>
-							</div>
-							<div _="on change from #suggestion-source if its value is 'gnews' remove @hidden from me else add @hidden to me" hidden>
+							</ul>
+							<ul class="block list-inside list-disc text-neutral" hidden _="on change from #suggestion-source if its value is 'gnews' remove @hidden from me else add @hidden to me">
 								<li>
 									Enter search terms to fetch and generate a feed with matching articles.
 								</li>
 								<li>
 									For example: <span class="italic">when:24h site:reuters.com "World Events"</span>.
 								</li>
-							</div>
-						</ul>
+							</ul>
+						</div>
 						// Loading skeleton.
 						<div id="suggestions-loading" class="group">
-							<div class="mt-8 hidden w-full group-[.htmx-request]:inline-flex sm:max-w-5xl">
+							<div class="mt-8 hidden w-full group-[.htmx-request]:inline-flex sm:max-w-5xl" role="status">
+								<span class="sr-only">Loading suggestions…</span>
 								<div class="grid relative grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3 xl:gap-8 p-2">
 									@partials.CardSkeleton()
 									@partials.CardSkeleton()
@@ -403,12 +407,13 @@ templ AddFeedSubscription(request *models.FeedSubscriptionRequest) {
 							</div>
 						</div>
 						// Suggestions.
-						<div id="subscription-suggestions" class="mt-8 overflow-x-auto"></div>
+						<div id="subscription-suggestions" class="mt-8 overflow-x-auto" aria-live="polite"></div>
 					</fieldset>
 					// Other Actions.
 					<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-						<div
-							class="card-body cursor-pointer touch-manipulation rounded-box bg-base-200 hover:border hover:border-secondary hover:shadow-md active:scale-[0.98]"
+						<a
+							class="card-body cursor-pointer touch-manipulation rounded-box bg-base-200 hover:border hover:border-secondary hover:shadow-md focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2 focus-visible:outline-hidden active:scale-[0.98]"
+							href="/subscriptions/add/group"
 							hx-get="/subscriptions/add/group"
 							hx-target={ layout.ContentID.Target() }
 							hx-push-url="true"
@@ -419,9 +424,10 @@ templ AddFeedSubscription(request *models.FeedSubscriptionRequest) {
 								<div class="card-title text-secondary">Add a Group Subscription</div>
 							</div>
 							<p>Combine multiple feed subscriptions into one. Filter across all articles.</p>
-						</div>
-						<div
-							class="card-body cursor-pointer touch-manipulation rounded-box bg-base-200 hover:border hover:border-secondary hover:shadow-md active:scale-[0.98]"
+						</a>
+						<a
+							class="card-body cursor-pointer touch-manipulation rounded-box bg-base-200 hover:border hover:border-secondary hover:shadow-md focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2 focus-visible:outline-hidden active:scale-[0.98]"
+							href="/subscriptions/add/search"
 							hx-get="/subscriptions/add/search"
 							hx-target={ layout.ContentID.Target() }
 							hx-push-url="true"
@@ -432,7 +438,7 @@ templ AddFeedSubscription(request *models.FeedSubscriptionRequest) {
 								<div class="card-title text-secondary">Add a Search Subscription</div>
 							</div>
 							<p>Search for articles and combine results into a single feed.</p>
-						</div>
+						</a>
 						<div class="card-body col-span-full justify-self-center rounded-box bg-base-200 hover:border hover:border-secondary hover:shadow-md">
 							<div class="flex flex-row items-center gap-x-3">
 								@tableroutline.Mailbox(templ.Attributes{"class": "text-secondary", "aria-hidden": "true"})
