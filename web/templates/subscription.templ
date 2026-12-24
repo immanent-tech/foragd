@@ -308,18 +308,30 @@ templ listSubscriptionsActions(response *models.ListSubscriptionsResponse) {
 }
 
 // AddFeedSubscription is a page for adding a new subscription to a feed.
-templ AddFeedSubscription(request *models.FeedSubscriptionRequest) {
+templ AddFeedSubscription(request *models.FeedSubscriptionRequest, source string) {
 	@layout.PageLayout(layout.WithStyle(layout.Internal)) {
 		@templ.Fragment(layout.ContentFragment) {
 			@partials.Container(element.WithClasses("pt-4")) {
 				@pageHeading() {
-					@pageTitle("Add a subscription")
+					@pageTitle("Add a Subscription")
 				}
 				<div id="add-subscription" class="space-y-8 divide-y divide-base-content/15">
 					<fieldset class="fieldset min-w-0 py-8">
 						<legend class="sr-only">Find a feed</legend>
+						{{
+							if source != "youtube" && source != "gnews" {
+								source = "web"
+							}
+							placeholder := "Text, phrase or URL..."
+							switch source {
+							case "youtube":
+								placeholder = "Channel name, text or phrase..."
+							case "gnews":
+								placeholder = "Search keywords..."
+							}
+						}}
 						<ol>
-							<li>Choose from <span class="font-semibold">sources</span> drop-down on right to search Youtube, Google News, etc.</li>
+							<li>Choose a <span class="font-semibold">source</span> to search in: the web, YouTube, Google News, etc.</li>
 							<li>Enter search terms (see notes below) as appropriate.</li>
 						</ol>
 						<div class="join mt-2 w-full join-vertical items-center sm:join-horizontal">
@@ -336,17 +348,19 @@ templ AddFeedSubscription(request *models.FeedSubscriptionRequest) {
 									}
 									autocomplete="off"
 									aria-label="Search for feeds by text, phrase or URL"
-									placeholder="Text, phrase or URL..."
+									placeholder={ placeholder }
 									hx-post="/subscriptions/add/suggestions"
 									hx-target="#subscription-suggestions"
-									hx-trigger="keyup changed delay:500ms, search[this.value != ''], load[this.value != '']"
+									hx-trigger="keyup changed delay:500ms, keyup[key=='Enter' && this.value != ''], search[this.value != ''], load[this.value != '']"
 									hx-sync="this:replace"
 									hx-indicator="#suggestions-loading"
 									hx-include="[name='suggestion_source']"
 									hx-nonce={ templ.GetNonce(ctx) }
 									_="
-									on htmx:before:request set #subscription-suggestions.innerHTML to '' then set @aria-busy of #subscription-suggestions to 'true'
+									on htmx:before:request set #subscription-suggestions.innerHTML to '' then set @aria-busy of #subscription-suggestions to 'true' then add @hidden to #suggestions-initial
 									on htmx:afterRequest remove @aria-busy from #subscription-suggestions
+									on search if my.value is '' set #subscription-suggestions.innerHTML to '' then remove @hidden from #suggestions-initial end
+									on keyup if my.value is '' set #subscription-suggestions.innerHTML to '' then remove @hidden from #suggestions-initial end
 									on keydown[key=='Enter'] halt the event
 									"
 								/>
@@ -361,16 +375,41 @@ templ AddFeedSubscription(request *models.FeedSubscriptionRequest) {
 									on change if my.value is 'web' set #add-subscription-search.placeholder to 'Text, phrase or URL...' end
 									on change if my.value is 'youtube' set #add-subscription-search.placeholder to 'Channel name, text or phrase...' end
 									on change if my.value is 'gnews' set #add-subscription-search.placeholder to 'Search keywords...' end
+									on change
+										set newURL to window.location.pathname + '?source=' + my.value
+										if #add-subscription-search.value != '' set newURL to newURL + '&text=' + encodeURIComponent(#add-subscription-search.value) end
+										window.history.replaceState(null, '', newURL)
 									"
 								>
-									<option value="web" selected>Web</option>
-									<option value="youtube">Youtube</option>
-									<option value="gnews">Google News</option>
+									<option
+										value="web"
+										if source == "web" {
+											selected
+										}
+									>Web</option>
+									<option
+										value="youtube"
+										if source == "youtube" {
+											selected
+										}
+									>YouTube</option>
+									<option
+										value="gnews"
+										if source == "gnews" {
+											selected
+										}
+									>Google News</option>
 								</select>
 							</label>
 						</div>
 						<div class="mt-4" aria-live="polite">
-							<ul class="block list-inside list-disc text-neutral" _="on change from #suggestion-source if its value is 'web' remove @hidden from me else add @hidden to me">
+							<ul
+								class="block list-inside list-disc text-neutral"
+								if source != "web" {
+									hidden
+								}
+								_="on change from #suggestion-source if its value is 'web' remove @hidden from me else add @hidden to me"
+							>
 								<li>
 									Enter text or a phrase to search feed titles, descriptions and categories in the Foragd database.
 								</li>
@@ -378,7 +417,13 @@ templ AddFeedSubscription(request *models.FeedSubscriptionRequest) {
 									Enter a URL to fetch and parse the website for a suitable feed.
 								</li>
 							</ul>
-							<ul class="block list-inside list-disc text-neutral" hidden _="on change from #suggestion-source if its value is 'youtube' remove @hidden from me else add @hidden to me">
+							<ul
+								class="block list-inside list-disc text-neutral"
+								if source != "youtube" {
+									hidden
+								}
+								_="on change from #suggestion-source if its value is 'youtube' remove @hidden from me else add @hidden to me"
+							>
 								<li>
 									Enter <span class="italic">{ `@ChannelName` }</span> to fetch a specific channel's feed.
 								</li>
@@ -386,7 +431,13 @@ templ AddFeedSubscription(request *models.FeedSubscriptionRequest) {
 									Enter keywords or a phrase to search YouTube for channels or playlists that match.
 								</li>
 							</ul>
-							<ul class="block list-inside list-disc text-neutral" hidden _="on change from #suggestion-source if its value is 'gnews' remove @hidden from me else add @hidden to me">
+							<ul
+								class="block list-inside list-disc text-neutral"
+								if source != "gnews" {
+									hidden
+								}
+								_="on change from #suggestion-source if its value is 'gnews' remove @hidden from me else add @hidden to me"
+							>
 								<li>
 									Enter search terms to fetch and generate a feed with matching articles.
 								</li>
@@ -405,6 +456,11 @@ templ AddFeedSubscription(request *models.FeedSubscriptionRequest) {
 									@partials.CardSkeleton()
 								</div>
 							</div>
+						</div>
+						// Initial state for the suggestions region, shown until the first search.
+						<div id="suggestions-initial" class="mt-8 flex items-center gap-2 text-neutral">
+							@tableroutline.Search(templ.Attributes{"class": "size-6", "aria-hidden": "true"})
+							<p>Enter search terms or a website URL above, and matching feeds will be listed here.</p>
 						</div>
 						// Suggestions.
 						<div id="subscription-suggestions" class="mt-8 overflow-x-auto" aria-live="polite"></div>

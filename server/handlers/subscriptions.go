@@ -755,11 +755,19 @@ func (m *Manager) HandleAddSubscription() http.HandlerFunc {
 			request.URL = givenURL.String()
 		}
 
+		// Get any pre-selected suggestion source (i.e., from a previous visit or shared link).
+		source := req.FormValue("source")
+		switch source {
+		case "youtube", "gnews":
+		default:
+			source = "web"
+		}
+
 		page := &AddSubscription{
 			Page: m.NewPage("/subscriptions/add",
 				WithSummary("Add a Subscription"),
 				WithDescription("Create a new subscription to a feed"),
-				WithTemplate(templates.AddFeedSubscription(request)),
+				WithTemplate(templates.AddFeedSubscription(request, source)),
 			),
 		}
 
@@ -864,6 +872,13 @@ func (m *Manager) HandleAddNewFeedSubscription(
 				slog.String("subscription_id", subscription.GetID()),
 				slog.String("subscription_title", subscription.GetTitle()),
 			)
+			// When subscribing from the add-subscription page, deep-link to the new
+			// subscription so the user lands somewhere useful rather than back on the
+			// suggestions they have just acted on.
+			if referer, err := url.Parse(req.Header.Get("HX-Current-URL")); err == nil &&
+				strings.HasPrefix(referer.Path, "/subscriptions/add") {
+				res.Header().Set("HX-Redirect", "/subscriptions/"+string(subscription.GetID())+"/edit/")
+			}
 			m.HandleNotification(res, req,
 				models.NewSuccessMessage(
 					"Subscription Created!",
