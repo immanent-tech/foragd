@@ -205,7 +205,26 @@
         {
             "label": "opensearch:tunnel prod",
             "type": "process",
-            "command": "gcloud compute start-iap-tunnel opensearch-cluster-node-0 9200 --local-host-port=localhost:9201 --zone us-central1-a"
+            "command": "gcloud",
+            "args": [
+                "compute",
+                "start-iap-tunnel",
+                "opensearch-cluster-node-0",
+                "9200",
+                "--local-host-port=localhost:9201",
+                "--zone",
+                "us-central1-a"
+            ],
+            "options": {
+                "env": {
+                    "CLOUDSDK_PYTHON_SITEPACKAGES": "1"
+                }
+            },
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated"
+            }
         }
     ],
     "inputs": [
