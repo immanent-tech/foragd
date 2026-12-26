@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.11.2](https://github.com/immanent-tech/foragd/compare/v1.11.1...v1.11.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* 🔧 improved add group subscription ([d8ed637](https://github.com/immanent-tech/foragd/commit/d8ed637954f008b29b5bf726f77a0b2ccf32e833))
+* **assets:** 🔧 adjust contrast across themes ([6f65635](https://github.com/immanent-tech/foragd/commit/6f65635eecc41ade2b40f4c3751c12b9b6263b5c))
+* **handlers:** 🔧 fix adding new search subscription from scratch ([e10d2aa](https://github.com/immanent-tech/foragd/commit/e10d2aa24ef07f210908f2108724743a1862e1ae))
+* **server:** 🔧 /subscriptions/add/group and /subscriptions/add/search should be accessible directly ([dca6ddb](https://github.com/immanent-tech/foragd/commit/dca6ddbaf8c163af4f528cea58ddcf50a46a10f5))
+* **service/items:** 🔧 fix check for length of results warning ([65dc181](https://github.com/immanent-tech/foragd/commit/65dc18125514c62dfacfcac0d72c7c150033e195))
+* **service/users:** 🔧 catch and return appropriate error when no user matched ([9566e57](https://github.com/immanent-tech/foragd/commit/9566e574a4e7816eb7c343dd93d366f8ea8f6261))
+* **templates/layouts:** 🔧 search improvements ([b23846f](https://github.com/immanent-tech/foragd/commit/b23846fdb4256c2503c1104a74e3f3540324a9c3))
+* **templates/settings:** 🔧 improved email address copy button ([a406024](https://github.com/immanent-tech/foragd/commit/a4060243809d253b4a448dcd04021aaa7c88c7a3))
+* **templates/settings:** 🔧 use el-copyable for email newsletter ([6256635](https://github.com/immanent-tech/foragd/commit/62566351e25d035904c7705c9a1bade3331fe47b))
+* **templates/subscriptions:** 🔧 accessibility improvements ([ffaeeea](https://github.com/immanent-tech/foragd/commit/ffaeeeaf56516a25a216c3047668c3a2cef8e81e))
+* **templates/subscriptions:** 🔧 add feed subscription fixes ([6271670](https://github.com/immanent-tech/foragd/commit/62716704813942e9120c0ca309524a4a8499ae19))
+* **templates/subscriptions:** 🔧 add feed subscription form tweaks ([739d577](https://github.com/immanent-tech/foragd/commit/739d5777731f629c5d780a95c265c42e4b0013f4))
+* **templates/subscriptions:** 🔧 better no results feedback ([1654d52](https://github.com/immanent-tech/foragd/commit/1654d52b020cc60f77eae47baf54b97e3d585cd7))
+* **templates/subscriptions:** 🔧 css/htmx clean-ups ([71ef30b](https://github.com/immanent-tech/foragd/commit/71ef30b1f773cd8e7533ac250c16f7d6d38161be))
+* **templates/subscriptions:** 🔧 fix wording for search tip when adding feed subscriptions ([42df7f6](https://github.com/immanent-tech/foragd/commit/42df7f66cd7e59bfecbf84fc71f364c5e6dd7f4d))
+
 ## [1.11.1](https://github.com/immanent-tech/foragd/compare/v1.11.0...v1.11.1) (2026-12-19)
 
 
