@@ -140,12 +140,37 @@ func (p Page) GetTemplate() templ.Component {
 	return p.template
 }
 
+// GetBaseURL returns the base URL (i.e., site URL) of the page.
+func (p Page) GetBaseURL() *url.URL {
+	return p.appCfg.GetBaseURL().Clone()
+}
+
+// GetPageTheme returns the current theme set by the user.
+func (p Page) GetPageTheme(ctx context.Context) string {
+	if p.sessionMgr != nil {
+		if theme, ok := p.sessionMgr.Get(ctx, "theme").(string); ok {
+			return theme
+		}
+	}
+	return templates.DefaultTheme
+}
+
+// GetPageFontStyle returns the current font style by the user.
+func (p Page) GetPageFontStyle(ctx context.Context) string {
+	if p.sessionMgr != nil {
+		if style, ok := p.sessionMgr.Get(ctx, "font-style").(string); ok {
+			return style
+		}
+	}
+	return templates.DefaultFontStyle
+}
+
 func (p Page) FullResponse(res http.ResponseWriter, req *http.Request) {
 	ctx := slogctx.With(req.Context(), slog.String("render", "full"))
 	ctx = layout.NavToCtx(ctx, p.nav)
 	if p.template != nil {
 		// Render a default full response.
-		templ.Handler(templates.CreatePage(p.appCfg, p.sessionMgr, p)).ServeHTTP(res, req.WithContext(ctx))
+		templ.Handler(templates.CreatePage(p)).ServeHTTP(res, req.WithContext(ctx))
 		return
 	}
 	slogctx.Warn(ctx, "FullResponse called but no template for page")

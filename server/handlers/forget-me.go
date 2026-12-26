@@ -22,7 +22,7 @@ type ForgetMe struct {
 }
 
 func (p *ForgetMe) FullResponse(res http.ResponseWriter, req *http.Request) {
-	templ.Handler(templates.CreatePage(p.appCfg, p.sessionMgr, p)).ServeHTTP(res, req)
+	templ.Handler(templates.CreatePage(p)).ServeHTTP(res, req)
 }
 
 func (m *Manager) HandleForgetMe() http.HandlerFunc {

@@ -21,12 +21,6 @@ import (
 )
 
 const (
-	fragmentsCtxKey contextKey = "fragments"
-)
-
-type contextKey string
-
-const (
 	routeSubscriptions         Route = "/subscriptions"
 	routeSubscriptionsPaginate Route = "/subscriptions/paginate"
 	routeSubscriptionsUpdates  Route = "/subscriptions/updates"
@@ -66,6 +60,9 @@ type SessionManager interface {
 type Page interface {
 	GetTitle() string
 	GetDescription() string
+	GetBaseURL() *url.URL
+	GetPageTheme(ctx context.Context) string
+	GetPageFontStyle(ctx context.Context) string
 	CanonicalLink() string
 	ToMetaTags() templ.Component
 	ToJsonLd() templ.Component

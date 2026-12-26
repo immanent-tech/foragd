@@ -146,6 +146,16 @@ func TestCreatePage(t *testing.T) {
 				ToJsonLdFunc: func() templ.Component {
 					return &TestPageTempl{}
 				},
+				GetBaseURLFunc: func() *url.URL {
+					u, _ := url.Parse("https://test.com")
+					return u
+				},
+				GetPageThemeFunc: func(ctx context.Context) string {
+					return templates.DefaultTheme
+				},
+				GetPageFontStyleFunc: func(ctx context.Context) string {
+					return templates.DefaultFontStyle
+				},
 			},
 			tests: func(t *testing.T, doc *goquery.Document) {
 				if got := doc.Find("title").Text(); got != "Test App" {
@@ -167,7 +177,7 @@ func TestCreatePage(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := tc.setupCtx()
-			doc := render(t, ctx, templates.CreatePage(tc.appCfg, tc.session, tc.page))
+			doc := render(t, ctx, templates.CreatePage(tc.page))
 			tc.tests(t, doc)
 		})
 	}

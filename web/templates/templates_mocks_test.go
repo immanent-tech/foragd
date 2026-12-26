@@ -957,8 +957,17 @@ var _ templates.Page = &MoqPage{}
 //			CanonicalLinkFunc: func() string {
 //				panic("mock out the CanonicalLink method")
 //			},
+//			GetBaseURLFunc: func() *url.URL {
+//				panic("mock out the GetBaseURL method")
+//			},
 //			GetDescriptionFunc: func() string {
 //				panic("mock out the GetDescription method")
+//			},
+//			GetPageFontStyleFunc: func(ctx context.Context) string {
+//				panic("mock out the GetPageFontStyle method")
+//			},
+//			GetPageThemeFunc: func(ctx context.Context) string {
+//				panic("mock out the GetPageTheme method")
 //			},
 //			GetTemplateFunc: func() templ.Component {
 //				panic("mock out the GetTemplate method")
@@ -982,8 +991,17 @@ type MoqPage struct {
 	// CanonicalLinkFunc mocks the CanonicalLink method.
 	CanonicalLinkFunc func() string
 
+	// GetBaseURLFunc mocks the GetBaseURL method.
+	GetBaseURLFunc func() *url.URL
+
 	// GetDescriptionFunc mocks the GetDescription method.
 	GetDescriptionFunc func() string
+
+	// GetPageFontStyleFunc mocks the GetPageFontStyle method.
+	GetPageFontStyleFunc func(ctx context.Context) string
+
+	// GetPageThemeFunc mocks the GetPageTheme method.
+	GetPageThemeFunc func(ctx context.Context) string
 
 	// GetTemplateFunc mocks the GetTemplate method.
 	GetTemplateFunc func() templ.Component
@@ -1002,8 +1020,21 @@ type MoqPage struct {
 		// CanonicalLink holds details about calls to the CanonicalLink method.
 		CanonicalLink []struct {
 		}
+		// GetBaseURL holds details about calls to the GetBaseURL method.
+		GetBaseURL []struct {
+		}
 		// GetDescription holds details about calls to the GetDescription method.
 		GetDescription []struct {
+		}
+		// GetPageFontStyle holds details about calls to the GetPageFontStyle method.
+		GetPageFontStyle []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+		}
+		// GetPageTheme holds details about calls to the GetPageTheme method.
+		GetPageTheme []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
 		}
 		// GetTemplate holds details about calls to the GetTemplate method.
 		GetTemplate []struct {
@@ -1018,12 +1049,15 @@ type MoqPage struct {
 		ToMetaTags []struct {
 		}
 	}
-	lockCanonicalLink  sync.RWMutex
-	lockGetDescription sync.RWMutex
-	lockGetTemplate    sync.RWMutex
-	lockGetTitle       sync.RWMutex
-	lockToJsonLd       sync.RWMutex
-	lockToMetaTags     sync.RWMutex
+	lockCanonicalLink    sync.RWMutex
+	lockGetBaseURL       sync.RWMutex
+	lockGetDescription   sync.RWMutex
+	lockGetPageFontStyle sync.RWMutex
+	lockGetPageTheme     sync.RWMutex
+	lockGetTemplate      sync.RWMutex
+	lockGetTitle         sync.RWMutex
+	lockToJsonLd         sync.RWMutex
+	lockToMetaTags       sync.RWMutex
 }
 
 // CanonicalLink calls CanonicalLinkFunc.
@@ -1053,6 +1087,33 @@ func (mock *MoqPage) CanonicalLinkCalls() []struct {
 	return calls
 }
 
+// GetBaseURL calls GetBaseURLFunc.
+func (mock *MoqPage) GetBaseURL() *url.URL {
+	if mock.GetBaseURLFunc == nil {
+		panic("MoqPage.GetBaseURLFunc: method is nil but Page.GetBaseURL was just called")
+	}
+	callInfo := struct {
+	}{}
+	mock.lockGetBaseURL.Lock()
+	mock.calls.GetBaseURL = append(mock.calls.GetBaseURL, callInfo)
+	mock.lockGetBaseURL.Unlock()
+	return mock.GetBaseURLFunc()
+}
+
+// GetBaseURLCalls gets all the calls that were made to GetBaseURL.
+// Check the length with:
+//
+//	len(mockedPage.GetBaseURLCalls())
+func (mock *MoqPage) GetBaseURLCalls() []struct {
+} {
+	var calls []struct {
+	}
+	mock.lockGetBaseURL.RLock()
+	calls = mock.calls.GetBaseURL
+	mock.lockGetBaseURL.RUnlock()
+	return calls
+}
+
 // GetDescription calls GetDescriptionFunc.
 func (mock *MoqPage) GetDescription() string {
 	if mock.GetDescriptionFunc == nil {
@@ -1077,6 +1138,70 @@ func (mock *MoqPage) GetDescriptionCalls() []struct {
 	mock.lockGetDescription.RLock()
 	calls = mock.calls.GetDescription
 	mock.lockGetDescription.RUnlock()
+	return calls
+}
+
+// GetPageFontStyle calls GetPageFontStyleFunc.
+func (mock *MoqPage) GetPageFontStyle(ctx context.Context) string {
+	if mock.GetPageFontStyleFunc == nil {
+		panic("MoqPage.GetPageFontStyleFunc: method is nil but Page.GetPageFontStyle was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+	}{
+		Ctx: ctx,
+	}
+	mock.lockGetPageFontStyle.Lock()
+	mock.calls.GetPageFontStyle = append(mock.calls.GetPageFontStyle, callInfo)
+	mock.lockGetPageFontStyle.Unlock()
+	return mock.GetPageFontStyleFunc(ctx)
+}
+
+// GetPageFontStyleCalls gets all the calls that were made to GetPageFontStyle.
+// Check the length with:
+//
+//	len(mockedPage.GetPageFontStyleCalls())
+func (mock *MoqPage) GetPageFontStyleCalls() []struct {
+	Ctx context.Context
+} {
+	var calls []struct {
+		Ctx context.Context
+	}
+	mock.lockGetPageFontStyle.RLock()
+	calls = mock.calls.GetPageFontStyle
+	mock.lockGetPageFontStyle.RUnlock()
+	return calls
+}
+
+// GetPageTheme calls GetPageThemeFunc.
+func (mock *MoqPage) GetPageTheme(ctx context.Context) string {
+	if mock.GetPageThemeFunc == nil {
+		panic("MoqPage.GetPageThemeFunc: method is nil but Page.GetPageTheme was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+	}{
+		Ctx: ctx,
+	}
+	mock.lockGetPageTheme.Lock()
+	mock.calls.GetPageTheme = append(mock.calls.GetPageTheme, callInfo)
+	mock.lockGetPageTheme.Unlock()
+	return mock.GetPageThemeFunc(ctx)
+}
+
+// GetPageThemeCalls gets all the calls that were made to GetPageTheme.
+// Check the length with:
+//
+//	len(mockedPage.GetPageThemeCalls())
+func (mock *MoqPage) GetPageThemeCalls() []struct {
+	Ctx context.Context
+} {
+	var calls []struct {
+		Ctx context.Context
+	}
+	mock.lockGetPageTheme.RLock()
+	calls = mock.calls.GetPageTheme
+	mock.lockGetPageTheme.RUnlock()
 	return calls
 }
 

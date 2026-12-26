@@ -95,7 +95,7 @@ func (m *Manager) PolicyDocsHandler() http.HandlerFunc {
 				policyFile.Frontmatter.Description,
 			),
 		}
-		template := templ.Join(page.policyJsonLd.ToJsonLd(), templates.CreatePage(page.appCfg, page.sessionMgr, page))
+		template := templ.Join(page.policyJsonLd.ToJsonLd(), templates.CreatePage(page))
 
 		res.Header().Set("Cache-Control", "public, max-age=604800, s-maxage=43200")
 		templ.Handler(template).ServeHTTP(res, req)
