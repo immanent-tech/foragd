@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.11.3](https://github.com/immanent-tech/foragd/compare/v1.11.2...v1.11.3) (2026-12-27)
+
+
+### Bug Fixes
+
+* **templates/layout:** 🔧 fix search suggestions not loading on global search ([7c89d0a](https://github.com/immanent-tech/foragd/commit/7c89d0a08c64d440b7edeca98cc077c23f639814))
+* **templates/search:** 🔧 fix allow sorting search results ([08b992d](https://github.com/immanent-tech/foragd/commit/08b992d44914bce266871e0fbcfb08c201f80c23))
+
 ## [1.11.2](https://github.com/immanent-tech/foragd/compare/v1.11.1...v1.11.2) (2026-12-24)
 
 
