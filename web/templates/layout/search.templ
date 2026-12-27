@@ -102,60 +102,60 @@ templ SearchControls(results *models.SearchResults) {
 	{{ mobilePanelID := "mobile-options" }}
 	<div class="p-2">
 		// Search Options: Mobile.
-		if subscription := results.Subscription; subscription != nil {
-			<el-dialog>
-				<dialog id={ mobilePanelID } class="overflow-hidden backdrop:bg-transparent sm:hidden">
-					<el-dialog-backdrop></el-dialog-backdrop>
-					<div tabindex="0" class="fixed inset-0 flex focus:outline-none">
-						<el-dialog-panel class="relative ml-auto flex size-full max-w-xs transform flex-col overflow-y-auto bg-base-200 pt-4 pb-6 shadow-xl transition duration-300 ease-in-out data-closed:translate-x-full">
-							<div class="flex justify-end">
-								<button type="button" command="close" commandfor={ mobilePanelID } class="btn btn-square btn-ghost">
-									<span class="sr-only">Close menu</span>
-									@tableroutline.X(templ.Attributes{"class": "size-6", "aria-hidden": true})
-								</button>
-							</div>
-							<ul class="menu">
-								<li class="menu-title">Sorting</li>
-								<li class="flex justify-between gap-2">
-									@searchSortFilter(models.SortMostRelevant, results.Search)
+		<el-dialog>
+			<dialog id={ mobilePanelID } class="overflow-hidden backdrop:bg-transparent sm:hidden">
+				<el-dialog-backdrop></el-dialog-backdrop>
+				<div tabindex="0" class="fixed inset-0 flex focus:outline-none">
+					<el-dialog-panel class="relative ml-auto flex size-full max-w-xs transform flex-col overflow-y-auto bg-base-200 pt-4 pb-6 shadow-xl transition duration-300 ease-in-out data-closed:translate-x-full">
+						<div class="flex justify-end">
+							<button type="button" command="close" commandfor={ mobilePanelID } class="btn btn-square btn-ghost">
+								<span class="sr-only">Close menu</span>
+								@tableroutline.X(templ.Attributes{"class": "size-6", "aria-hidden": true})
+							</button>
+						</div>
+						<ul class="menu">
+							<li class="menu-title">Sorting</li>
+							<li class="flex justify-between gap-2">
+								@searchSortFilter(models.SortMostRelevant, results.Search)
+							</li>
+							<li class="flex justify-between gap-2">
+								@searchSortFilter(models.SortNewestFirst, results.Search)
+							</li>
+							<li class="flex justify-between gap-2">
+								@searchSortFilter(models.SortOldestFirst, results.Search)
+							</li>
+							<li class="menu-title">Actions</li>
+							if results.Search.View == models.ViewUnread {
+								// Mark all read action.
+								<li>
+									<a
+										hx-post="/articles/read"
+										hx-target={ ModalContainerID.Target() }
+										hx-include="#grid-objects"
+										hx-nonce={ templ.GetNonce(ctx) }
+										class="group/item flex items-center gap-x-2"
+									>
+										@tableroutline.MailOpened(templ.Attributes{"class": "size-4", "aria-hidden": "true"})
+										Mark shown read
+									</a>
 								</li>
-								<li class="flex justify-between gap-2">
-									@searchSortFilter(models.SortNewestFirst, results.Search)
+							}
+							if results.Search.View == models.ViewRead {
+								// Mark all unread action.
+								<li>
+									<a
+										hx-post="/articles/unread"
+										hx-target={ ModalContainerID.Target() }
+										hx-include="#grid-objects"
+										hx-nonce={ templ.GetNonce(ctx) }
+										class="group/item flex items-center gap-x-2"
+									>
+										@tableroutline.Mail(templ.Attributes{"class": "size-4", "aria-hidden": "true"})
+										Mark shown unread
+									</a>
 								</li>
-								<li class="flex justify-between gap-2">
-									@searchSortFilter(models.SortOldestFirst, results.Search)
-								</li>
-								<li class="menu-title">Actions</li>
-								if results.Search.View == models.ViewUnread {
-									// Mark all read action.
-									<li>
-										<a
-											hx-post="/articles/read"
-											hx-target={ ModalContainerID.Target() }
-											hx-include="#grid-objects"
-											hx-nonce={ templ.GetNonce(ctx) }
-											class="group/item flex items-center gap-x-2"
-										>
-											@tableroutline.MailOpened(templ.Attributes{"class": "size-4", "aria-hidden": "true"})
-											Mark shown read
-										</a>
-									</li>
-								}
-								if results.Search.View == models.ViewRead {
-									// Mark all unread action.
-									<li>
-										<a
-											hx-post="/articles/unread"
-											hx-target={ ModalContainerID.Target() }
-											hx-include="#grid-objects"
-											hx-nonce={ templ.GetNonce(ctx) }
-											class="group/item flex items-center gap-x-2"
-										>
-											@tableroutline.Mail(templ.Attributes{"class": "size-4", "aria-hidden": "true"})
-											Mark shown unread
-										</a>
-									</li>
-								}
+							}
+							if subscription := results.Subscription; subscription != nil {
 								// Edit action.
 								<li>
 									<a
@@ -170,92 +170,105 @@ templ SearchControls(results *models.SearchResults) {
 										Edit Subscription
 									</a>
 								</li>
-							</ul>
-						</el-dialog-panel>
-					</div>
-				</dialog>
-			</el-dialog>
-		}
-		<div class="flex items-center justify-between">
-			if subscription := results.Subscription; subscription != nil {
-				// Show options button on mobile.
-				<button
-					type="button"
-					command="show-modal"
-					commandfor={ mobilePanelID }
-					class="btn items-center border-neutral/15 btn-outline btn-sm sm:hidden"
-				>
-					@tableroutline.Menu2(templ.Attributes{"class": "size-4", "aria-hidden": true})
-					Options
-				</button>
-				// Show all options on desktop.
-				<div class="hidden flex-1 items-center sm:flex">
-					<el-select id="search-sorting" name="selected" value="4" class="mt-2 block w-fit">
-						<button type="button" class="grid w-full cursor-default grid-cols-1 text-left border-neutral/15 btn btn-outline btn-sm">
-							<el-selectedcontent class="col-start-1 row-start-1 truncate pr-6">
-								if results.Search.Sort == "" {
-									Sorting
-								} else {
-									{ results.Search.Sort.String() }
-								}
-							</el-selectedcontent>
-							@tableroutline.ChevronDown(templ.Attributes{
-								"class":       "col-start-1 row-start-1 size-4 justify-self-end transform transition-transform transition-discrete duration-200 not-in-aria-expanded:rotate-0 in-aria-expanded:-rotate-180",
-								"aria-hidden": "true"})
-						</button>
-						<el-options
-							id="search-sorting-options"
-							anchor="bottom start"
-							popover
-							class="max-h-60 text-sm w-fit overflow-auto rounded-field bg-base-200 shadow-lg outline-1 outline-neutral/5 [--anchor-gap:--spacing(1)]"
-						>
-							<el-option
-								value={ models.SortMostRelevant }
-								class="group/option relative block cursor-default py-2 pr-9 pl-3 select-none hover:bg-neutral/60 hover:text-neutral-content focus:bg-neutral/60 focus:text-neutral-content focus:outline-hidden"
-							>
-								@searchSortFilter(models.SortMostRelevant, results.Search)
-							</el-option>
-							<el-option
-								value={ models.SortNewestFirst }
-								class="group/option relative block cursor-default py-2 pr-9 pl-3 select-none hover:bg-neutral/60 hover:text-neutral-content focus:bg-neutral/60 focus:text-neutral-content focus:outline-hidden"
-							>
-								@searchSortFilter(models.SortNewestFirst, results.Search)
-							</el-option>
-							<el-option
-								value={ models.SortOldestFirst }
-								class="group/option relative block cursor-default py-2 pr-9 pl-3 select-none hover:bg-neutral/60 hover:text-neutral-content focus:bg-neutral/60 focus:text-neutral-content focus:outline-hidden"
-							>
-								@searchSortFilter(models.SortOldestFirst, results.Search)
-							</el-option>
-						</el-options>
-					</el-select>
+							} else {
+								<li>
+									<a
+										hx-get="/subscriptions/add/search"
+										hx-target={ ContentID.Target() }
+										hx-include="#search-filters"
+										hx-nonce={ templ.GetNonce(ctx) }
+										class="btn border-neutral/15 btn-outline btn-sm"
+									>
+										@tableroutline.Plus(templ.Attributes{"class": "size-4", "aria-hidden": "true"})
+										Add Subscription
+									</a>
+								</li>
+							}
+						</ul>
+					</el-dialog-panel>
 				</div>
-				<div class="hidden flex-1 items-center justify-end gap-2 sm:flex">
-					if results.Search.View == models.ViewUnread {
-						<button
-							hx-post="/articles/read"
-							hx-target={ ContentID.Target() }
-							hx-include="#grid-objects"
-							hx-nonce={ templ.GetNonce(ctx) }
-							class="btn border-neutral/15 btn-outline btn-sm"
+			</dialog>
+		</el-dialog>
+		<div class="flex items-center justify-between">
+			// Show options button on mobile.
+			<button
+				type="button"
+				command="show-modal"
+				commandfor={ mobilePanelID }
+				class="btn items-center border-neutral/15 btn-outline btn-sm sm:hidden"
+			>
+				@tableroutline.Menu2(templ.Attributes{"class": "size-4", "aria-hidden": true})
+				Options
+			</button>
+			// Show all options on desktop.
+			<div class="hidden flex-1 items-center sm:flex">
+				<el-select id="search-sorting" name="selected" value="4" class="mt-2 block w-fit">
+					<button type="button" class="grid w-full cursor-default grid-cols-1 text-left border-neutral/15 btn btn-outline btn-sm">
+						<el-selectedcontent class="col-start-1 row-start-1 truncate pr-6">
+							if results.Search.Sort == "" {
+								Sorting
+							} else {
+								{ results.Search.Sort.String() }
+							}
+						</el-selectedcontent>
+						@tableroutline.ChevronDown(templ.Attributes{
+							"class":       "col-start-1 row-start-1 size-4 justify-self-end transform transition-transform transition-discrete duration-200 not-in-aria-expanded:rotate-0 in-aria-expanded:-rotate-180",
+							"aria-hidden": "true"})
+					</button>
+					<el-options
+						id="search-sorting-options"
+						anchor="bottom start"
+						popover
+						class="max-h-60 text-sm w-fit overflow-auto rounded-field bg-base-200 shadow-lg outline-1 outline-neutral/5 [--anchor-gap:--spacing(1)]"
+					>
+						<el-option
+							value={ models.SortMostRelevant }
+							class="group/option relative block cursor-default py-2 pr-9 pl-3 select-none hover:bg-neutral/60 hover:text-neutral-content focus:bg-neutral/60 focus:text-neutral-content focus:outline-hidden"
 						>
-							@tableroutline.MailOpened(templ.Attributes{"class": "size-4", "aria-hidden": "true"})
-							Mark shown read
-						</button>
-					}
-					if results.Search.View == models.ViewRead {
-						// Mark all unread action.
-						<button
-							hx-post="/articles/unread"
-							hx-target={ ModalContainerID.Target() }
-							hx-include="#grid-objects"
-							class="btn border-neutral/15 btn-outline btn-sm"
+							@searchSortFilter(models.SortMostRelevant, results.Search)
+						</el-option>
+						<el-option
+							value={ models.SortNewestFirst }
+							class="group/option relative block cursor-default py-2 pr-9 pl-3 select-none hover:bg-neutral/60 hover:text-neutral-content focus:bg-neutral/60 focus:text-neutral-content focus:outline-hidden"
 						>
-							@tableroutline.Mail(templ.Attributes{"class": "size-4", "aria-hidden": "true"})
-							Mark all Unread
-						</button>
-					}
-					// Edit action.
+							@searchSortFilter(models.SortNewestFirst, results.Search)
+						</el-option>
+						<el-option
+							value={ models.SortOldestFirst }
+							class="group/option relative block cursor-default py-2 pr-9 pl-3 select-none hover:bg-neutral/60 hover:text-neutral-content focus:bg-neutral/60 focus:text-neutral-content focus:outline-hidden"
+						>
+							@searchSortFilter(models.SortOldestFirst, results.Search)
+						</el-option>
+					</el-options>
+				</el-select>
+			</div>
+			<div class="hidden flex-1 items-center justify-end gap-2 sm:flex">
+				if results.Search.View == models.ViewUnread {
+					<button
+						hx-post="/articles/read"
+						hx-target={ ContentID.Target() }
+						hx-include="#grid-objects"
+						hx-nonce={ templ.GetNonce(ctx) }
+						class="btn border-neutral/15 btn-outline btn-sm"
+					>
+						@tableroutline.MailOpened(templ.Attributes{"class": "size-4", "aria-hidden": "true"})
+						Mark shown read
+					</button>
+				}
+				if results.Search.View == models.ViewRead {
+					// Mark all unread action.
+					<button
+						hx-post="/articles/unread"
+						hx-target={ ModalContainerID.Target() }
+						hx-include="#grid-objects"
+						class="btn border-neutral/15 btn-outline btn-sm"
+					>
+						@tableroutline.Mail(templ.Attributes{"class": "size-4", "aria-hidden": "true"})
+						Mark all Unread
+					</button>
+				}
+				// Edit action.
+				if subscription := results.Subscription; subscription != nil {
 					<button
 						hx-get={ "/subscriptions/" + subscription.GetID() + "/edit" }
 						hx-target={ ContentID.Target() }
@@ -267,19 +280,19 @@ templ SearchControls(results *models.SearchResults) {
 						@tableroutline.Edit(templ.Attributes{"class": "size-4", "aria-hidden": "true"})
 						Edit Subscription
 					</button>
-				</div>
-			} else {
-				<button
-					hx-get="/subscriptions/add/search"
-					hx-target={ ContentID.Target() }
-					hx-include="#search-filters"
-					hx-nonce={ templ.GetNonce(ctx) }
-					class="btn border-neutral/15 btn-outline btn-sm"
-				>
-					@tableroutline.Plus(templ.Attributes{"class": "size-4", "aria-hidden": "true"})
-					Add Subscription
-				</button>
-			}
+				} else {
+					<button
+						hx-get="/subscriptions/add/search"
+						hx-target={ ContentID.Target() }
+						hx-include="#search-filters"
+						hx-nonce={ templ.GetNonce(ctx) }
+						class="btn border-neutral/15 btn-outline btn-sm"
+					>
+						@tableroutline.Plus(templ.Attributes{"class": "size-4", "aria-hidden": "true"})
+						Add Subscription
+					</button>
+				}
+			</div>
 		</div>
 	</div>
 }
