@@ -210,6 +210,37 @@ func WithKeywordIndex(value bool) KeywordMappingOption {
 	}
 }
 
+// NestedMappingOption is a functional option to apply to a nested mapping.
+//
+// https://docs.opensearch.org/latest/mappings/supported-field-types/nested/
+type NestedMappingOption func(*opensearchapi.CommonMappingNestedProperty)
+
+func WithNestedMappingProperties(props ...MappingOption) NestedMappingOption {
+	return func(p *opensearchapi.CommonMappingNestedProperty) {
+		p.Properties = make(map[string]opensearchapi.CommonMappingProperty)
+		for props := range slices.Values(props) {
+			props(p.Properties)
+		}
+	}
+}
+
+// KNNVectorMappingOption is a functional option to apply to a KNN vector mapping.
+//
+// https://docs.opensearch.org/latest/mappings/supported-field-types/knn-vector/
+type KNNVectorMappingOption func(*opensearchapi.CommonMappingKNNVectorProperty)
+
+func WithKNNVectorDimensions(dim int) KNNVectorMappingOption {
+	return func(p *opensearchapi.CommonMappingKNNVectorProperty) {
+		p.Dimension = dim
+	}
+}
+
+func WithKNNVectorMethod(method *opensearchapi.CommonMappingKNNVectorMethod) KNNVectorMappingOption {
+	return func(p *opensearchapi.CommonMappingKNNVectorProperty) {
+		p.Method = method
+	}
+}
+
 type CustomAnalyzer struct {
 	Name       string
 	Definition opensearchapi.CommonAnalysisAnalyzer
