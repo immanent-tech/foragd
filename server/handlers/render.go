@@ -145,22 +145,23 @@ func (p Page) GetBaseURL() *url.URL {
 	return p.appCfg.GetBaseURL().Clone()
 }
 
-// GetPageTheme returns the current theme set by the user.
+// GetPageTheme returns the current theme set by the user, falling back to the default.
+//
+// Note: the request context must carry scs session data (i.e., the route is wrapped in the session
+// middleware). scs.SessionManager.Get panics when session data is absent from the context — a nil manager
+// check cannot guard against that, and all pages are created via Manager.NewPage which always supplies one.
 func (p Page) GetPageTheme(ctx context.Context) string {
-	if p.sessionMgr != nil {
-		if theme, ok := p.sessionMgr.Get(ctx, "theme").(string); ok {
-			return theme
-		}
+	if theme, ok := p.sessionMgr.Get(ctx, "theme").(string); ok {
+		return theme
 	}
 	return templates.DefaultTheme
 }
 
-// GetPageFontStyle returns the current font style by the user.
+// GetPageFontStyle returns the current font style set by the user, falling back to the default.
+// See [Page.GetPageTheme] for the session middleware precondition.
 func (p Page) GetPageFontStyle(ctx context.Context) string {
-	if p.sessionMgr != nil {
-		if style, ok := p.sessionMgr.Get(ctx, "font-style").(string); ok {
-			return style
-		}
+	if style, ok := p.sessionMgr.Get(ctx, "font-style").(string); ok {
+		return style
 	}
 	return templates.DefaultFontStyle
 }

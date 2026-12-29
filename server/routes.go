@@ -66,8 +66,13 @@ func buildRouter(services *services, appCfg *config.AppConfig) *chi.Mux {
 		htmx.SetupHTMX,
 	)
 
-	// Error handling.
-	router.NotFound(handlerMgr.HandleNotFound())
+	// Error handling. The session middleware is applied here because chi's NotFound handler runs outside the
+	// route groups, so without it any 404 would panic in the page renderer's session lookups
+	// (scs panics when session data is missing from the request context).
+	notFoundHandler := services.session.LoadAndSave(handlerMgr.HandleNotFound())
+	router.NotFound(func(res http.ResponseWriter, req *http.Request) {
+		notFoundHandler.ServeHTTP(res, req)
+	})
 	// sitemap.xml.
 	router.Handle("/sitemap.xml", handlerMgr.HandleSitemap())
 	// Static content.
@@ -140,9 +145,15 @@ func buildRouter(services *services, appCfg *config.AppConfig) *chi.Mux {
 		r.Route("/changelog", func(r chi.Router) {
 			r.Get("/", handlerMgr.HandleChangelog())
 			r.Get("/feed", handlerMgr.HandleChangelogFeed())
+			r.Get("/rss", func(res http.ResponseWriter, req *http.Request) {
+				http.Redirect(res, req, "/changelog/feed", http.StatusSeeOther)
+			})
 		})
 		// Posts RSS feed.
 		r.Get("/feed", handlerMgr.HandlePostsFeed())
+		r.Get("/rss", func(res http.ResponseWriter, req *http.Request) {
+			http.Redirect(res, req, "/feed", http.StatusSeeOther)
+		})
 		// Sign-up/Login routes.
 		r.Group(func(r chi.Router) {
 			r.Get("/signup", handlerMgr.HandleLogin(services.auth))
