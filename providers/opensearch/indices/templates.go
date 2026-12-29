@@ -5,6 +5,7 @@ package indices
 
 import (
 	"slices"
+	"strconv"
 	"sync"
 
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
@@ -81,6 +82,16 @@ func WithReplicas(count string) IndexSettingsOption {
 func WithKNN() IndexSettingsOption {
 	return func(s *IndexSettings) {
 		s.Settings.KNN = new("true")
+	}
+}
+
+// WithMaxTokenCount option sets the max token count allowed for text fields.
+func WithMaxTokenCount(count int) IndexSettingsOption {
+	return func(s *IndexSettings) {
+		if s.Settings.Analyze == nil {
+			s.Settings.Analyze = &opensearchapi.IndicesIndexSettingsAnalyze{}
+		}
+		s.Settings.Analyze.MaxTokenCount = new(strconv.Itoa(count))
 	}
 }
 
