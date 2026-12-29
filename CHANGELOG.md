@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.12.0](https://github.com/immanent-tech/foragd/compare/v1.11.3...v1.12.0) (2026-12-29)
+
+
+### Features
+
+* **providers/opensearch:** ✨ allow specifying max_token_count index setting ([1442d67](https://github.com/immanent-tech/foragd/commit/1442d671aa05eb14374a4a9f6d54ab059d4f477c))
+* **providers/opensearch:** ✨ support adding nested and KNN vector field mappings ([727bbc4](https://github.com/immanent-tech/foragd/commit/727bbc48fb74e0636301fa9b64cb52ca88f3a446))
+
+
+### Bug Fixes
+
+* **server:** 🔧 protect against session manager not used for external 404 pages ([bdaf1c2](https://github.com/immanent-tech/foragd/commit/bdaf1c2576dc16df237fec486022722f2a415125))
+* **templates:** 🔧 fix pull to refresh not respecting current list filters ([cd35d87](https://github.com/immanent-tech/foragd/commit/cd35d87ddafca4220ba75bbf974a1fb20d70c14b))
+* **templates:** 🔧 use el-dropdown/el-menu over el-select for desktop list filters ([90a2e7a](https://github.com/immanent-tech/foragd/commit/90a2e7a1934f0a71f8d17bf5a00d37138feef42b))
+
 ## [1.11.3](https://github.com/immanent-tech/foragd/compare/v1.11.2...v1.11.3) (2026-12-27)
 
 
