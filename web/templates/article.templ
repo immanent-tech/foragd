@@ -479,8 +479,8 @@ templ ListArticles(response *models.ListArticlesResponse) {
 					WithListActions(listArticlesActions(response)),
 					WithListButtons(listArticlesButtons(response)),
 				).Template()
-				<section id="articles-list" class="ptr-content pt-4">
-					@partials.LoadingIndicator("refreshing", "Refreshing...", element.WithClasses("py-4"))
+				// List content. Wrapped in a pull-to-refresh container.
+				@listContent("articles-list", "/articles", response.Filters, element.WithClasses("py-4")) {
 					if len(response.Articles) > 0 {
 						@listArticlesGrid(response)
 						@partials.LoadingIndicator("loading-items", "Loading content...", element.WithClasses("mt-4"))
@@ -505,7 +505,7 @@ templ ListArticles(response *models.ListArticlesResponse) {
 					} else {
 						@partials.NoContent()
 					}
-				</section>
+				}
 			}
 			// Watch for updates.
 			@partials.UpdatesPoller(string(routeArticlesUpdates), &response.Filters)

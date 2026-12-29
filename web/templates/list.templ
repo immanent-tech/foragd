@@ -10,6 +10,7 @@ import (
 	"github.com/immanent-tech/foragd/models"
 	"github.com/immanent-tech/foragd/web/templates/element"
 	"github.com/immanent-tech/foragd/web/templates/layout"
+	"github.com/immanent-tech/foragd/web/templates/partials"
 	"html"
 	"slices"
 )
@@ -519,4 +520,26 @@ templ filterOption[V ~string](value V) {
 			{ children... }
 		</el-option>
 	</li>
+}
+
+templ listContent(id string, path string, filters models.ListFilters, options ...element.PropertiesOption) {
+	{{
+		props := element.NewProperties(options...)
+		refreshFilters := filters
+		refreshFilters.Reset()
+	}}
+	<section
+		id={ id }
+		class={ "ptr-content", props.GetClasses() }
+		hx-get={ path }
+		hx-vals={ templ.JSONString(refreshFilters) }
+		hx-target={ layout.ContentID.Target() }
+		hx-trigger="refresh"
+		hx-indicator="#refreshing"
+		hx-headers={ templ.JSONString(map[string]string{models.ActionHeader: "pull-to-refresh"}) }
+		hx-nonce={ templ.GetNonce(ctx) }
+	>
+		@partials.LoadingIndicator("refreshing", "Refreshing...", element.WithClasses("py-4"))
+		{ children... }
+	</section>
 }

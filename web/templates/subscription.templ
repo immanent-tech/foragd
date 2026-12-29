@@ -113,8 +113,8 @@ templ ListSubscriptions(response *models.ListSubscriptionsResponse) {
 					WithListActions(listSubscriptionsActions(response)),
 					WithListLanguages(response.Subscriptions.GetLanguageCounts()),
 				).Template()
-				<section id="subscriptions-list" class="ptr-content pt-4">
-					@partials.LoadingIndicator("refreshing", "Refreshing...", element.WithClasses("py-4"))
+				// List content. Wrapped in a pull-to-refresh container.
+				@listContent("articles-list", "/subscriptions", response.Filters, element.WithClasses("py-4")) {
 					if len(response.Subscriptions) > 0 {
 						@listSubscriptionsGrid(response)
 						@partials.LoadingIndicator("loading-items", "Loading content...", element.WithClasses("mt-4"))
@@ -126,7 +126,7 @@ templ ListSubscriptions(response *models.ListSubscriptionsResponse) {
 					} else {
 						@partials.NoContent()
 					}
-				</section>
+				}
 			}
 			// Watch for updates.
 			@partials.UpdatesPoller(string(routeSubscriptionsUpdates), &response.Filters)
