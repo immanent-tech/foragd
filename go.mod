@@ -7,12 +7,12 @@ replace github.com/immanent-tech/go-syndication v0.0.0 => ./pkg/go-syndication
 replace github.com/immanent-tech/go-base v0.0.0 => ./base
 
 require (
-	cloud.google.com/go/auth v0.24.6
-	cloud.google.com/go/billing v1.28.1
-	cloud.google.com/go/errorreporting v0.11.1
-	cloud.google.com/go/language v1.20.1
-	cloud.google.com/go/pubsub/v2 v2.9.0
-	cloud.google.com/go/storage v1.71.1
+	cloud.google.com/go/auth v0.24.8
+	cloud.google.com/go/billing v1.29.0
+	cloud.google.com/go/errorreporting v0.12.0
+	cloud.google.com/go/language v1.21.0
+	cloud.google.com/go/pubsub/v2 v2.10.0
+	cloud.google.com/go/storage v1.72.0
 	codeberg.org/readeck/go-readability/v2 v2.1.3
 	github.com/BurntSushi/toml v1.6.0
 	github.com/PaddleHQ/paddle-go-sdk/v5 v5.2.0
@@ -20,8 +20,8 @@ require (
 	github.com/a-h/templ v0.3.1118
 	github.com/alecthomas/kong v1.17.0
 	github.com/alexedwards/scs/v2 v2.9.0
-	github.com/auth0/go-auth0/v2 v2.14.0
-	github.com/brianvoe/gofakeit/v7 v7.18.12
+	github.com/auth0/go-auth0/v2 v2.14.1
+	github.com/brianvoe/gofakeit/v7 v7.19.2
 	github.com/cenkalti/backoff/v5 v5.0.3
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/dimmerz92/go-icons v0.77.0
@@ -57,12 +57,11 @@ require (
 	go.opentelemetry.io/otel/sdk v1.48.0
 	go.opentelemetry.io/otel/sdk/metric v1.48.0
 	go.opentelemetry.io/otel/trace v1.48.0
-	goforj.dev/godump v1.11.0
 	golang.org/x/net v0.65.0
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/sync v0.25.0
 	golang.org/x/text v0.45.0
-	google.golang.org/api v0.318.0
+	google.golang.org/api v0.319.0
 	google.golang.org/genproto v0.0.0-20261208174415-ec42e8b014cb
 	google.golang.org/grpc v1.86.0
 )
@@ -79,7 +78,7 @@ require (
 	github.com/GoogleCloudPlatform/opentelemetry-operations-go/internal/resourcemapping v0.63.0 // indirect
 	github.com/PuerkitoBio/rehttp v1.4.0 // indirect
 	github.com/a-h/parse v0.0.42 // indirect
-	github.com/air-verse/air v1.67.6 // indirect
+	github.com/air-verse/air v1.68.0 // indirect
 	github.com/andybalholm/brotli v1.3.0 // indirect
 	github.com/andybalholm/cascadia v1.3.5 // indirect
 	github.com/apapsch/go-jsonmerge/v2 v2.0.0 // indirect
@@ -225,7 +224,7 @@ require (
 	golang.org/x/time v0.16.0 // indirect
 	golang.org/x/tools v0.54.0 // indirect
 	golang.org/x/vuln v1.11.0 // indirect
-	google.golang.org/genproto/googleapis/api v0.0.0-20261202194610-22e8acf14972 // indirect
+	google.golang.org/genproto/googleapis/api v0.0.0-20261208174415-ec42e8b014cb // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261208174415-ec42e8b014cb // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
