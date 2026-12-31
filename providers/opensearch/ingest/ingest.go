@@ -27,8 +27,9 @@ type CustomTextEmbeddingProcessor struct {
 }
 
 type CustomTextChunkingProcessor struct {
-	FieldMap  map[string]string           `json:"field_map"`
-	Algorithm CustomTextChunkingAlgorithm `json:"algorithm"`
+	FieldMap      map[string]string           `json:"field_map"`
+	Algorithm     CustomTextChunkingAlgorithm `json:"algorithm"`
+	IgnoreMissing bool                        `json:"ignore_missing"`
 }
 
 type CustomTextChunkingAlgorithm struct {
@@ -36,8 +37,10 @@ type CustomTextChunkingAlgorithm struct {
 }
 
 type CustomTextChunkingFixedTokenLength struct {
-	TokenLimit  int     `json:"token_limit"`
-	OverlapRate float64 `json:"overlap_rate"`
+	TokenLimit    int     `json:"token_limit"`
+	OverlapRate   float64 `json:"overlap_rate"`
+	Tokenizer     *string `json:"tokenizer"`
+	MaxChunkLimit int     `json:"max_chunk_limit"`
 }
 
 type CustomIngestPutPipelineBody struct {
