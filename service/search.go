@@ -163,11 +163,18 @@ func (s *ItemService) QueryItems(
 	defer span.End()
 
 	// Perform search.
-	resp, err := search.Search(ctx, s.osc, s.osc.IndexReadAlias(schema.ItemsIndex),
+	resp, err := search.Search(
+		ctx,
+		s.osc,
+		s.osc.IndexReadAlias(schema.ItemsIndex),
 		search.WithQuery(query),
 		search.WithFrom(from),
 		search.WithSize(count),
 		search.WithSort(ItemSortCombinations(sort)),
+		search.WithSourceFilters(
+			nil,
+			[]string{"content_embedding", "content_chunks", "description_embedding", "description_chunks"},
+		),
 	)
 	if err != nil {
 		span.RecordError(err)
@@ -232,7 +239,10 @@ func (s *ItemService) RetrieveItems(
 		return nil, models.Pagination{}, fmt.Errorf("retrieve items: get user: %w", models.ErrCtxValueNotFound)
 	}
 
-	resp, err := search.Search(ctx, s.osc, s.osc.IndexReadAlias(schema.ItemsIndex),
+	resp, err := search.Search(
+		ctx,
+		s.osc,
+		s.osc.IndexReadAlias(schema.ItemsIndex),
 		search.WithQuery(
 			search.HybridQuery(
 				nil,
@@ -245,6 +255,10 @@ func (s *ItemService) RetrieveItems(
 		search.WithFrom(request.GetFrom()),
 		search.WithSize(request.GetCount()),
 		search.WithSort(ItemSortCombinations(&request.Sort)),
+		search.WithSourceFilters(
+			nil,
+			[]string{"content_embedding", "content_chunks", "description_embedding", "description_chunks"},
+		),
 	)
 	if err != nil {
 		span.RecordError(err)
