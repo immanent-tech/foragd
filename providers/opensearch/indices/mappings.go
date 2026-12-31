@@ -75,6 +75,10 @@ func WithMapping[O any](name string, options ...func(*O)) MappingOption {
 			m[name] = opensearchapi.NewCommonMappingPropertyFromGeoShapeProperty(*value)
 		case *opensearchapi.CommonMappingTokenCountProperty:
 			m[name] = opensearchapi.NewCommonMappingPropertyFromTokenCountProperty(*value)
+		case *opensearchapi.CommonMappingNestedProperty:
+			m[name] = opensearchapi.NewCommonMappingPropertyFromNestedProperty(*value)
+		case *opensearchapi.CommonMappingKNNVectorProperty:
+			m[name] = opensearchapi.NewCommonMappingPropertyFromKNNVectorProperty(*value)
 		}
 	}
 }
