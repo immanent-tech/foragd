@@ -40,7 +40,6 @@ var FeedsMappings = indices.NewMappings(
 					indices.WithMapping[opensearchapi.CommonMappingSearchAsYouTypeProperty]("search"),
 				),
 			),
-			indices.WithMapping("description", indices.WithTextMappingAnalyzer(htmlAnalyzer)),
 		),
 	),
 	indices.WithMapping("description",

@@ -236,12 +236,6 @@ func editDisplay(edits FeedArgs, feed *models.Feed) error {
 		}
 		feed.Customisation.Title = edits.Name
 	}
-	if edits.Description != nil {
-		if feed.Customisation == nil {
-			feed.Customisation = &models.FeedCustomisation{}
-		}
-		feed.Customisation.Description = edits.Description
-	}
 	if edits.Categories != nil {
 		categories := strings.Split(*edits.Categories, ",")
 		feed.Categories = categories

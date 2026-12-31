@@ -878,7 +878,6 @@ func (s *FeedService) SuggestFeeds(
 				search.MatchQuery("title", request.Text, search.WithQueryBoost(5.0)),
 				search.MatchQuery("customisation.title", request.Text, search.WithQueryBoost(8.0)),
 				search.MatchQuery("description", request.Text),
-				search.MatchQuery("customisation.description", request.Text, search.WithQueryBoost(4.0)),
 				// Match an existing subscription category.
 				search.MatchQuery("categories", request.Text),
 				search.TermQuery("categories.raw", "Uncategorized"),

@@ -265,9 +265,6 @@ func (f Feed) GetTitle() string {
 
 // GetDescription returns the feed description, if any.
 func (f Feed) GetDescription() string {
-	if f.Customisation != nil && f.Customisation.Description != nil {
-		return *f.Customisation.Description
-	}
 	if f.Description != nil {
 		return html.UnescapeString(*f.Description)
 	}
