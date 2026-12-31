@@ -60,6 +60,13 @@ var (
 		Name:      "hnsw",
 	}
 	KNNVectorDimensions = 768
+
+	FixedTokenLengthChunking = ingest.CustomTextChunkingFixedTokenLength{
+		TokenLimit:    384,
+		OverlapRate:   0.1,
+		Tokenizer:     new("uax_url_email"),
+		MaxChunkLimit: -1,
+	}
 )
 
 type IndexConfig struct {
