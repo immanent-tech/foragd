@@ -13,6 +13,7 @@ import (
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
 
 	"github.com/immanent-tech/foragd/providers/opensearch/indices"
+	"github.com/immanent-tech/foragd/providers/opensearch/ingest"
 	"github.com/immanent-tech/foragd/providers/opensearch/ml"
 )
 
@@ -20,8 +21,8 @@ import (
 var ItemsMappings = indices.NewMappings(
 	indices.WithMapping[opensearchapi.CommonMappingDateNanosProperty]("@timestamp"),
 	indices.WithMapping[opensearchapi.CommonMappingDateNanosProperty]("created"),
-	indices.WithMapping("feed_id", indices.WithKeywordIgnoreAbove(32)),
-	indices.WithMapping("item_id", indices.WithKeywordIgnoreAbove(32)),
+	IDMapping("feed_id"),
+	IDMapping("item_id"),
 	indices.WithMapping("feed_title",
 		indices.WithTextMappingProperties(
 			indices.WithMapping("exact",
@@ -31,13 +32,34 @@ var ItemsMappings = indices.NewMappings(
 		),
 	),
 	indices.WithMapping("content",
-		indices.WithSemanticMappingModelID(MLModelDocID),
-		indices.WithSemanticMappingSearchModelID(MLModelQueryID),
-		indices.WithSemanticMappingChunking(true),
-		indices.WithSemanticMappingSkipExistingEmbedding(true),
+		indices.WithTextMappingCopyTo("content_token_count"),
+		indices.WithTextMappingAnalyzer(htmlAnalyzer),
 	),
 	indices.WithMapping("content_token_count",
 		indices.WithTokenCountMappingAnalyzer(htmlAnalyzer),
+	),
+	indices.WithMapping("content_embedding",
+		indices.WithNestedMappingProperties(
+			indices.WithMapping("knn",
+				indices.WithKNNVectorDimensions(KNNVectorDimensions),
+				indices.WithKNNVectorMethod(&KNNVectorConfig),
+			),
+		),
+	),
+	indices.WithMapping("description",
+		indices.WithTextMappingCopyTo("description_token_count"),
+		indices.WithTextMappingAnalyzer(htmlAnalyzer),
+	),
+	indices.WithMapping("description_token_count",
+		indices.WithTokenCountMappingAnalyzer(htmlAnalyzer),
+	),
+	indices.WithMapping("description_embedding",
+		indices.WithNestedMappingProperties(
+			indices.WithMapping("knn",
+				indices.WithKNNVectorDimensions(KNNVectorDimensions),
+				indices.WithKNNVectorMethod(&KNNVectorConfig),
+			),
+		),
 	),
 	indices.WithMapping("extension_type", indices.WithKeywordIgnoreAbove(256)),
 	indices.WithMapping[opensearchapi.CommonMappingFlatObjectProperty]("extension_data"),
@@ -61,10 +83,12 @@ var ItemsComponentTemplate = func(readAlias string) opensearchapi.ClusterPutComp
 			indices.WithTokenizer(emailTokenizer),
 			indices.WithReplicas("2"),
 			indices.WithKNN(),
-			// indices.WithDefaultPipeline(ItemsIndex.String()+"-pipeline"),
+			indices.WithMaxTokenCount(50000),
+			indices.WithDefaultPipeline(ItemsIndex.String()+"-pipeline"),
 			indices.WithAlias(readAlias, nil),
 			indices.WithDynamicMapping(false),
 			indices.WithSourceExclude("content_token_count"),
+			indices.WithSourceExclude("description_token_count"),
 		),
 	)
 }
@@ -77,30 +101,46 @@ var ItemsIndexTemplate = indices.NewIndexTemplateRequest(ItemsIndex.String(),
 )
 
 // ItemsIngestPipeline defines an ingest pipeline for processing [models.Item] before indexing.
-func ItemsIngestPipeline(modelID string) opensearchapi.IngestPutPipelineReq {
-	return opensearchapi.IngestPutPipelineReq{
-		ID: ItemsIndex.String() + "-pipeline",
-		Body: &opensearchapi.IngestPutPipelineBody{
-			Description: new("Ingest pipeline for feed items"),
-			Processors: []opensearchapi.IngestProcessorContainer{
-				{
-					Set: &opensearchapi.IngestSetProcessor{
-						Field:            "content_token_count",
-						CopyFrom:         new("content"),
-						IgnoreEmptyValue: new(true),
-						Value:            nil,
+func ItemsIngestPipeline() opensearchapi.IngestPutPipelineReq {
+	body, err := json.Marshal(ingest.CustomIngestPutPipelineBody{
+		Description: new("Ingest pipeline for feed items"),
+		Processors: []ingest.CustomIngestProcessorContainer{
+			{
+				TextChunking: &ingest.CustomTextChunkingProcessor{
+					FieldMap: map[string]string{
+						"content":     "content_chunks",
+						"description": "description_chunks",
 					},
-				},
-				{
-					Set: &opensearchapi.IngestSetProcessor{
-						Field:            "description_token_count",
-						CopyFrom:         new("description"),
-						IgnoreEmptyValue: new(true),
-						Value:            nil,
+					IgnoreMissing: true,
+					Algorithm: ingest.CustomTextChunkingAlgorithm{
+						FixedTokenLength: ingest.CustomTextChunkingFixedTokenLength{
+							TokenLimit:    384,
+							OverlapRate:   0.1,
+							Tokenizer:     new("uax_url_email"),
+							MaxChunkLimit: -1,
+						},
 					},
 				},
 			},
+			{
+				TextEmbedding: &ingest.CustomTextEmbeddingProcessor{
+					ModelID: MLModelDocID,
+					FieldMap: map[string]string{
+						"content_chunks":     "content_embedding",
+						"description_chunks": "description_embedding",
+					},
+					SkipExisting: true,
+				},
+			},
 		},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	return opensearchapi.IngestPutPipelineReq{
+		ID:         ItemsIndex.String() + "-pipeline",
+		BodyReader: bytes.NewReader(body),
 	}
 }
 

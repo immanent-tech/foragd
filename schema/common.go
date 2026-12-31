@@ -107,15 +107,6 @@ var CommonMappings = indices.NewMappings(
 			indices.WithMapping[opensearchapi.CommonMappingSearchAsYouTypeProperty]("search"),
 		),
 	),
-	indices.WithMapping("description",
-		indices.WithSemanticMappingModelID(MLModelDocID),
-		indices.WithSemanticMappingSearchModelID(MLModelQueryID),
-		indices.WithSemanticMappingChunking(true),
-		indices.WithSemanticMappingSkipExistingEmbedding(true),
-	),
-	indices.WithMapping("description_token_count",
-		indices.WithTokenCountMappingAnalyzer(htmlAnalyzer),
-	),
 	indices.WithMapping("authors",
 		indices.WithTextMappingAnalyzer(personAnalyzer),
 		indices.WithTextMappingProperties(
@@ -167,9 +158,7 @@ var CommonComponentTemplate = indices.NewComponentTemplateRequest("common",
 		indices.WithAnalyzer(htmlAnalyzer),
 		indices.WithTokenizer(emailTokenizer),
 		indices.WithNormalizer(lowercaseNormalizer),
-		indices.WithKNN(),
 		indices.WithDynamicMapping(false),
-		indices.WithSourceExclude("description_token_count"),
 	),
 )
 
@@ -181,6 +170,11 @@ var ImageMapping = indices.WithMapping("image",
 		indices.WithMapping[opensearchapi.CommonMappingTextProperty]("title"),
 	),
 )
+
+// IDMapping is a common mapping configuration for an ID field.
+var IDMapping = func(id string) indices.MappingOption {
+	return indices.WithMapping(id, indices.WithKeywordIgnoreAbove(32))
+}
 
 // ArticleFiltersMapping is a common mapping configuration for article filtering fields.
 var ArticleFiltersMapping = indices.WithMapping("article_filters",

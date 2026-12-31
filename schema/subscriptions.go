@@ -12,8 +12,8 @@ import (
 )
 
 var SubscriptionsMappings = indices.NewMappings(
-	indices.WithMapping("subscription_id", indices.WithKeywordIgnoreAbove(32)),
-	indices.WithMapping("user_id", indices.WithKeywordIgnoreAbove(32)),
+	IDMapping("subscription_id"),
+	IDMapping("user_id"),
 	indices.WithMapping("type", indices.WithKeywordIgnoreAbove(24)),
 	indices.WithMapping[opensearchapi.CommonMappingBooleanProperty]("favorite"),
 	indices.WithMapping[opensearchapi.CommonMappingDateNanosProperty]("created_at"),
@@ -45,7 +45,7 @@ var SubscriptionsMappings = indices.NewMappings(
 	indices.WithMapping("feed_data",
 		indices.WithObjectMappingDynamic(opensearchapi.NewCommonMappingDynamicFromBool(false)),
 		indices.WithObjectMappingProperties(
-			indices.WithMapping("feed_id", indices.WithKeywordIgnoreAbove(32)),
+			IDMapping("feed_id"),
 			indices.WithMapping[opensearchapi.CommonMappingFlatObjectProperty]("article_states"),
 			ArticleFiltersMapping,
 		),
@@ -57,8 +57,8 @@ var SubscriptionsMappings = indices.NewMappings(
 			indices.WithMapping("metadata",
 				indices.WithObjectMappingDynamic(opensearchapi.NewCommonMappingDynamicFromBool(false)),
 				indices.WithObjectMappingProperties(
-					indices.WithMapping("feed_id", indices.WithKeywordIgnoreAbove(32)),
-					indices.WithMapping("subscription_id", indices.WithKeywordIgnoreAbove(32)),
+					IDMapping("feed_id"),
+					IDMapping("subscription_id"),
 				),
 			),
 			ArticleFiltersMapping,
@@ -67,7 +67,7 @@ var SubscriptionsMappings = indices.NewMappings(
 	indices.WithMapping("email_data",
 		indices.WithObjectMappingDynamic(opensearchapi.NewCommonMappingDynamicFromBool(false)),
 		indices.WithObjectMappingProperties(
-			indices.WithMapping("feed_id", indices.WithKeywordIgnoreAbove(32)),
+			IDMapping("feed_id"),
 			indices.WithMapping("email_sender_id", indices.WithKeywordIgnoreAbove(256)),
 			indices.WithMapping[opensearchapi.CommonMappingFlatObjectProperty]("article_states"),
 			ArticleFiltersMapping,

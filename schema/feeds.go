@@ -12,7 +12,7 @@ import (
 )
 
 var FeedsMappings = indices.NewMappings(
-	indices.WithMapping("feed_id", indices.WithKeywordIgnoreAbove(32)),
+	IDMapping("feed_id"),
 	indices.WithMapping[opensearchapi.CommonMappingDateNanosProperty]("created_at"),
 	indices.WithMapping[opensearchapi.CommonMappingDateNanosProperty]("last_fetched"),
 	indices.WithMapping[opensearchapi.CommonMappingUnsignedLongNumberProperty]("update_interval"),
@@ -43,6 +43,9 @@ var FeedsMappings = indices.NewMappings(
 			indices.WithMapping("description", indices.WithTextMappingAnalyzer(htmlAnalyzer)),
 		),
 	),
+	indices.WithMapping("description",
+		indices.WithTextMappingAnalyzer(htmlAnalyzer),
+	),
 )
 
 // FeedsComponentTemplate is a component template containing [FeedMappings].
@@ -55,6 +58,7 @@ var FeedsComponentTemplate = indices.NewComponentTemplateRequest(FeedsIndex.Stri
 		indices.WithAnalyzer(htmlAnalyzer),
 		indices.WithTokenizer(emailTokenizer),
 		indices.WithDynamicMapping(false),
+		indices.WithSourceExclude("description_semantic_info"),
 	),
 )
 

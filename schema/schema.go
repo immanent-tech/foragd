@@ -19,6 +19,7 @@ import (
 	"github.com/immanent-tech/foragd/providers/opensearch"
 	"github.com/immanent-tech/foragd/providers/opensearch/indices"
 	"github.com/immanent-tech/foragd/providers/opensearch/indices/ism"
+	"github.com/immanent-tech/foragd/providers/opensearch/ingest"
 	"github.com/immanent-tech/foragd/providers/opensearch/ml"
 )
 
@@ -51,6 +52,15 @@ var AllIndices = []opensearch.Index{
 	SessionsIndex,
 	ImportsIndex,
 }
+
+var (
+	KNNVectorConfig = opensearchapi.CommonMappingKNNVectorMethod{
+		Engine:    new("faiss"),
+		SpaceType: new("cosinesimil"),
+		Name:      "hnsw",
+	}
+	KNNVectorDimensions = 768
+)
 
 type IndexConfig struct {
 	index opensearch.Index
@@ -180,20 +190,19 @@ func (c *IndexConfig) UpdateTemplates(ctx context.Context, osc *opensearch.Clien
 	// Perform any index specific actions.
 	switch c.index {
 	case ItemsIndex:
-		//
 		// Items ingest pipeline.
-		// if err := ingest.NewIngestPipeline(
-		// 	ctx,
-		// 	&osc.Ingest,
-		// 	ItemsIngestPipeline(MLModelDocID),
-		// ); err != nil {
-		// 	return fmt.Errorf("configure items ingest pipeline: %w", err)
-		// }
-		// slogctx.Info(
-		// 	ctx,
-		// 	"Configured items ingest pipeline",
-		// 	slog.String("name", ItemsIngestPipeline(MLModelDocID).ID),
-		// )
+		if err := ingest.NewIngestPipeline(
+			ctx,
+			&osc.Ingest,
+			ItemsIngestPipeline(),
+		); err != nil {
+			return fmt.Errorf("configure items ingest pipeline: %w", err)
+		}
+		slogctx.Info(
+			ctx,
+			"Configured items ingest pipeline",
+			slog.String("name", ItemsIngestPipeline().ID),
+		)
 		// Items ISM index template.
 		if err := indices.CreateIndexTemplate(ctx, osc.Index, ItemsISMIndexTemplate(c.WriteAlias)); err != nil {
 			return fmt.Errorf("create %s items ism index template: %w", c.index, err)

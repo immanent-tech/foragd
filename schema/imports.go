@@ -15,8 +15,8 @@ var ImportsMappings = indices.NewMappings(
 	indices.WithMapping[opensearchapi.CommonMappingDateNanosProperty]("created_at"),
 	indices.WithMapping[opensearchapi.CommonMappingDateNanosProperty]("updated_at"),
 	indices.WithMapping("doc_type", indices.WithKeywordIgnoreAbove(32)),
-	indices.WithMapping("job_id", indices.WithKeywordIgnoreAbove(32)),
-	indices.WithMapping("user_id", indices.WithKeywordIgnoreAbove(32)),
+	IDMapping("job_id"),
+	IDMapping("user_id"),
 	indices.WithMapping("status", indices.WithKeywordIgnoreAbove(24)),
 	indices.WithMapping("error",
 		indices.WithObjectMappingDynamic(opensearchapi.NewCommonMappingDynamicFromBool(false)),
@@ -34,8 +34,8 @@ var ImportsMappings = indices.NewMappings(
 		),
 	),
 	indices.WithMapping("url", indices.WithKeywordIgnoreAbove(256)),
-	indices.WithMapping("feed_id", indices.WithKeywordIgnoreAbove(32)),
-	indices.WithMapping("subscription_id", indices.WithKeywordIgnoreAbove(32)),
+	IDMapping("feed_id"),
+	IDMapping("subscription_id"),
 	indices.WithMapping("categories", indices.WithKeywordIgnoreAbove(256)),
 )
 

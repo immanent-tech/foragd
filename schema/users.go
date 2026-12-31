@@ -13,7 +13,7 @@ import (
 
 // UsersMappings is the field mappings for [models.User].
 var UsersMappings = indices.NewMappings(
-	indices.WithMapping("user_id", indices.WithKeywordIgnoreAbove(32)),
+	IDMapping("user_id"),
 	indices.WithMapping("nickname", indices.WithKeywordIgnoreAbove(128)),
 	indices.WithMapping("avatar_url", indices.WithKeywordIgnoreAbove(256)),
 	indices.WithMapping("external_user_id", indices.WithKeywordIgnoreAbove(64)),

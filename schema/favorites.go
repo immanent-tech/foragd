@@ -10,8 +10,8 @@ import (
 )
 
 var FavoritesMappings = indices.NewMappings(
-	indices.WithMapping("subscription_id", indices.WithKeywordIgnoreAbove(32)),
-	indices.WithMapping("user_id", indices.WithKeywordIgnoreAbove(32)),
+	IDMapping("subscription_id"),
+	IDMapping("user_id"),
 )
 
 // FavoritesComponentTemplate is a component template containing [FavoritesMappings].
