@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   scan:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read # checkout + nuclei release/template downloads
@@ -78,7 +78,6 @@ jobs:
 
       - name: Upload SARIF
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
-        if: success()
         with:
           sarif_file: results.sarif
           category: nuclei-results
@@ -90,14 +89,20 @@ jobs:
       - name: Run Nuclei (custom foragd templates) and export SARIF
         uses: projectdiscovery/nuclei-action@cc153d0541e1adf8a42bbe31c0a4fb2376147538 # v3.1.1
         with:
+          # Same severity/rate guardrails as the default-template scan
+          # above — these probes hit production too, and nuclei defaults
+          # (150 rps, all severities) are too heavy/noisy for it.
           args: >-
             -u https://foragd.app
             -t .github/nuclei
             -se results-custom.sarif
+            -s medium,high,critical
+            -etags dos,fuzz
+            -rl 50
+            -c 10
 
       - name: Upload custom SARIF
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
-        if: success()
         with:
           sarif_file: results-custom.sarif
           category: nuclei-custom

@@ -10,7 +10,7 @@ updates:
     cooldown:
       default-days: 7
     groups:
-      monthly-batch:
+      weekly-batch:
         patterns:
           - '*'
 
@@ -24,7 +24,7 @@ updates:
     cooldown:
       default-days: 7
     groups:
-      monthly-batch:
+      weekly-batch:
         patterns:
           - '*'
   # Enable version updates for npm
@@ -39,7 +39,7 @@ updates:
     cooldown:
       default-days: 7
     groups:
-      monthly-batch:
+      weekly-batch:
         patterns:
           - '*'
 
@@ -55,6 +55,6 @@ updates:
     cooldown:
       default-days: 7
     groups:
-      monthly-batch:
+      weekly-batch:
         patterns:
           - '*'

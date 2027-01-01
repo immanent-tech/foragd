@@ -1,25 +1,56 @@
-name: 🔐 Scan with tufflehog
+name: 🔐 Scan with TruffleHog
 
 on:
   push:
     branches:
       - main
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: trufflehog-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
-    runs-on: ubuntu-latest
+  trufflehog:
+    name: Scan for secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            api.github.com:443
+            github.com:443
+            ghcr.io:443
+            objects.githubusercontent.com:443
+            pkg-containers.githubusercontent.com:443
+            release-assets.githubusercontent.com:443
+
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: 'false'
 
-      - name: Secret Scanning
+      # Full-history scan on pushes to main (and manual runs).
+      - name: Secret Scanning (full history)
+        if: github.event_name != 'pull_request'
         uses: trufflesecurity/trufflehog@1b6c76a75e7c73c7b84fab503cc15fe4d3b1a821 # v3.100.2
         with:
+          extra_args: --results=verified,unknown
+
+      # On PRs only scan commits not already on the base branch — full
+      # history scans on every PR push are slow and the old commits were
+      # already scanned when they landed.
+      - name: Secret Scanning (PR, new commits only)
+        if: github.event_name == 'pull_request'
+        uses: trufflesecurity/trufflehog@1b6c76a75e7c73c7b84fab503cc15fe4d3b1a821 # v3.100.2
+        with:
+          base: ${{ github.event.pull_request.base.sha }}
           extra_args: --results=verified,unknown

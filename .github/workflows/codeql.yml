@@ -15,14 +15,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  TARGETPLATFORM: linux/amd64
-
 jobs:
   codeql:
     timeout-minutes: 60
     name: Analyze Go
-    runs-on: "ubuntu-22.04"
+    runs-on: "ubuntu-24.04"
     permissions:
       security-events: write
       packages: read
@@ -83,7 +80,10 @@ jobs:
 
       - if: matrix.build-mode == 'manual'
         name: Build
-        run: go build -ldflags="-X github.com/immanent-tech/foragd/config.Version=$(git describe --tags --always --long --dirty)"
+        # Build ./... (not just the root package) so CodeQL has extractors
+        # for every package in the repo. NOTE: the Version var lives in the
+        # go-base submodule (github.com/immanent-tech/go-base/config).
+        run: go build ./... -ldflags="-X github.com/immanent-tech/go-base/config.Version=$(git describe --tags --always --long --dirty)"
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7

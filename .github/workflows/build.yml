@@ -51,9 +51,13 @@ jobs:
 
       - name: Set app version
         id: set_version
+        env:
+          # Via env, not inline ${{ }} expansion in the run block, to keep
+          # zizmor's template-injection audit quiet.
+          RELEASE_TAG: ${{ steps.release_please.outputs.tag_name }}
         run: |
-          if [ -n "${{ steps.release_please.outputs.tag_name }}" ]; then
-            RAW_VERSION="${{ steps.release_please.outputs.tag_name }}"
+          if [ -n "$RELEASE_TAG" ]; then
+            RAW_VERSION="$RELEASE_TAG"
           else
             RAW_VERSION="$(git describe --tags --always --long --dirty)"
           fi
@@ -82,6 +86,8 @@ jobs:
       id-token: write
 
     strategy:
+      # One failing service build shouldn't cancel the others mid-flight.
+      fail-fast: false
       matrix:
         include:
           - service: scheduler
@@ -102,6 +108,12 @@ jobs:
         with:
           disable-sudo: true
           egress-policy: block
+          # MAINTENANCE NOTE: the raw AWS IPs below are Docker Hub CDN
+          # endpoints and rotate without notice. If container builds start
+          # failing with network errors, refresh this list (run a build with
+          # `egress-policy: audit` once and collect the blocked-endpoint
+          # log lines) or move Docker Hub resolution behind a pull-through
+          # cache you control.
           allowed-endpoints: >
             *.microsoft.com:443
             100.20.106.61:443

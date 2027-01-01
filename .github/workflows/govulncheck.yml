@@ -6,17 +6,23 @@ on:
   schedule:
     # Mondays at 0000
     - cron: "0 0 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: govulncheck-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check-for-vulnerabilities:
     name: Check for vulnerabilities using `govulncheck`
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
-      security-events: write
-      contents: write
+      security-events: write # upload-sarif
+      contents: read # checkout + govulncheck release/template downloads
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1

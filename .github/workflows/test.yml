@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  merge_group:
 
 permissions:
   contents: read
@@ -15,7 +16,8 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - name: Harden Runner
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
@@ -65,6 +67,25 @@ jobs:
           go-version-file: "go.mod"
           cache: true
 
+      # Fail if go.mod/go.sum drifted from the source (requires the
+      # submodules, which the checkout above already provides).
+      - name: Check go mod tidy
+        run: |
+          go mod tidy
+          if ! git diff --exit-code -- go.mod go.sum; then
+            echo "::error::go.mod or go.sum is not tidy. Run 'go mod tidy' and commit the result."
+            exit 1
+          fi
+
+      # Fail if any *_templ.go file is stale relative to its .templ source.
+      - name: Check templ generation
+        run: |
+          go tool templ generate -path web
+          if ! git diff --exit-code -- web; then
+            echo "::error::templ-generated files are out of date. Run 'npm run templ:generate' and commit the result."
+            exit 1
+          fi
+
       - name: Setup node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -78,10 +99,13 @@ jobs:
           npm run dev:esbuild
 
       - name: Build
-        run: go build -ldflags="-X github.com/immanent-tech/foragd/config.Version=$(git describe --tags --always --long --dirty)"
+        # NOTE: the Version var lives in the go-base submodule (imported as
+        # github.com/immanent-tech/go-base/config), not in this module.
+        run: go build -ldflags="-X github.com/immanent-tech/go-base/config.Version=$(git describe --tags --always --long --dirty)"
 
       - name: Test
-        run: go test -race -coverprofile=coverage.out ./...
+        # -shuffle=on randomises test order to catch inter-test dependencies.
+        run: go test -race -shuffle=on -coverprofile=coverage.out ./...
         env:
           APP_ENVIRONMENT: development
           APP_NAME: Foragd
