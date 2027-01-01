@@ -41,7 +41,7 @@ jobs:
       # Full-history scan on pushes to main (and manual runs).
       - name: Secret Scanning (full history)
         if: github.event_name != 'pull_request'
-        uses: trufflesecurity/trufflehog@1b6c76a75e7c73c7b84fab503cc15fe4d3b1a821 # v3.100.2
+        uses: trufflesecurity/trufflehog@3dc82c45120c916f3c5bbc5d56f4a75bbb70cb47 # v3.101.0
         with:
           extra_args: --results=verified,unknown
 
@@ -50,7 +50,7 @@ jobs:
       # already scanned when they landed.
       - name: Secret Scanning (PR, new commits only)
         if: github.event_name == 'pull_request'
-        uses: trufflesecurity/trufflehog@1b6c76a75e7c73c7b84fab503cc15fe4d3b1a821 # v3.100.2
+        uses: trufflesecurity/trufflehog@3dc82c45120c916f3c5bbc5d56f4a75bbb70cb47 # v3.101.0
         with:
           base: ${{ github.event.pull_request.base.sha }}
           extra_args: --results=verified,unknown
