@@ -1,4 +1,4 @@
-FROM docker.io/ollama/ollama:0.40.25@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
+FROM docker.io/ollama/ollama:0.40.26@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5
 
 # Start the server in the background just long enough to pull the model,
 # then kill it — the weights get baked into the image layer.
