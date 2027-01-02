@@ -54,3 +54,4 @@ deployments/
 .devcontainer/data
 test/**
 **/twa-manifest-generated.json
+.goosehints
