@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.13.0](https://github.com/immanent-tech/foragd/compare/v1.12.0...v1.13.0) (2027-01-02)
+
+
+### Features
+
+* **providers/opensearch:** ➕ add ability to specify source includes/excludes for get/mget requests ([3bf525b](https://github.com/immanent-tech/foragd/commit/3bf525b83b01fa50094f406c5f96a20efb12970e))
+* **providers/opensearch:** ➕ expose more options for text chunking/embedding ingest processors ([61c2231](https://github.com/immanent-tech/foragd/commit/61c223191e013627d1174971d30df875a896c9ae))
+* **schema:** ♻️ improved mappings ([8e5f1b2](https://github.com/immanent-tech/foragd/commit/8e5f1b21c63d81052d2e328ac1f5e5e6968801a5))
+* **schema:** ➕ add semantic embeddings for feed description field ([8cd12af](https://github.com/immanent-tech/foragd/commit/8cd12af5e3ddba983394329c2d139e18d3cf363b))
+
+
+### Bug Fixes
+
+* **providers/opensearch:** ➕ add missing nested and knn vector field mappings ([2f867d3](https://github.com/immanent-tech/foragd/commit/2f867d345e321fb1d2ea676635acee7de2a4a83e))
+* **providers/opensearch:** 🔧 remove debug output ([15d903a](https://github.com/immanent-tech/foragd/commit/15d903a4b439cc81fe3cc5e2b548ed1ff829c789))
+* **service/search:** ⚡ exclude semantic search artifact fields being returned with search results. ([bf01473](https://github.com/immanent-tech/foragd/commit/bf01473c8cf18457564f812d3a32e1d6e0c6089d))
+
+
+### Performance Improvements
+
+* **service:** ♻️ exclude semantic search artifact fields being returned in results for feeds ([cee8793](https://github.com/immanent-tech/foragd/commit/cee879387215588a04ec33b03acd96c357556d6a))
+
 ## [1.12.0](https://github.com/immanent-tech/foragd/compare/v1.11.3...v1.12.0) (2026-12-29)
 
 
