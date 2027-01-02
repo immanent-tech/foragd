@@ -15,6 +15,8 @@ import (
 	"github.com/immanent-tech/foragd/providers/opensearch/ingest"
 )
 
+var FeedSourceExcludes = []string{"description_embedding"}
+
 var FeedsMappings = indices.NewMappings(
 	IDMapping("feed_id"),
 	indices.WithMapping[opensearchapi.CommonMappingDateNanosProperty]("created_at"),

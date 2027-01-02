@@ -137,6 +137,7 @@ func LoadFeedsService(
 					osc.Doc,
 					osc.IndexReadAlias(schema.FeedsIndex),
 					id,
+					doc.WithSourceFilters(nil, schema.FeedSourceExcludes),
 				)
 				switch {
 				case err == nil:
@@ -155,6 +156,7 @@ func LoadFeedsService(
 					osc.Doc,
 					osc.IndexReadAlias(schema.FeedsIndex),
 					keys,
+					doc.WithSourceFilters(nil, schema.FeedSourceExcludes),
 				)
 				if err != nil {
 					return nil, fmt.Errorf("mget feeds: %w", err)
@@ -1052,6 +1054,7 @@ func (s *FeedService) searchAllFeeds(ctx context.Context, queries ...search.Quer
 		search.DefaultSearchAllSize,
 		search.DefaultSearchAllScrollTimeout,
 		queries,
+		search.WithSourceFilters(nil, schema.FeedSourceExcludes),
 	)
 	if err != nil {
 		span.RecordError(err)
