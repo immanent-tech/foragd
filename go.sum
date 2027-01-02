@@ -82,6 +82,8 @@ github.com/beorn7/perks v1.0.1/go.mod h1:G2ZrVWU2WbWT9wwq4/hrbKbnv/1ERSJQ0ibhJ6r
 github.com/bmatcuk/doublestar v1.1.1/go.mod h1:UD6OnuiIn0yFxxA2le/rnRU1G4RaI4UvFv1sNto9p6w=
 github.com/brianvoe/gofakeit/v7 v7.20.8 h1:8C+CpPrHBT4i7qWDUhOwPn/B5bDo/Cf7zF++knwib9s=
 github.com/brianvoe/gofakeit/v7 v7.20.8/go.mod h1:QXuPeBw164PJCzCUZVmgpgHJ3Llj49jSLVkKPMtxtxA=
+github.com/brianvoe/gofakeit/v7 v7.20.11 h1:8l1ZYsXteqS/OkJOirRc9P+/6BhKEE3EMQ9mLtm0U2c=
+github.com/brianvoe/gofakeit/v7 v7.20.11/go.mod h1:QXuPeBw164PJCzCUZVmgpgHJ3Llj49jSLVkKPMtxtxA=
 github.com/brunoga/deep v1.3.1 h1:bSrL6FhAZa6JlVv4vsi7Hg8SLwroDb1kgDERRVipBCo=
 github.com/brunoga/deep v1.3.1/go.mod h1:GDV6dnXqn80ezsLSZ5Wlv1PdKAWAO4L5PnKYtv2dgaI=
 github.com/cenkalti/backoff/v4 v4.3.0 h1:MyRJ/UdXutAwSAT+s3wNd7MfTIcy71VQueUuFK343L8=
@@ -326,6 +328,8 @@ github.com/oapi-codegen/oapi-codegen/v2 v2.9.0 h1:9cXf1Fk7fm2YkAiRIO+bZKPElKqC7S
 github.com/oapi-codegen/oapi-codegen/v2 v2.9.0/go.mod h1:4XMa+RSkmpvYkEhfENw7uH+6DgzTIflx+YeTnRh68h4=
 github.com/oapi-codegen/runtime v1.11.0 h1:WRnSY6W+HX6GmKjTSaXPP4iSBcv/6Pg1WIdz3uGdEhU=
 github.com/oapi-codegen/runtime v1.11.0/go.mod h1:jDd+iW9sT//NMDhIne8laRtI2Zq+z1QmUNidsql+M64=
+github.com/oapi-codegen/runtime v1.11.1 h1:najVHB/1COoohobVQ/LLCaGjVk3RLsAzdM456HK7eh0=
+github.com/oapi-codegen/runtime v1.11.1/go.mod h1:jDd+iW9sT//NMDhIne8laRtI2Zq+z1QmUNidsql+M64=
 github.com/oasdiff/yaml v0.1.3 h1:TdwO8e1G1F+bN++LzHj6IWExcuqMjQ1xK8KRYWTffWE=
 github.com/oasdiff/yaml v0.1.3/go.mod h1:vxzaFi+b+l+FWC/2NZMm+yD4DzyzwPCwaeLj1x1XfMg=
 github.com/oasdiff/yaml3 v0.0.16 h1:NlDF/1oIOhmOvrEb9eH6Sbuubp3gZNS4A+MKST5/p0Q=

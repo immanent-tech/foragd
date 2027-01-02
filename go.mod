@@ -21,7 +21,7 @@ require (
 	github.com/alecthomas/kong v1.17.0
 	github.com/alexedwards/scs/v2 v2.9.0
 	github.com/auth0/go-auth0/v2 v2.14.1
-	github.com/brianvoe/gofakeit/v7 v7.20.8
+	github.com/brianvoe/gofakeit/v7 v7.20.11
 	github.com/cenkalti/backoff/v5 v5.0.3
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/dimmerz92/go-icons v0.77.0
@@ -40,7 +40,7 @@ require (
 	github.com/magefile/mage v1.17.2
 	github.com/matoous/go-nanoid/v2 v2.1.0
 	github.com/maypok86/otter/v2 v2.4.0
-	github.com/oapi-codegen/runtime v1.11.0
+	github.com/oapi-codegen/runtime v1.11.1
 	github.com/opensearch-project/opensearch-go/v5 v5.2.3
 	github.com/resend/resend-go/v3 v3.17.0
 	github.com/reugn/go-quartz v0.15.2
