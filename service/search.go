@@ -171,10 +171,7 @@ func (s *ItemService) QueryItems(
 		search.WithFrom(from),
 		search.WithSize(count),
 		search.WithSort(ItemSortCombinations(sort)),
-		search.WithSourceFilters(
-			nil,
-			[]string{"content_embedding", "content_chunks", "description_embedding", "description_chunks"},
-		),
+		search.WithSourceFilters(nil, schema.ItemSourceExcludes),
 	)
 	if err != nil {
 		span.RecordError(err)
@@ -255,10 +252,7 @@ func (s *ItemService) RetrieveItems(
 		search.WithFrom(request.GetFrom()),
 		search.WithSize(request.GetCount()),
 		search.WithSort(ItemSortCombinations(&request.Sort)),
-		search.WithSourceFilters(
-			nil,
-			[]string{"content_embedding", "content_chunks", "description_embedding", "description_chunks"},
-		),
+		search.WithSourceFilters(nil, schema.ItemSourceExcludes),
 	)
 	if err != nil {
 		span.RecordError(err)

@@ -154,7 +154,7 @@ func LoadFeedsService(
 					ctx,
 					osc.Doc,
 					osc.IndexReadAlias(schema.FeedsIndex),
-					keys...,
+					keys,
 				)
 				if err != nil {
 					return nil, fmt.Errorf("mget feeds: %w", err)

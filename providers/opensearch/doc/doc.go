@@ -13,7 +13,9 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"os"
 	"slices"
+	"strings"
 	"sync"
 
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
@@ -36,12 +38,21 @@ func Get[T ~string, O opensearch.Doc[T]](
 	client opensearchapi.DocumentClient,
 	index string,
 	id T,
+	options ...Option,
 ) (O, error) {
+	opts := &Request{}
+	for option := range slices.Values(options) {
+		option(opts)
+	}
+
 	var doc O
 	req := opensearchapi.GetReq{
 		Index:  index,
 		ID:     string(id),
 		Header: opensearch.NewRequestHeaders(ctx),
+	}
+	if params := opts.AsGetParams(); params != nil {
+		req.Params = params
 	}
 
 	resp, err := client.Get(ctx, req)
@@ -84,13 +95,25 @@ func GetDocs[T ~string, O opensearch.Doc[T]](
 	ctx context.Context,
 	client opensearchapi.DocumentClient,
 	index string,
-	ids ...T,
+	ids []T,
+	options ...Option,
 ) ([]O, error) {
+	opts := &Request{}
+	for option := range slices.Values(options) {
+		option(opts)
+	}
+
 	allDocs := make([]opensearchapi.MGetOperation, 0, len(ids))
 	for id := range slices.Values(ids) {
-		allDocs = append(allDocs, opensearchapi.MGetOperation{
+		op := opensearchapi.MGetOperation{
 			ID: string(id),
-		})
+		}
+		if opts.HasSourceFilters() {
+			op.Source = new(
+				opensearchapi.NewSearchSourceConfigFromFilter(opts.SourceFilterFromExcludesIncludes()),
+			)
+		}
+		allDocs = append(allDocs, op)
 	}
 	req := opensearchapi.MGetReq{
 		Index: index,
@@ -100,8 +123,8 @@ func GetDocs[T ~string, O opensearch.Doc[T]](
 		Header: opensearch.NewRequestHeaders(ctx),
 	}
 
-	// data, _ := json.Marshal(req.Body)
-	// fmt.Fprintf(os.Stdout, "%s\n", string(data))
+	data, _ := json.Marshal(req.Body)
+	fmt.Fprintf(os.Stdout, "%s\n", string(data))
 
 	resp, err := client.MGet(ctx, req)
 	if err != nil {
@@ -135,6 +158,59 @@ func GetDocs[T ~string, O opensearch.Doc[T]](
 	}
 
 	return docs, nil
+}
+
+type Request struct {
+	SourceIncludes []string
+	SourceExcludes []string
+}
+
+// HasSourceFilters returns true when the request has source filters (includes or excludes) defined.
+func (r Request) HasSourceFilters() bool {
+	return len(r.SourceIncludes) > 0 || len(r.SourceExcludes) > 0
+}
+
+// SourceFilterFromExcludesIncludes converts the include/exclude field lists into a [opensearchapi.SearchSourceFilter].
+// This can be used in a mget request for source filtering.
+func (r Request) SourceFilterFromExcludesIncludes() opensearchapi.SearchSourceFilter {
+	filters := opensearchapi.SearchSourceFilterExcludesIncludes{}
+	if len(r.SourceIncludes) > 0 {
+		filters.Includes = new(strings.Join(r.SourceIncludes, ","))
+	}
+	if len(r.SourceExcludes) > 0 {
+		filters.Excludes = new(strings.Join(r.SourceExcludes, ","))
+	}
+	return opensearchapi.NewSearchSourceFilterFromExcludesIncludes(filters)
+}
+
+// AsGetParams converts the request into a get request [opensearchapi.GetParams] params object.
+func (r Request) AsGetParams() *opensearchapi.GetParams {
+	if r.HasSourceFilters() {
+		params := &opensearchapi.GetParams{}
+		if len(r.SourceIncludes) > 0 {
+			params.SourceIncludes = r.SourceIncludes
+		}
+		if len(r.SourceExcludes) > 0 {
+			params.SourceExcludes = r.SourceExcludes
+		}
+		return params
+	}
+
+	return nil
+}
+
+type Option func(*Request)
+
+// WithSourceFilters options sets the source field includes/excludes for the response.
+func WithSourceFilters(includes, excludes []string) Option {
+	return func(req *Request) {
+		if len(includes) > 0 {
+			req.SourceIncludes = includes
+		}
+		if len(excludes) > 0 {
+			req.SourceExcludes = excludes
+		}
+	}
 }
 
 // Index will create the given document, with given id, in the given index. If a document with the ID already exists, it

@@ -1736,7 +1736,7 @@ func getSubscriptionDocs(
 		ctx,
 		osc.Doc,
 		osc.IndexReadAlias(schema.SubscriptionsIndex),
-		ids...)
+		ids)
 	if err != nil {
 		return nil, fmt.Errorf("get grouped subscriptions: %w", err)
 	}

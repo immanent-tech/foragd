@@ -110,7 +110,9 @@ func LoadItemsService(
 					ctx,
 					osc.Doc,
 					osc.IndexReadAlias(schema.ItemsIndex),
-					keys...)
+					keys,
+					doc.WithSourceFilters(nil, schema.ItemSourceExcludes),
+				)
 				if err != nil {
 					return nil, fmt.Errorf("mget items: %w", err)
 				}

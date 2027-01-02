@@ -17,6 +17,8 @@ import (
 	"github.com/immanent-tech/foragd/providers/opensearch/ml"
 )
 
+var ItemSourceExcludes = []string{"content_embedding", "content_chunks", "description_embedding", "description_chunks"}
+
 // ItemsMappings defines the field mappings for [models.Item] indices.
 var ItemsMappings = indices.NewMappings(
 	indices.WithMapping[opensearchapi.CommonMappingDateNanosProperty]("@timestamp"),
