@@ -6,9 +6,13 @@
 package schema
 
 import (
+	"bytes"
+	"encoding/json"
+
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
 
 	"github.com/immanent-tech/foragd/providers/opensearch/indices"
+	"github.com/immanent-tech/foragd/providers/opensearch/ingest"
 )
 
 var FeedsMappings = indices.NewMappings(
@@ -45,6 +49,14 @@ var FeedsMappings = indices.NewMappings(
 	indices.WithMapping("description",
 		indices.WithTextMappingAnalyzer(htmlAnalyzer),
 	),
+	indices.WithMapping("description_embedding",
+		indices.WithNestedMappingProperties(
+			indices.WithMapping("knn",
+				indices.WithKNNVectorDimensions(KNNVectorDimensions),
+				indices.WithKNNVectorMethod(&KNNVectorConfig),
+			),
+		),
+	),
 )
 
 // FeedsComponentTemplate is a component template containing [FeedMappings].
@@ -58,6 +70,9 @@ var FeedsComponentTemplate = indices.NewComponentTemplateRequest(FeedsIndex.Stri
 		indices.WithTokenizer(emailTokenizer),
 		indices.WithDynamicMapping(false),
 		indices.WithSourceExclude("description_semantic_info"),
+		indices.WithKNN(),
+		indices.WithMaxTokenCount(50000),
+		indices.WithDefaultPipeline(ItemsIndex.String()+"-pipeline"),
 	),
 )
 
@@ -67,3 +82,40 @@ var FeedsIndexTemplate = indices.NewIndexTemplateRequest(FeedsIndex.String(),
 	indices.WithIndexPatterns(FeedsIndex.String()+"-*"),
 	indices.WithIndexTemplatePriority(999),
 )
+
+// FeedsIngestPipeline defines an ingest pipeline for processing [models.Feed] before indexing.
+func FeedsIngestPipeline() opensearchapi.IngestPutPipelineReq {
+	body, err := json.Marshal(ingest.CustomIngestPutPipelineBody{
+		Description: new("Ingest pipeline for feeds"),
+		Processors: []ingest.CustomIngestProcessorContainer{
+			{
+				TextChunking: &ingest.CustomTextChunkingProcessor{
+					FieldMap: map[string]string{
+						"description": "description_chunks",
+					},
+					IgnoreMissing: true,
+					Algorithm: ingest.CustomTextChunkingAlgorithm{
+						FixedTokenLength: FixedTokenLengthChunking,
+					},
+				},
+			},
+			{
+				TextEmbedding: &ingest.CustomTextEmbeddingProcessor{
+					ModelID: MLModelDocID,
+					FieldMap: map[string]string{
+						"description_chunks": "description_embedding",
+					},
+					SkipExisting: true,
+				},
+			},
+		},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	return opensearchapi.IngestPutPipelineReq{
+		ID:         FeedsIndex.String() + "-pipeline",
+		BodyReader: bytes.NewReader(body),
+	}
+}

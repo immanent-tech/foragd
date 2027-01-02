@@ -53,22 +53,6 @@ var AllIndices = []opensearch.Index{
 	ImportsIndex,
 }
 
-var (
-	KNNVectorConfig = opensearchapi.CommonMappingKNNVectorMethod{
-		Engine:    new("faiss"),
-		SpaceType: new("cosinesimil"),
-		Name:      "hnsw",
-	}
-	KNNVectorDimensions = 768
-
-	FixedTokenLengthChunking = ingest.CustomTextChunkingFixedTokenLength{
-		TokenLimit:    384,
-		OverlapRate:   0.1,
-		Tokenizer:     new("uax_url_email"),
-		MaxChunkLimit: -1,
-	}
-)
-
 type IndexConfig struct {
 	index opensearch.Index
 	// Name is the canonical name of the index.
@@ -85,6 +69,8 @@ type IndexConfig struct {
 
 // NewIndexConfig generates an [IndexConfig] for the given [opensearch.Index]. This includes the appropriate
 // canonical index name, index/component templates and read/write aliases for the index.
+//
+//nolint:funlen
 func NewIndexConfig(osc *opensearch.Client, index opensearch.Index) (IndexConfig, error) {
 	var (
 		indexName         string
@@ -196,6 +182,20 @@ func (c *IndexConfig) UpdateIndex(ctx context.Context, osc *opensearch.Client) e
 func (c *IndexConfig) UpdateTemplates(ctx context.Context, osc *opensearch.Client) error {
 	// Perform any index specific actions.
 	switch c.index {
+	case FeedsIndex:
+		// Feeds ingest pipeline.
+		if err := ingest.NewIngestPipeline(
+			ctx,
+			&osc.Ingest,
+			FeedsIngestPipeline(),
+		); err != nil {
+			return fmt.Errorf("configure feeds ingest pipeline: %w", err)
+		}
+		slogctx.Info(
+			ctx,
+			"Configured feeds ingest pipeline",
+			slog.String("name", FeedsIngestPipeline().ID),
+		)
 	case ItemsIndex:
 		// Items ingest pipeline.
 		if err := ingest.NewIngestPipeline(
@@ -279,8 +279,8 @@ func ConfigureMLConnectors(ctx context.Context, client *ml.Client) error {
 		if err := ml.ConfigureMLConnectors(
 			ctx,
 			client.Connector,
-			ItemsVertexAIConnectorDoc(gcpCfg.ProjectID, gcpCfg.Region, 1),
-			ItemsVertexAIConnectorQuery(gcpCfg.ProjectID, gcpCfg.Region, 1),
+			VertexAIConnectorDoc(gcpCfg.ProjectID, gcpCfg.Region, 1),
+			VertexAIConnectorQuery(gcpCfg.ProjectID, gcpCfg.Region, 1),
 		); err != nil {
 			return fmt.Errorf("configure ML connectors: %w", err)
 		}

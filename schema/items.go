@@ -8,13 +8,11 @@ package schema
 import (
 	"bytes"
 	"encoding/json"
-	"net/http"
 
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
 
 	"github.com/immanent-tech/foragd/providers/opensearch/indices"
 	"github.com/immanent-tech/foragd/providers/opensearch/ingest"
-	"github.com/immanent-tech/foragd/providers/opensearch/ml"
 )
 
 var ItemSourceExcludes = []string{"content_embedding", "content_chunks", "description_embedding", "description_chunks"}
@@ -210,101 +208,4 @@ var ItemsISM = opensearchapi.ISMPolicy{
 			},
 		},
 	},
-}
-
-const (
-	MLConnectorDocID   = "vertexai-doc"
-	MLConnectorQueryID = "vertexai-query"
-	MLModelDocID       = "vertexai-model-doc"
-	MLModelQueryID     = "vertexai-model-query"
-)
-
-func ItemsVertexAIConnectorDoc(projectID, region string, version int) *ml.VertexAIConnector {
-	return &ml.VertexAIConnector{
-		ID:          MLConnectorDocID,
-		Name:        "Vertex AI embeddings (documents)",
-		Description: "text-embedding-004 via google_cloud protocol, ADC auth, task_type RETRIEVAL_DOCUMENT",
-		Version:     version,
-		Protocol:    new("google_cloud"),
-		Parameters: ml.VertexAIConnectorParameters{
-			ProjectID: projectID,
-			Location:  region,
-			Model:     "text-embedding-004",
-			AuthMode:  "adc",
-			Scopes:    "https://www.googleapis.com/auth/cloud-platform",
-		},
-		ClientConfig: &opensearchapi.MLClientConfig{
-			MaxConnection:       new(30),
-			ReadTimeout:         new(60),
-			MaxRetryTimes:       new(5),
-			RetryBackoffPolicy:  new("exponential_full_jitter"),
-			RetryBackoffMillis:  new(500),
-			RetryTimeoutSeconds: new(60),
-		},
-		Credential: opensearchapi.MLCredential{},
-		Actions: []opensearchapi.MLAction{
-			{
-				ActionType: new("predict"),
-				Method:     new(http.MethodPost),
-				URL: new(
-					"https://${parameters.location}-aiplatform.googleapis.com/v1/projects/${parameters.project_id}/locations/${parameters.location}/publishers/google/models/${parameters.model}:predict",
-				),
-				Headers: &opensearchapi.MLHeaders{
-					ContentType: new("application/json"),
-				},
-				RequestBody: new(`{\"instances\": ${parameters.instances}}`),
-				PreProcessFunction: new(
-					`String nl = Character.toString((char)10);\nString cr = Character.toString((char)13);\nString tab = Character.toString((char)9);\nStringBuilder sb = new StringBuilder(\"[\");\nfor (int i = 0; i < params.text_docs.size(); i++) {\n  if (i > 0) { sb.append(\",\"); }\n  String t = params.text_docs[i]\n    .replace(\"\\\\\", \"\\\\\\\\\")\n    .replace(\"\\\"\", \"\\\\\\\"\")\n    .replace(nl, \"\\\\n\")\n    .replace(cr, \"\\\\r\")\n    .replace(tab, \"\\\\t\");\n  sb.append(\"{\\\"content\\\":\\\"\").append(t)\n    .append(\"\\\",\\\"task_type\\\":\\\"RETRIEVAL_DOCUMENT\\\"}\");\n}\nsb.append(\"]\");\nreturn \"{\\\"parameters\\\":{\\\"instances\\\":\" + sb.toString() + \"}}\";\n`,
-				),
-				PostProcessFunction: new(
-					`StringBuilder out = new StringBuilder(\"[\");\nfor (int i = 0; i < params.predictions.size(); i++) {\n  def values = params.predictions.get(i)['embeddings']['values'];\n  if (i > 0) { out.append(\",\"); }\n  out.append(\"{\\\"name\\\":\\\"sentence_embedding\\\",\\\"data_type\\\":\\\"FLOAT32\\\",\\\"shape\\\":[\").append(values.size()).append(\"],\\\"data\\\":\").append(values).append(\"}\");\n}\nout.append(\"]\");\nreturn out.toString();`,
-				),
-			},
-		},
-	}
-}
-
-func ItemsVertexAIConnectorQuery(projectID, region string, version int) *ml.VertexAIConnector {
-	return &ml.VertexAIConnector{
-		ID:          MLConnectorQueryID,
-		Name:        "Vertex AI embeddings (queries)",
-		Description: "text-embedding-004 via google_cloud protocol, ADC auth, task_type RETRIEVAL_QUERY",
-		Version:     version,
-		Protocol:    new("google_cloud"),
-		Parameters: ml.VertexAIConnectorParameters{
-			ProjectID: projectID,
-			Location:  region,
-			Model:     "text-embedding-004",
-			AuthMode:  "adc",
-			Scopes:    "https://www.googleapis.com/auth/cloud-platform",
-		},
-		ClientConfig: &opensearchapi.MLClientConfig{
-			MaxConnection:       new(30),
-			ReadTimeout:         new(60),
-			MaxRetryTimes:       new(5),
-			RetryBackoffPolicy:  new("exponential_full_jitter"),
-			RetryBackoffMillis:  new(500),
-			RetryTimeoutSeconds: new(60),
-		},
-		Credential: opensearchapi.MLCredential{},
-		Actions: []opensearchapi.MLAction{
-			{
-				ActionType: new("predict"),
-				Method:     new(http.MethodPost),
-				URL: new(
-					"https://${parameters.location}-aiplatform.googleapis.com/v1/projects/${parameters.project_id}/locations/${parameters.location}/publishers/google/models/${parameters.model}:predict",
-				),
-				Headers: &opensearchapi.MLHeaders{
-					ContentType: new("application/json"),
-				},
-				RequestBody: new(`{\"instances\": ${parameters.instances}}`),
-				PreProcessFunction: new(
-					`String nl = Character.toString((char)10);\nString cr = Character.toString((char)13);\nString tab = Character.toString((char)9);\nStringBuilder sb = new StringBuilder(\"[\");\nfor (int i = 0; i < params.text_docs.size(); i++) {\n  if (i > 0) { sb.append(\",\"); }\n  String t = params.text_docs[i]\n    .replace(\"\\\\\", \"\\\\\\\\\")\n    .replace(\"\\\"\", \"\\\\\\\"\")\n    .replace(nl, \"\\\\n\")\n    .replace(cr, \"\\\\r\")\n    .replace(tab, \"\\\\t\");\n  sb.append(\"{\\\"content\\\":\\\"\").append(t)\n    .append(\"\\\",\\\"task_type\\\":\\\"RETRIEVAL_QUERY\\\"}\");\n}\nsb.append(\"]\");\nreturn \"{\\\"parameters\\\":{\\\"instances\\\":\" + sb.toString() + \"}}\";\n`,
-				),
-				PostProcessFunction: new(
-					`StringBuilder out = new StringBuilder(\"[\");\nfor (int i = 0; i < params.predictions.size(); i++) {\n  def values = params.predictions.get(i)['embeddings']['values'];\n  if (i > 0) { out.append(\",\"); }\n  out.append(\"{\\\"name\\\":\\\"sentence_embedding\\\",\\\"data_type\\\":\\\"FLOAT32\\\",\\\"shape\\\":[\").append(values.size()).append(\"],\\\"data\\\":\").append(values).append(\"}\");\n}\nout.append(\"]\");\nreturn out.toString();`,
-				),
-			},
-		},
-	}
 }
